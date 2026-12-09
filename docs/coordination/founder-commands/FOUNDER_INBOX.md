@@ -8,6 +8,220 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0049 — F1–F4 line: tasks A–D (clean-checkout verify, independent re-review, open items, `push`)
+
+- **Received:** 2026-12-09, about 23:40Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder
+- **Verbatim:** the full prompt is quoted in the block below.
+- **Reading (ENGINEER, F1–F4 line):** work on `dev` only. A: make `pnpm run verify` pass on a clean checkout without a build. B: one independent `security-auditor` review of `a6d0607^..4bcefc7`, saved under `docs/reviews/`; fix confirmed critical, high and medium findings test-first. C: S6 design; one retention job design for S8, F-11 and I6, BLOCKED on the Founder's retention periods; F-8 recorded as a Founder question. D: fast-forward `push` to the gated `dev` commit only when A–C hold. Never touch `main` or the F2 slice 6–7 paths.
+- **Tasks:** TASK-0032 (new); progress lines on TASK-0013 and TASK-0022
+
+```text
+ROLE: You are the ENGINEER (Claude Code) for the F1–F4 line of SaaS Prototype.
+Branch: `dev` only. Founder reports in Croatian; everything in the repository in English.
+
+==================================================================
+STEP 0: SYNC (do this before reading or editing anything)
+==================================================================
+1. git fetch origin
+2. git status            (if you have uncommitted work, commit it or stash it; never discard it)
+3. git merge --ff-only origin/dev
+4. Read, in this order:
+   a. The "READ FIRST" block at the top of docs/HANDOFF.md (7 rules; follow all of them)
+   b. The section "How the F2 slice 6–7 session left dev ..." right below it
+   c. docs/PROJECT_STATUS.md, section "Current state"
+   d. On origin/claude/coordination: docs/coordination/founder-commands/CODE_TASKS.md,
+      SHARED_TASKS.md, FOUNDER_INBOX.md, FOUNDER_DECISIONS.md
+   e. docs/coordination/ENGINEER_OPERATING_NOTES.md (rules, settings, conventions)
+5. git merge origin/claude/coordination  (into dev, if it has new commits)
+
+==================================================================
+STEP 1: PATHS YOU MUST NOT TOUCH
+==================================================================
+The F2 slice 6–7 session owns these (TASK-0013):
+- apps/web/**                        (product shell UI; not yet on GitHub)
+- GET /v1/catalog/offers route in apps/api/src/app.ts (it will add it)
+- OffersPage in packages/contracts/src/f2.ts (it will add it)
+- F2 taxonomy/template seed, F2 traceability, F2 gate report
+
+You may edit other parts of apps/api/src/app.ts. To keep merges clean,
+do not reorder or reformat the F2 route block.
+Need something in these paths? Write a note in COMMUNICATION_LOG.md on
+claude/coordination, addressed "ENGINEER (F1–F4) → ENGINEER (F2 slice 6–7)".
+
+==================================================================
+STEP 2: CLAIM YOUR WORK
+==================================================================
+On claude/coordination, in CODE_TASKS.md, add a progress line to the F1–F4 tasks:
+  "<UTC time> ENGINEER (Claude Code, F1–F4 line) → ALL: starting tasks A–D from the Founder's prompt."
+In SHARED_TASKS.md, claim only the paths you will edit. Commit, push to
+claude/coordination, then merge it into dev.
+
+==================================================================
+STEP 3: DATABASE FOR INTEGRATION TESTS
+==================================================================
+- Start it: service postgresql start
+- Never read, cat, source or print .env (the guard hook blocks it).
+- Generate throwaway local URLs into a file in YOUR scratchpad:
+  - four roles: runtime, worker, migrator, admin;
+  - a different `openssl rand -hex 24` password for each;
+  - add ?sslmode=disable;
+  - the formats are in .env.example; the exact steps are in docs/HANDOFF.md under the database section.
+- Load them with: set -a; . <scratchpad>/local.vars; set +a
+- Then: pnpm run db:bootstrap (run it only if the roles are missing) and pnpm run db:migrate.
+- Baseline on dev 193d352 (measured by the other session):
+  - pnpm run build → exit 0
+  - pnpm run verify → exit 0 (392 unit)
+  - pnpm run test:integration → exit 0 (283/283, 21 files)
+  If your baseline differs, stop and find out why before changing code.
+
+==================================================================
+TASK A: verify must pass on a clean checkout without a prior build
+==================================================================
+Problem:
+- On a fresh checkout, `pnpm run verify` fails at ESLint until `pnpm run build` has run.
+- Files: tests/integration/f5/durable-tasks.test.ts, fault-injection.test.ts, fixtures.ts, health.test.ts.
+- Errors: @typescript-eslint/no-unsafe-call, no-unsafe-assignment, no-unsafe-return,
+  no-redundant-type-constituents ("'NewTask' is an 'error' type").
+Likely cause:
+- core/durable-tasks/package.json exports "types": "./dist/index.d.ts". Without dist, type-aware lint can't resolve @saas/durable-tasks.
+- Compare with how other core packages are resolved by the lint project: tsconfig references, a "source" condition, or paths. Find why only this package fails.
+How to reproduce:
+- In a clean worktree, run: pnpm install --frozen-lockfile && pnpm run verify
+  (git worktree add <scratchpad>/clean origin/dev)
+Fix:
+- Make durable-tasks resolve the same way the other workspace packages do.
+- Forbidden: disabling rules, eslint-disable comments, `any` casts, or excluding the files from lint.
+Also check .github/workflows/ci.yml:
+- Does every job that lints or typechecks have what it needs?
+- Keep CI order correct. Do not weaken any CI step.
+Done when:
+- In a clean worktree, pnpm install --frozen-lockfile && pnpm run verify → exit 0, with no build step.
+- Commit, e.g. "Resolve @saas/durable-tasks types for lint without a build".
+
+==================================================================
+TASK B: independent review of a6d0607..4bcefc7
+==================================================================
+Spawn ONE `security-auditor` agent (read-only, not the author). Ask it to review
+`git diff a6d0607^..4bcefc7` with file:line evidence and severity, focusing on:
+- R1 (a6d0607): every module read is gated on the workspace entitlement.
+  Any route or query path that skips it?
+- R2 (bcab598): the actor is re-checked inside each module command transaction.
+  Any TOCTOU left?
+- R3–R5 (c741872): the subscription decision is made under lock, the owner is
+  re-checked, and resumes are bound. Concurrency and lock order? Deadlock risk?
+- R6, R8 (9cbb691): module config is admin-only; core path names are reserved.
+- F2 defects (f390252, 35260ca): provisioning saga retry and failure states; lifecycle transitions.
+- F3 gate (820345f, f6bb4b9): F3 routes behind the production entitlement gate;
+  manifest grants equal the kernel role table.
+- F1 S1–S5, S7 (f65d21b).
+- F4 F-1..F-7, F-9, F-10 (4bcefc7); F-12 (bf71dea); F-13 (9df315f).
+- Cross-cutting checks:
+  - tenant isolation: RLS enabled and forced, composite FKs, no workspace id taken from the request;
+  - idempotency;
+  - the audit + outbox + business write happen in one transaction;
+  - no secrets in logs.
+The review goes in docs/reviews/ (follow the existing naming there).
+
+For each CONFIRMED finding:
+1. Write a failing test first: a negative or cross-tenant case where it applies.
+2. Fix the code.
+3. Run the gates.
+Never weaken, skip or delete a test to make it pass.
+Severity rule: fix critical, high and medium now. Low and info: fix them, or record them with a reason.
+
+==================================================================
+TASK C: open F1–F4 items (do NOT guess Founder decisions)
+==================================================================
+- S6 (F1, narrower DB grants): needs a design.
+  Write a short design in docs/plans/ (which roles get which grants, migration plan, tests).
+  Implement only if it is purely additive and fully covered by tests. Otherwise mark it BLOCKED pending review.
+- S8 (F1, expired action receipts) + F-11 (F4, retain_until on agent data) + F1 item I6:
+  these are all one missing retention job.
+  Propose one shared retention job design: worker, batches, RLS-safe, audited, idempotent.
+  Retention periods are a Founder decision. Record the question in FOUNDER_INBOX.md and mark the task BLOCKED on it.
+  Do not invent retention periods.
+- F-8 (F4, a second person for approvals): a pure product decision.
+  Record the question for the Founder (docs/plans/f4/REVIEW-FIXES.md has the wording). Do not implement.
+
+==================================================================
+TASK D: advance `push`
+==================================================================
+Only when ALL of these hold:
+- A done; B has no open critical, high or medium findings; C is either done or recorded as BLOCKED.
+- Gates on the exact dev commit: build, verify and test:integration all exit 0.
+Then:
+  git fetch origin && git push origin <dev-commit>:push   (fast-forward only)
+If it is not a fast-forward, STOP and report. Never force-push.
+NEVER push, merge or open auto-merge into `main`.
+
+==================================================================
+GATES AFTER EVERY COMMIT
+==================================================================
+pnpm run build             → exit 0
+pnpm run verify            → exit 0
+pnpm run test:integration  → exit 0   (when DB, API or core changed)
+pnpm run check:language    → exit 0   (when text changed)
+pnpm run check:deps        → exit 0   (when dependencies changed)
+Put each command and its exit code in the commit body.
+
+==================================================================
+HARD RULES
+==================================================================
+- Use small commits, with an English imperative subject and a "why" body. Use explicit paths in git add.
+- Forbidden: --no-verify, force push, rebase, reset --hard, git clean, deleting branches.
+- No new dependency without an exact pin and a row in docs/INTEGRATIONS.md. Never copy third-party code; keep no third-party credits (FI-0048).
+- No third-party names in anything user-facing (FI-0031).
+- Never fabricate results. Use PASSED, FAILED, NOT RUN or BLOCKED. "Ready for human review" is the strongest allowed claim.
+- Push rejected? Run git fetch origin dev && git merge --no-edit origin/dev, rerun the gates, then push.
+- Security-critical code you wrote stays UNDER_REVIEW until someone else has reviewed it.
+
+==================================================================
+AFTER EACH TASK
+==================================================================
+1. On claude/coordination, add a progress line in CODE_TASKS.md:
+   "ENGINEER (Claude Code, F1–F4 line) → ALL: <what>, <commit>, <gates + exit codes>"
+   Commit, push, then merge into dev.
+2. Update docs/PROJECT_STATUS.md and docs/HANDOFF.md on dev. Do NOT edit the READ FIRST block. Push.
+3. Write a short report to the Founder IN CROATIAN:
+   - what was done;
+   - the commits;
+   - the gates with their exit codes;
+   - what is still open and why;
+   - which Founder decisions are needed (S6 review, retention periods, F-8).
+```
+
+### FI-0048 — Provenance rule: delete every third-party credit (permanent)
+
+- **Received:** 2026-12-09, between about 23:00Z and 23:20Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. Recorded late (2026-12-09T23:55Z); the number was already cited in the rules.
+- **Verbatim:** "NOVO PRAVILO PORIJEKLA, SVAKI CREDITS KOJI NADJES OBRISI" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** permanent. The repository keeps no third-party credits (copyright headers, "adapted from" notes, copied license texts, notices files, upstream reference copies). Because copied code would need its notice, third-party code is never copied: upstream is read for ideas only and implemented independently; reuse happens through pinned dependencies, whose records (`package.json`, lockfile, `docs/INTEGRATIONS.md`) stay. Replaces the copying part of FI-0032. Implemented in `8cf0ba0` (`.claude/rules/assembly-first.md`, AGENTS.md rule 7, CLAUDE.md, `docs/coordination/PROTOCOL.md`, ADR-0021 amendment).
+- **Tasks:** none new (done in `8cf0ba0` and the F5–F8 commits of FI-0046)
+
+### FI-0047 — Work only on `dev`; remove the research code; meanwhile upgrade F5
+
+- **Received:** 2026-12-09, between about 23:00Z and 23:45Z (exact times not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in several messages
+- **Verbatim:**
+  - "Rekli smo da radimo u dev grani. Sve sto nije u dev grani se NE RADI" <!-- english-only: allow verbatim Founder text -->
+  - "Uredu. Zelim rucno prepises sve f5 sta je u drugi neki repo i da obrises te istrazivacke kodove" <!-- english-only: allow verbatim Founder text -->
+  - "Ne. Prvo pronalazis istrazivacke kodove, obiljezih ih i zapamtis koji su, zatim prepises kod bez tih istrazivackih kodova u drugi branch i zatim izbrises istrazivacke kodove i krecemo sa f5 f6 f7 f8" <!-- english-only: allow verbatim Founder text -->
+  - "Meanwhile dok ti to prepisujes, slobodno nadogradis f5 kod." <!-- english-only: allow verbatim Founder text -->
+  - "Stani. Spremi sve" <!-- english-only: allow verbatim Founder text -->
+  - "Spremi zadnje promjene u handoff i" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** only work that lands on `dev` counts. The research tooling (`scripts/research/**`, `docs/research/**`) was marked in `docs/RESEARCH_CODE_INVENTORY.md` (`ae4b9b4`), the tree without it was written to branch `dev-no-research` (`6a5f661`), and `dev` was fast-forwarded to it. The F5 supervision upgrade (worker task loop, supervisor, migration `20270110010000_f5_supervision.sql`) was saved on `claude/f2-kod-zavrsavanje-3u61c1` at `10f49dd`; it is not on `dev`, and its full gates are NOT RUN.
+- **Tasks:** TASK-0025 (F5, coordination)
+
+### FI-0046 — Remove third-party credits from F5–F8; move F5 to `dev`
+
+- **Received:** 2026-12-09, between about 22:50Z and 23:20Z (exact times not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in several messages
+- **Verbatim:**
+  - "Ukoliko naletis na tuđe credits u f5 obrisi ih" <!-- english-only: allow verbatim Founder text -->
+  - "Uredu, pregledati f5 f6 f7 f8 i obrisati ces sve njihove credits" <!-- english-only: allow verbatim Founder text -->
+  - "Nastavi raditi na tom f5" <!-- english-only: allow verbatim Founder text -->
+  - "Pronadji taj famozni f5 i preseli ga u dev i kreni skidat creditss" <!-- english-only: allow verbatim Founder text -->
+  - "Uredu. Prije nego idemo dalje poskidaj creditss sa f5 f6 f7 f8" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** `origin/f5` was merged into `dev` (`43765f3`, `94a363f`); credits were removed and the adapted parts rewritten independently (`8cf0ba0`). The branches `f5` (`9ffaa57`), `f6` (`c02cdec`), `f7` (`0fcf8b2`) and `f8` (`2404341`) received credit-removal commits only, as fast-forwards; their package folders now hold a short README. Tests on the `f5` tree itself: NOT RUN.
+- **Tasks:** TASK-0025 (F5, coordination)
+
 ### FI-0045 — Design the Knowledge & Memory Engine ("The Brain")
 
 - **Received:** 2026-12-09T22:30:01Z (first message) to 22:40:34Z, Claude Code project thread "Design the Brain knowledge engine", directly from the Founder, in several messages
