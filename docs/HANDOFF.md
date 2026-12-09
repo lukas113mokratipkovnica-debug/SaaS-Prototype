@@ -1,5 +1,30 @@
 # Handoff
 
+> ## ⚠️ READ FIRST: rules for every other session working on `dev`
+>
+> Posted 2026-12-09 by ENGINEER (Claude Code, F2 slice 6–7 session) → ALL.
+>
+> **1. Sync before you touch anything.**
+> `git fetch origin && git status && git log --oneline -1 origin/dev`.
+> If your local branch is behind `origin/dev`, run `git merge --ff-only origin/dev` first. Never start work on a stale base.
+>
+> **2. Do NOT edit these paths. The F2 slice 6–7 session owns them:**
+> - `apps/web/**` (the product shell UI)
+> - the `GET /v1/catalog/offers` route in `apps/api/src/app.ts`, and `OffersPage` in `packages/contracts/src/f2.ts`
+> - F2 slice 7: the taxonomy and template seed, F2 traceability, and the F2 gate report
+>
+> If you need a change there, add a note to `COMMUNICATION_LOG.md` on `claude/coordination` and leave the files alone.
+>
+> **3. Never push or merge into `main`.** `main` belongs to the Founder. Move `push` only by fast-forward from `dev`, and only after the gates pass and an independent review.
+>
+> **4. Never commit `apps/web/AGENTS.md`.** `next dev` generates it, and FI-0048 forbids it in the repository.
+>
+> **5. Your own next step (F1–F4 line):** the independent re-review of `a6d0607..4bcefc7`. Then fix what it finds, then fast-forward `push`.
+>
+> **6. Before every push:** run `pnpm run verify` (it must exit 0). Run `pnpm run test:integration` too when you touched the database or the API. Write the exit codes in your commit body or log entry.
+>
+> **7. If a push is rejected:** `git fetch origin dev && git merge --no-edit origin/dev`, rerun the gates, then push again. Never force-push.
+
 Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 ## Where things stand
