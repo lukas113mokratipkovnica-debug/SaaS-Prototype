@@ -24,11 +24,20 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
     - guard hooks;
     - CI credentials.
   - Each finding is recorded as a new Claude Code task, or the review states that there are no findings.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED (first pass; re-review of the TASK-0020 fixes is part of TASK-0020)
 - **Progress updates:**
   - 2026-12-09 Claude Code: an earlier re-review by a subagent was interrupted before it produced a result. Nothing is reviewed yet.
   - 2026-12-09T17:18Z Claude Code: per FI-0014, a read-only `security-auditor` subagent started on `claude/f1-api-179683475822890` (scope: all F1 code incl. PR #3 content, `apps/*`, migrations, CI, and the claims of the F1 threat model). The agent did not write the code. Claude Project may still add its own review.
-- **Verified results:** none yet
+  - 2026-12-09T17:24Z Claude Code: the `security-auditor` subagent reported (read-only, code at `06825a9`). **No Critical or High.** One Medium, five Low, seven Info:
+    - M1: an invitation outlives the inviter's authority, so a removed owner can re-enter as owner.
+    - L1: the module host lets support actors run write commands.
+    - L2: `auth_time` falls back to `iat`, and single methods count as MFA.
+    - L3: support grants are not bound to a session, cannot be revoked, and ignore workspace status.
+    - L4: in-workspace denials are not persisted.
+    - L5: poison outbox events are reclaimed forever.
+    - Threat-model claims T8, T9 and T10 are incomplete.
+    - Fixes in TASK-0020. Claude Code verified M1, L1, L3, L4 and L5 against the code before accepting them. Not run by the reviewer: F1 lockfile audit, tests, gitleaks (CI and the author session run them).
+- **Verified results:** findings report of the `security-auditor` subagent, summarized in `docs/SECURITY.md` → "F1 independent review" on the development branch
 - **Commits / PRs:** to review, all now in `main`: `7fec562`, `89e56cd` (PR #2); `19e1f51`, `630ac6e`, `763db40` (PR #3)
 - **Claimed paths:** none (read-only)
 
