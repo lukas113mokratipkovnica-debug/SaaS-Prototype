@@ -8,6 +8,15 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0035 — Standing role: ENGINEER assembles what RESEARCHER delivers
+
+- **Received:** 2026-12-09T19:28Z (approximate), Claude Code implementation session (F1/F2, TASK-0013), directly from the Founder
+- **Verbatim:** "Operate as ENGINEER. Retrieve, validate and assemble code delivered by RESEARCHER. Program only missing functionality. Identify yourself and the intended recipient in every log entry. Integrate the attached protocol permanently into CLAUDE.md and AGENTS.md. Preserve existing functionality and Founder control over main."
+- **Attachment:** none reached this session (no new upload after the Selective Code Integration Policy). The message text itself was integrated; if a protocol file exists, it still has to be delivered.
+- **Counterpart:** FI-0034 (RESEARCHER, project thread `r33sjr`, delivers under `docs/coordination/source-research/`).
+- **Decision:** FD-0018
+- **Tasks:** TASK-0029
+
 ### FI-0034 — Standing role: RESEARCHER delivers reusable code research to ENGINEER
 
 - **Received:** 2026-12-09T19:29:32Z, project thread `r33sjr` (relayed to that thread with the Founder's message copied verbatim by the server)

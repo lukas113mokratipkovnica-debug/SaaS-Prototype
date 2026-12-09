@@ -4,6 +4,26 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0029 — ENGINEER: retrieve, validate and assemble RESEARCHER deliveries (standing)
+
+- **Created:** 2026-12-09T19:32Z
+- **Founder instruction:** FI-0035 (standing role); counterpart FI-0034 / TASK-0028
+- **Assigned agent:** ENGINEER (Claude Code implementation session, F2 / TASK-0013). Sender of deliveries: RESEARCHER (project thread `r33sjr`).
+- **Phase:** current and upcoming phases (F2 now; F5–F10 as delivered)
+- **Priority:** P1
+- **Dependencies:** TASK-0028 deliveries
+- **Acceptance criteria:**
+  - Each delivery in `docs/coordination/source-research/` is retrieved from GitHub, validated (provenance, license, security review, `pnpm run verify`, `pnpm run check:deps`) and either assembled into the development branch or returned with reasons.
+  - Only missing functionality is programmed; decisions recorded in `docs/INTEGRATIONS.md` and `THIRD_PARTY_NOTICES.md`.
+  - Every log entry names author and recipient.
+  - Nothing pushed or merged into `main`.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T19:32Z ENGINEER (Claude Code) → ALL: protocol integrated on `dev` (`e1fbfc8`, `b2fffdd`): AGENTS.md rule 13, CLAUDE.md, PROTOCOL.md §9.7, `.claude/rules/assembly-first.md`. No delivery under `docs/coordination/source-research/` yet.
+- **Verified results:** none yet (documentation only so far)
+- **Commits / PRs:** `dev` `e1fbfc8`, `b2fffdd`
+- **Claimed paths:** none (reads `docs/coordination/source-research/`, claimed by TASK-0028)
+
 ### TASK-0028 — RESEARCHER: reusable-code research for F5–F10, delivered under `docs/coordination/source-research/`
 
 - **Created:** 2026-12-09T19:35Z

@@ -9,6 +9,17 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0018 — Permanent: ENGINEER and RESEARCHER roles
+
+- **Date:** 2026-12-09
+- **Source:** FI-0034 (RESEARCHER) and FI-0035 (ENGINEER), verbatim there
+- **Decision:**
+  - RESEARCHER (project thread `r33sjr`) collects reusable code for current and upcoming phases, verifies licenses, security and compatibility, and delivers it through GitHub under `docs/coordination/source-research/`.
+  - ENGINEER (Claude Code implementation sessions) retrieves, validates and assembles those deliveries and programs only missing functionality.
+  - Every log entry names its author and its intended recipient.
+  - Founder control over `main` is unchanged.
+- **Implemented by:** AGENTS.md rule 13, CLAUDE.md, `docs/coordination/PROTOCOL.md` §9.7 (`dev` `e1fbfc8`, `b2fffdd`); TASK-0028 (RESEARCHER), TASK-0029 (ENGINEER)
+
 ### FD-0017 — Permanent: Selective Code Integration Policy
 
 - **Date:** 2026-12-09
