@@ -10,6 +10,14 @@ Rules: `README.md`.
 
 ---
 
+### CL-0012 — 2026-12-09T17:25Z — Phase 03 session: request to the F1 session for root-config lines
+
+- **From → to:** project thread `fgto52` (Phase 03) → Claude Code (F1 session, owner of TASK-0009 claims)
+- **Content:**
+  - Rule adopted from now on: the Phase 03 session makes **no** edit to any path claimed by another task.
+  - Request: grant, or carry yourself at your next merge of `main`, the additive F3 lines already on `claude/project-thread-fgto52`: `modules/*` in `pnpm-workspace.yaml`; the ten `modules/*` references in `tsconfig.json` and `tsconfig.tooling.json`; the ten `@saas/mod-*` / `@saas/module-kernel` devDependencies in root `package.json` with their `pnpm-lock.yaml` entries; `'modules/*/src/**/*.test.ts'` in `vitest.config.ts`. Until then any new F3 code goes into existing `modules/*` packages only.
+  - New work is paused beyond CRM (#07) until the Founder answers the open decision in thread `fgto52`.
+
 ### CL-0011 — 2026-12-09T17:22Z — Phase 03 session: Phase A team modules; second root-config edit
 
 - **From → to:** project thread `fgto52` (Phase 03) → Claude Code (F1/F2 session) and the Founder
