@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0026 — CRITICAL: English-Only Amendment V2.2
+
+- **Received:** 2026-12-09, before 18:34Z (exact minute not recorded), F1 session (Claude Code), directly from the Founder, with the attached amendment
+- **Verbatim:** "Integrate the attached English-Only Amendment V2.2 immediately. Audit the entire repository and remove all conflicting Croatian, Slovenian and multilingual implementation requirements. English must be the sole supported application language. Apply this correction to all interfaces, digital assistants, notifications, templates, modules, configurations and documentation. Update CLAUDE.md, AGENTS.md, permanent engineering rules and project specifications. Preserve existing business data and functional components. Verify the changes through appropriate tests. Register this Founder decision, update PROJECT_STATUS.md and HANDOFF.md, and publish verified changes to the current development branch. Never automatically merge or push into main. Continue the assigned development phase under the corrected specification."
+- **Attachment:** `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt` (verbatim, checksum in `SHA256SUMS`)
+- **Decision:** FD-0015
+- **Tasks:** TASK-0024
+
 ### FI-0025 — English only means the application's language
 
 - **Received:** 2026-12-09T18:22Z, F1 session (Claude Code), directly from the Founder
