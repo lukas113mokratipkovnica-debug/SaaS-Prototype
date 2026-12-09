@@ -1228,6 +1228,17 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     expect(
       list.json<{ items: { moduleId: string; status: string }[] }>().items.find((i) => i.moduleId === dep)?.status,
     ).toBe('disabled');
+
+    // Review R6: the owner sees module configuration; a manager sees the modules without it.
+    const ownerList = await call('GET', `/v1/workspaces/${a.workspaceId}/modules`, a.owner);
+    const ownerItems = ownerList.json<{ items: { moduleId: string; config?: unknown }[] }>().items;
+    expect(ownerItems.length).toBeGreaterThan(0);
+    expect(ownerItems.every((i) => i.config !== undefined)).toBe(true);
+    const managerList = await call('GET', `/v1/workspaces/${a.workspaceId}/modules`, manager);
+    expect(managerList.statusCode).toBe(200);
+    const managerItems = managerList.json<{ items: { moduleId: string; config?: unknown }[] }>().items;
+    expect(managerItems.length).toBe(ownerItems.length);
+    expect(managerItems.some((i) => 'config' in i)).toBe(false);
   });
 
   it('maps refused module commands to conflict, never to a server error, and stays inside the tenant', async () => {

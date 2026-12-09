@@ -69,7 +69,8 @@ export const WorkspaceModulesPage = z.strictObject({
       moduleId: ModuleId,
       version: SemVer,
       status: InstallationStatus,
-      config: Config,
+      /** Returned only to roles that may manage modules (workspace.update); review R6. */
+      config: Config.optional(),
     }),
   ),
 });

@@ -85,7 +85,7 @@ import type { ApiConfig } from './config.js';
 import { createDenialLimiter, type DenialLimiter } from './denials.js';
 import { HttpError, loggableError, toPublicError } from './errors.js';
 import { DomainError } from '@saas/module-kernel';
-import { MODULE_NAME, type ModuleRegistration } from './module-host.js';
+import { isValidModuleName, type ModuleRegistration } from './module-host.js';
 import { memberCommandScope } from './module-scope.js';
 import { decodeTransaction, encodeTransaction, type OidcLogin } from './oidc.js';
 import {
@@ -601,8 +601,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   const moduleNames = new Set<string>();
   for (const module of deps.modules ?? []) {
-    if (!MODULE_NAME.test(module.name) || moduleNames.has(module.name)) {
-      throw new Error('invalid or duplicate module name');
+    if (!isValidModuleName(module.name) || moduleNames.has(module.name)) {
+      throw new Error('invalid, reserved or duplicate module name');
     }
     moduleNames.add(module.name);
     await app.register(
@@ -787,12 +787,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         status: string;
         config: Record<string, unknown>;
       }>(`SELECT module_id, module_version, status, config FROM app.module_installations ORDER BY module_id`);
+      // Module configuration is administrative data: only a role that may change it sees it (R6).
+      const showConfig = authorize(actor, 'workspace.update').allowed;
       return {
         items: rows.rows.map((r) => ({
           moduleId: r.module_id,
           version: r.module_version,
           status: r.status as 'installing' | 'active' | 'disabled' | 'failed' | 'retired',
-          config: r.config,
+          ...(showConfig ? { config: r.config } : {}),
         })),
       };
     });
