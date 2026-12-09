@@ -27,6 +27,7 @@
     "db:status": "node scripts/dbmate.mjs status",
     "db:new": "node scripts/dbmate.mjs new",
     "db:fixtures": "node scripts/db-fixtures.mjs",
+    "registry:sync": "pnpm run build && node scripts/registry-sync.mjs",
     "audit:deps": "pnpm audit --audit-level=high"
   },
   "devDependencies": {
@@ -36,7 +37,9 @@
     "@saas/authorization": "workspace:*",
     "@saas/config": "workspace:*",
     "@saas/contracts": "workspace:*",
+    "@saas/module-catalog": "workspace:*",
     "@saas/module-sdk": "workspace:*",
+    "@saas/modules": "workspace:*",
     "@saas/db": "workspace:*",
     "@saas/dev-idp": "workspace:*",
     "@saas/events": "workspace:*",

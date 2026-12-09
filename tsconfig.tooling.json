@@ -40,6 +40,12 @@
       "path": "./packages/module-sdk"
     },
     {
+      "path": "./core/modules"
+    },
+    {
+      "path": "./packages/module-catalog"
+    },
+    {
       "path": "./apps/api"
     },
     {

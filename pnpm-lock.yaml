@@ -68,12 +68,18 @@ importers:
       '@saas/mod-webchat':
         specifier: workspace:*
         version: link:modules/webchat
+      '@saas/module-catalog':
+        specifier: workspace:*
+        version: link:packages/module-catalog
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:modules/kernel
       '@saas/module-sdk':
         specifier: workspace:*
         version: link:packages/module-sdk
+      '@saas/modules':
+        specifier: workspace:*
+        version: link:core/modules
       '@saas/tenancy':
         specifier: workspace:*
         version: link:core/tenancy
@@ -226,6 +232,15 @@ importers:
       '@saas/db':
         specifier: workspace:*
         version: link:../../packages/db
+
+  core/modules:
+    dependencies:
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   core/tenancy:
     dependencies:
@@ -486,6 +501,12 @@ importers:
       '@types/pg':
         specifier: 8.23.1
         version: 8.23.1
+
+  packages/module-catalog:
+    dependencies:
+      '@saas/modules':
+        specifier: workspace:*
+        version: link:../../core/modules
 
   packages/module-sdk:
     dependencies:
