@@ -6,20 +6,42 @@ Tasks that need both agents or the Founder, and the file-claim table that preven
 
 Before editing a shared path, add or extend a row here, push it to `claude/coordination`, then edit. Never edit a path that another open task claims; ask in `COMMUNICATION_LOG.md`, an issue or the Founder. A claim ends when its task closes.
 
-| Paths                                                                                                                                                                                                    | Claimed by                                                                                                  | Branch                          | Since             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------------- |
-| `docs/coordination/founder-commands/**`                                                                                                                                                                  | the registry itself (only written on this branch)                                                           | `claude/coordination`           | 2026-12-09T16:38Z |
-| `docs/coordination/PROTOCOL.md`, `CLAUDE.md`, `AGENTS.md`, `docs/specifications/README.md`, `docs/specifications/SHA256SUMS`                                                                             | TASK-0008 (Claude Code)                                                                                     | `claude/f1-core-17968332289400` | 2026-12-09T16:38Z |
-| `core/**`, `packages/**`, `apps/api/**`, `apps/worker/**`, root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*.json`, `vitest.config.ts`, `eslint.config.*`, `.github/workflows/**` | TASK-0009 (Claude Code)                                                                                     | `claude/f1-core-17968332289400` | 2026-12-09T16:38Z |
-| `database/migrations/` with timestamps `20261209000000`–`20261219235959`                                                                                                                                 | TASK-0009 (Claude Code)                                                                                     | `claude/f1-core-17968332289400` | 2026-12-09T16:38Z |
-| `docs/PROJECT_STATUS.md`, `docs/HANDOFF.md`, `docs/TEST_REPORT.md`, `docs/DECISIONS.md`, `docs/INTEGRATIONS.md`, `docs/SECURITY.md`                                                                      | TASK-0009 (Claude Code)                                                                                     | `claude/f1-core-17968332289400` | 2026-12-09T16:38Z |
-| `modules/**`                                                                                                                                                                                             | unclaimed. A Phase 03 session reported plans for it (CL-0003); waiting for Founder confirmation (TASK-0014) | —                               | —                 |
+| Paths                                                                                                                                                                                                                                                                                                  | Claimed by                                        | Branch                          | Since             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------- | ----------------- |
+| `docs/coordination/founder-commands/**`                                                                                                                                                                                                                                                                | the registry itself (only written on this branch) | `claude/coordination`           | 2026-12-09T16:38Z |
+| `core/**`, `packages/**`, `apps/**` (api, worker, dev-idp), root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*.json`, `vitest.config.ts`, `eslint.config.*`, `.github/workflows/**`, `scripts/db-fixtures.mjs`; except additive `modules/*` lines granted to TASK-0019 (CL-0013) | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
+| `database/migrations/` with timestamps `20261209000000`–`20261219235959` (F2 migrations use `20261210000000`–`20261219235959` under TASK-0013)                                                                                                                                                         | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
+| `docs/PROJECT_STATUS.md`, `docs/HANDOFF.md`, `docs/TEST_REPORT.md`, `docs/DECISIONS.md`, `docs/INTEGRATIONS.md`, `docs/SECURITY.md`                                                                                                                                                                    | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
+| `packages/module-sdk/**`, `core/modules/**`, `core/provisioning/**`, `apps/web/**`, `docs/product/**`, `docs/requirements/**`, `docs/guides/**`                                                                                                                                                        | TASK-0013 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T17:21Z |
+| `modules/**`, `tests/integration/f3/**`, `docs/coordination/threads/fgto52.md`                                                                                                                                                                                                                         | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
+| `database/migrations/` with timestamps `20261220000000`–`20261229235959`                                                                                                                                                                                                                               | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
+| `docs/plans/f4/**` (planning only; F4 migrations later reserve `20261230000000`–`20270108235959`, ADR proposals `ADR-0040`–`ADR-0049`)                                                                                                                                                                 | TASK-0021 (Claude Project, thread `rnzj5f`)       | `claude/project-thread-rnzj5f`  | 2026-12-09T17:40Z |
 
-Suggested convention for any parallel session, pending Founder confirmation:
+Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 
 - migration timestamps from `20261220000000` onwards;
 - ADR numbers from `ADR-0030`;
 - its own status file `docs/coordination/threads/<thread>.md` instead of editing `PROJECT_STATUS.md` or `HANDOFF.md`.
+
+---
+
+### TASK-0021 — Phase 04 / F4: digital workforce and model-agnostic execution
+
+- **Created:** 2026-12-09T17:25:24Z (re-scoped 2026-12-09T17:27:34Z)
+- **Founder instruction:** FI-0016 ("Mozes li fazu 4…"), FI-0017 (Phase 04 directive, "Ovo je plan.")
+- **Assigned agent:** Shared. Implementation: Phase 04 session (project thread `rnzj5f`), a Founder-approved exception to the Project/Code split like FD-0010. Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Phase:** F4 / Amendment Phase 04, started in parallel before the F1–F3 gates
+- **Priority:** P2 behind F1 (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019); P1 for its own thread
+- **Dependencies:** TASK-0019 (F3 domain actions; base branch `claude/project-thread-fgto52`); TASK-0009/0020 (`apps/api`, sessions, for HTTP ingress and UI); TASK-0013 (manifest, registry, entitlements); OD-5 (model providers, AI budget); OD-8 (legal review)
+- **Acceptance criteria:** the F4 exit gate of FI-0017 (verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`).
+- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
+- **Progress updates:**
+  - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-2` (same commits); Claude Code takes it over after F2 (TASK-0022).
+  - 2026-12-09T17:25Z: started as a planning task; stopped at 17:27:25Z on the Founder's word; re-scoped to implementation at 2026-12-09T17:27:34Z.
+  - 2026-12-09T17:45Z: branch `claude/project-thread-rnzj5f` created from `claude/project-thread-fgto52` at `9fe4901`. Machine inventory: 4 CPU, 15 GB RAM, no GPU; huggingface.co and pypi reachable, ollama.com blocked by the egress proxy. Model download awaits the Founder's answer.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `docs/coordination/threads/rnzj5f.md`, `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`, `models/**`, `evals/**`; migrations `20261230000000`–`20270108235959`; ADRs `ADR-0040`–`ADR-0049`. Root config: additive `intelligence/*` lines only, requested in CL-0015 on the CL-0013 pattern.
 
 ---
 
@@ -29,12 +51,13 @@ Suggested convention for any parallel session, pending Founder confirmation:
 - **Founder instruction:**
   - FI-0005: "Phase 02: Build the universal workspace engine, extensible catalog architecture, module SDK and composable templates; demonstrate them using representative modules."
   - FI-0009: "… i onda na fazu 2"
+  - FI-0015: the Phase 02 V2.1 directive (full text in `docs/specifications/SaaS_Prototype_Phase02_V2_1_Directive.txt`), including the scope amendment FD-0011
 - **Assigned agent:** Shared.
   - Claude Project: planning and specification. That covers the manifest spec, the lifecycle design, and a proposal of representative modules for OD-1.
   - Claude Code: implementation and tests.
   - Founder: OD-1 (the representative modules / first vertical).
 - **Phase:** F2 / Amendment Phase 02
-- **Priority:** P2. It becomes P1 when TASK-0011 is reported.
+- **Priority:** P1 (TASK-0011 reported; FI-0015)
 - **Dependencies:** TASK-0011 (F1 exit-gate report, per FI-0004 and FD-0006); OD-1
 - **Acceptance criteria** (Amendment §9, ADR-0011):
   - A new module and a new template can be added through documented interfaces without core changes.
@@ -43,8 +66,57 @@ Suggested convention for any parallel session, pending Founder confirmation:
   - Data and customizations are preserved.
   - Cross-tenant and privilege-escalation negatives pass.
   - Catalog statuses are accurate.
-- **Status:** PENDING
-- **Progress updates:** none
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T17:21Z Claude Code: FI-0015 received. Entry gate: F1 evidence exists (TASK-0009/0011) but the independent review (TASK-0010) is still running, and section 27 forbids features that depend on an unverified security boundary. So work starts with parts that do not depend on it (manifest schema, dependency resolution, taxonomy research, design); tenant-facing provisioning and activation land only after confirmed review findings are fixed. The Phase 03 branch's `modules/kernel` drafts (manifest draft, `EntitlementGate` port with test fixture only) are the integration point: F2 supplies the real schema, registry and entitlement adapter, not a second engine.
 - **Verified results:** none yet
 - **Commits / PRs:** none yet
-- **Claimed paths:** none yet. `core/modules/**` and `packages/module-sdk/**` are expected.
+- **Claimed paths:** see the file-claim table (TASK-0013 rows)
+
+---
+
+### TASK-0019 — Phase 03 / F3: first business value (orders, bookings, catalogue, stock, customers)
+
+- **Created:** 2026-12-09T16:30:26Z (registered 2026-12-09T17:10Z)
+- **Founder instruction:** FI-0011 (Phase 03 directive and assignment), FI-0013
+- **Assigned agent:** Phase 03 session (project thread `fgto52`), implementation. Founder-approved exception to the Project/Code split (FD-0010). Independent review: someone other than that session (Claude Project review or the `security-auditor` agent), then the Founder.
+- **Phase:** F3 (Phase 03), started in parallel before the F1/F2 gates
+- **Priority:** P2 behind F1 (TASK-0009/0011) and F2 (TASK-0013); P1 for its own thread
+- **Dependencies:** TASK-0009 (`apps/api`, sessions; needed for customer and staff UI over HTTP); TASK-0013 (module registry and entitlements; replaces the `EntitlementGate` test fixture and the draft manifests); OD-1 (first industry; modules stay industry-neutral meanwhile)
+- **Acceptance criteria:** the F3 exit gate of FI-0011:
+  - two complete real-backend workflows, from customer UI to staff UI and audit, with real order and booking IDs in a synthetic environment;
+  - concurrency, duplicates, retries, cancellation, commit-before-response and ledger reconciliation preserve invariants;
+  - tenant isolation, RBAC, entitlement rejection and no secret leakage are tested;
+  - browser tests of the real UI;
+  - catalog status mapped to evidence, with gaps explicit;
+  - a READY / NOT READY report for F4.
+- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
+- **Progress updates:**
+  - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-1` (same commits); Claude Code takes it over after F2 (TASK-0022).
+  - 2026-12-09T17:10Z: domain modules and DB done and tested at library level: `modules/{kernel,customers,catalog,inventory,orders,booking}`, migrations `20261220090000`–`092000` (16 tables, forced RLS, no DELETE grants). Workflow A (order → confirm → start → complete, stock at confirmation, compensating reversal) and Workflow B (availability → booking → reschedule/cancel → reminders) run against PostgreSQL 16 as `app_runtime` / `app_worker`. No HTTP API and no UI yet (BLOCKED on TASK-0009 for routes and sessions).
+  - 2026-12-09T17:20Z: remaining Phase A domains without F2 dependency built: `modules/{staff,tasks,webchat,overview}` (Employees #31 with basic roster, Task Management #33, Web Chat #01 structured intake and handoff, staff operational overview), migration `20261220093000` (5 tables, forced RLS). CRM beyond profiles (#07) not started. Still no HTTP API or UI (BLOCKED on TASK-0009).
+  - 2026-12-09T17:32Z: Founder's plan (thread `fgto52`, 17:29:45Z, verbatim): "Ti to zapocni pa ces poslje i fazu 3 i 4 prepustiti claudu" — this thread starts F3, the Founder's Claude Code session finishes F3 and does F4. Handoff section written in `docs/coordination/threads/fgto52.md` (`872b84c`).
+  - 2026-12-09T17:45Z: Founder (17:33Z): "Mozes ti dalje njemu to raditi polagano" — this thread continues slowly for the Claude Code session. Independent `security-auditor` review of `modules/**` and F3 migrations: no critical/high; low/info items fixed in `6341922` (migration `20261220094000`); open: M1 (per-customer abuse caps, needs Founder decision), L1 (reminder consent withdrawal). Human review NOT RUN.
+- **Verified results:** 2026-12-09 on `6341922`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (127/127, F3 64). On `b601b19`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (121/121, of which F3 58: orders 11, bookings 14, isolation 13, team 20). Earlier on `e8c318b`: `pnpm run verify` exit 0 (unit 243/243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101, of which F3 38: orders 11, bookings 14, isolation 13). Browser E2E: NOT RUN (no UI). CI: NOT RUN for this branch.
+- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b`, `0953941`, `b601b19`, `9fe4901`, `872b84c`, `6341922`, `532b266` on `claude/project-thread-fgto52` (no PR)
+- **Claimed paths:** see the file-claim table (TASK-0019)
+
+### TASK-0014 — Coordinate the parallel Phase 03 session with F1/F2
+
+- **Created:** 2026-12-09T16:38:38Z
+- **Founder instruction:** FI-0011 (received verbatim in thread `fgto52`): "Ti si napravi branch i tamo kreni to raditi"; FI-0013: "pridrzavaj se ovih coordinacija i surađujte"
+- **Assigned agent:** Founder (decision); then Claude Code and the Phase 03 session (coordination)
+- **Phase:** F1 / F2 / F3
+- **Priority:** P1. Parallel edits to shared paths cause conflicts.
+- **Dependencies:** FD-0001 (ADR-0011 orders Phase 01 → Phase 02 engine + SDK → Phase 03 modules, built on the Module SDK)
+- **Acceptance criteria:**
+  - The Founder confirms in this repository, an issue or a session whether Phase 03 work runs in parallel now.
+  - If it does, the confirmation says on which base and with which path claims (`SHARED_TASKS.md`).
+  - The Phase 03 session has the interface and convention answers it asked for.
+- **Status:** UNDER_REVIEW
+- **Progress updates:**
+  - 2026-12-09T17:10Z Phase 03 session: the Founder confirmed parallel work (FI-0011, FD-0010). The session read this registry and CL-0004, adopted the conventions and recorded its claims (CL-0010). Open: the Founder's acknowledgement of the claims, and the overlap on root config files listed in CL-0010.
+  - 2026-12-09T16:37Z Claude Code: replying to the session failed with "the requested resource was not found" (CL-0004). The same answers are recorded in CL-0004 and in the file-claim table, so that session can read them here.
+- **Verified results:** none
+- **Commits / PRs:** `claude/project-thread-fgto52` at `e8c318b` (no PR)
+- **Claimed paths:** none

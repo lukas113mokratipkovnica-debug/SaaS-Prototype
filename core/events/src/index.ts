@@ -87,20 +87,51 @@ interface OutboxRow {
   claim_token: string;
 }
 
+export interface ClaimOptions {
+  limit: number;
+  leaseMs: number;
+  /** Events that already used this many attempts are dead-lettered instead of claimed. */
+  maxAttempts?: number;
+}
+
 /**
  * Claim up to `limit` due events for `leaseMs`. Concurrent workers never claim the same event
  * (SKIP LOCKED); an expired lease makes the event claimable again (crash recovery).
  */
-export async function claimBatch(pool: Pool, options: { limit: number; leaseMs: number }): Promise<OutboxEvent[]> {
+export async function claimBatch(pool: Pool, options: ClaimOptions): Promise<OutboxEvent[]> {
+  return (await claim(pool, options)).events;
+}
+
+/**
+ * An event whose handler crashes or hangs the worker never reaches `markFailed`; only its lease
+ * expires. Without a limit here it would be reclaimed forever (review finding L5), so an event that
+ * used up its attempts is dead-lettered on the next claim instead of run again.
+ */
+async function claim(pool: Pool, options: ClaimOptions): Promise<{ events: OutboxEvent[]; exhausted: number }> {
   const token = randomUUID();
+  const maxAttempts = options.maxAttempts ?? DEFAULT_RETRY.maxAttempts;
   return withContext(pool, {}, async (tx) => {
+    // Bounded and SKIP LOCKED, like the claim itself, so concurrent workers never wait on each other
+    // here (re-review finding N7). Every worker must use the same `maxAttempts` (DEFAULT_RETRY).
+    const exhausted = await tx.query(
+      `UPDATE app.outbox_events o
+          SET status = 'dead', claimed_until = NULL, claim_token = NULL,
+              last_error = coalesce(o.last_error, 'attempt limit reached: lease expired without a result')
+        WHERE (o.workspace_id, o.id) IN (
+              SELECT workspace_id, id FROM app.outbox_events
+               WHERE status = 'pending' AND attempts >= $1 AND (claimed_until IS NULL OR claimed_until < now())
+               ORDER BY available_at, id
+               LIMIT $2
+               FOR UPDATE SKIP LOCKED)`,
+      [maxAttempts, options.limit],
+    );
     const { rows } = await tx.query<OutboxRow>(
       `UPDATE app.outbox_events o
           SET claim_token = $1, claimed_until = now() + make_interval(secs => $2::double precision / 1000),
               attempts = o.attempts + 1
         WHERE (o.workspace_id, o.id) IN (
               SELECT workspace_id, id FROM app.outbox_events
-               WHERE status = 'pending' AND available_at <= now()
+               WHERE status = 'pending' AND available_at <= now() AND attempts < $4
                  AND (claimed_until IS NULL OR claimed_until < now())
                ORDER BY available_at, id
                LIMIT $3
@@ -108,9 +139,9 @@ export async function claimBatch(pool: Pool, options: { limit: number; leaseMs: 
         RETURNING o.id, o.tenant_id, o.workspace_id, o.type, o.schema_version, o.occurred_at, o.actor_type,
                   o.actor_id, o.correlation_id, o.aggregate_type, o.aggregate_id, o.payload, o.attempts,
                   o.claim_token`,
-      [token, options.leaseMs, options.limit],
+      [token, options.leaseMs, options.limit, maxAttempts],
     );
-    return rows.map((r) => ({
+    const events = rows.map((r) => ({
       id: r.id,
       tenantId: r.tenant_id,
       workspaceId: r.workspace_id,
@@ -126,6 +157,7 @@ export async function claimBatch(pool: Pool, options: { limit: number; leaseMs: 
       attempts: r.attempts,
       claimToken: r.claim_token,
     }));
+    return { events, exhausted: exhausted.rowCount ?? 0 };
   });
 }
 
@@ -201,8 +233,12 @@ export async function dispatchBatch(
   handlers: ReadonlyMap<string, readonly EventHandler[]>,
   options: { limit?: number; leaseMs?: number; retry?: RetryPolicy } = {},
 ): Promise<DispatchResult> {
-  const events = await claimBatch(pool, { limit: options.limit ?? 50, leaseMs: options.leaseMs ?? 30_000 });
-  const result: DispatchResult = { claimed: events.length, published: 0, retried: 0, dead: 0, lost: 0 };
+  const { events, exhausted } = await claim(pool, {
+    limit: options.limit ?? 50,
+    leaseMs: options.leaseMs ?? 30_000,
+    maxAttempts: (options.retry ?? DEFAULT_RETRY).maxAttempts,
+  });
+  const result: DispatchResult = { claimed: events.length, published: 0, retried: 0, dead: exhausted, lost: 0 };
   for (const event of events) {
     try {
       for (const handler of handlers.get(event.type) ?? []) await handler(event);

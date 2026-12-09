@@ -32,6 +32,18 @@
     },
     {
       "path": "./core/tenancy"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./apps/api"
+    },
+    {
+      "path": "./apps/dev-idp"
+    },
+    {
+      "path": "./apps/worker"
     }
   ]
 }

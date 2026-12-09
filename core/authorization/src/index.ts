@@ -118,6 +118,12 @@ export type WorkspaceActor =
       workspaceId: string;
       role: 'support_readonly';
       grantId: string;
+      /**
+       * The session the grant is bound to. Callers that open a new workspace transaction for this
+       * actor pass it on; the database checks it against the grant again, so a forged value only
+       * fails closed.
+       */
+      sessionId: string;
     };
 
 export type Decision = { allowed: true } | { allowed: false; reason: string };
