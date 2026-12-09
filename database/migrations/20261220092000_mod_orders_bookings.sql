@@ -1,6 +1,6 @@
 -- migrate:up
 -- Phase 03 (F3), part 3: Orders (#19), Reservations (#14) with Calendar availability (#13), and
--- Reminders (#15). Conventions: see 20261210090000_mod_operations_settings_customers.sql.
+-- Reminders (#15). Conventions: see 20261220090000_mod_operations_settings_customers.sql.
 
 -- 1. Orders (#19) ----------------------------------------------------------------------------------
 -- Per-workspace human-readable order numbers. The row lock serializes number allocation per workspace.

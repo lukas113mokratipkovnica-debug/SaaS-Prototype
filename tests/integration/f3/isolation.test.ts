@@ -1,7 +1,8 @@
 // Tenant isolation, RBAC, entitlement and leakage checks for every F3 table and service.
 // Two synthetic organizations; every check runs as the real runtime role. SYNTHETIC TEST DATA ONLY.
 import type { WorkspaceActor } from '@saas/authorization';
-import { withContext } from '@saas/db';
+import { randomUUID } from 'node:crypto';
+import { createPool, withContext } from '@saas/db';
 import {
   book,
   cancelBooking,
@@ -17,6 +18,7 @@ import { createStockItem, listMovements, listStock, recordMovement } from '@saas
 import { getOrder, getOrderTimeline, listOrders, placeOrder, transitionOrder } from '@saas/mod-orders';
 import type { ModuleDeps } from '@saas/module-kernel';
 import { configureOperations, DomainError, listMyNotifications, setOpeningHours } from '@saas/module-kernel';
+import { openSupportAccess, resolveActor as coreResolveActor, WorkspaceAccessDeniedError } from '@saas/tenancy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Org } from './fixtures.js';
 import {
@@ -364,19 +366,76 @@ describe('RBAC and entitlements', () => {
     );
   });
 
-  it('keeps support access read-only', async () => {
-    const support: WorkspaceActor = {
-      ...a.owner,
+  it('keeps support access read-only, and denies a forged support actor or a demoted member', async () => {
+    // A real, time-boxed support grant for a platform admin (F1 core/tenancy), then the F1 resolver.
+    const migrator = createPool(process.env.DATABASE_MIGRATION_URL ?? '', { max: 1 });
+    const adminId = randomUUID();
+    try {
+      await withContext(
+        runtimePool,
+        { authIssuer: 'https://idp.test.invalid', authSubject: `admin-${adminId}` },
+        (tx) =>
+          tx.query(`INSERT INTO app.users (id, kind, display_name) VALUES ($1, 'human', 'Test platform admin')`, [
+            adminId,
+          ]),
+      );
+      await migrator.query(
+        `INSERT INTO app.platform_role_bindings (user_id, role_key, granted_reason) VALUES ($1, 'platform_admin', 'integration test fixture')`,
+        [adminId],
+      );
+    } finally {
+      await migrator.end();
+    }
+    const forged: WorkspaceActor = {
       kind: 'support',
+      userId: adminId,
+      tenantId: a.org.tenantId,
+      workspaceId: a.org.workspaceId,
       role: 'support_readonly',
-      grantId: '00000000-0000-4000-8000-000000000000',
+      grantId: randomUUID(),
     };
+    await expect(listOrders(deps, forged)).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
+    await openSupportAccess(
+      runtimePool,
+      {
+        userId: adminId,
+        hasRecentMfa: true,
+        workspaceId: a.org.workspaceId,
+        reason: 'F3 test: customer reports a missing order',
+        minutes: 30,
+      },
+      'corr-support',
+    );
+    const support = await withContext(runtimePool, { userId: adminId }, (tx) =>
+      coreResolveActor(tx, adminId, a.org.workspaceId),
+    );
+    if (support?.kind !== 'support') throw new Error('expected a support actor');
     expect((await listOrders(deps, support)).map((o) => o.id)).toContain(a.orderId);
     await expectDomainError(listCustomerNotes(deps, support, a.customerId), 'permission_denied');
     await expectDomainError(
       transitionOrder(deps, support, { orderId: a.orderId, action: 'start', expectedVersion: 2 }, meta('x')),
       'permission_denied',
     );
+    // F1 audits every support use.
+    const used = await readAs(
+      a.org,
+      `SELECT 1 FROM app.audit_events WHERE action = 'support.access_used' AND actor_id = $1`,
+      [adminId],
+    );
+    expect(used.length).toBeGreaterThan(0);
+    // A member whose role changed after the caller resolved it cannot act on the old role.
+    const stale: WorkspaceActor = {
+      kind: 'member',
+      userId: a.operator.userId,
+      tenantId: a.org.tenantId,
+      workspaceId: a.org.workspaceId,
+      role: 'owner',
+    };
+    await expectDomainError(listOrders(deps, stale), 'stale_role');
+    // A user of workspace B claiming workspace A is denied by the resolver, not by module code.
+    await expect(
+      listOrders(deps, { ...b.operator, tenantId: a.org.tenantId, workspaceId: a.org.workspaceId }),
+    ).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
   });
 
   it('refuses every module operation when the module is not enabled for the workspace', async () => {

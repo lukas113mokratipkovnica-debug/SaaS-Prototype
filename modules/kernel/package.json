@@ -23,6 +23,7 @@
     "@saas/authorization": "workspace:*",
     "@saas/db": "workspace:*",
     "@saas/events": "workspace:*",
-    "@saas/execution": "workspace:*"
+    "@saas/execution": "workspace:*",
+    "@saas/tenancy": "workspace:*"
   }
 }

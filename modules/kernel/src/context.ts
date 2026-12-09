@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import { recordAudit } from '@saas/audit';
 import type { Pool, Tx } from '@saas/db';
-import { withContext } from '@saas/db';
 import { enqueue } from '@saas/events';
+import type { TransactionScope } from '@saas/execution';
 import { executeIdempotent, IDEMPOTENCY_KEY } from '@saas/execution';
+import { withWorkspace } from '@saas/tenancy';
 import type { EntitlementGate } from './entitlements.js';
-import { validation } from './errors.js';
+import { conflict, validation } from './errors.js';
 
 /**
  * Everything a module command needs from the platform, passed explicitly (no globals).
@@ -29,9 +30,34 @@ export function dbContext(actor: WorkspaceActor) {
   return { tenantId: actor.tenantId, workspaceId: actor.workspaceId, userId: actor.userId };
 }
 
-/** Read-only transaction in the actor's workspace context. */
-export function runQuery<T>(deps: ModuleDeps, actor: WorkspaceActor, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return withContext(deps.pool, dbContext(actor), fn, { readOnly: true });
+/**
+ * Open the actor's workspace transaction through F1 `withWorkspace`: the membership (or support
+ * grant) is resolved again from the database inside the same transaction, and the tenant and
+ * workspace context are set from that row. A role that changed since the caller resolved `actor`
+ * fails as `stale_role`, so a revoked or demoted user cannot keep acting on an old decision.
+ */
+function workspaceScope(deps: ModuleDeps, actor: WorkspaceActor, correlationId: string): TransactionScope {
+  return (fn) =>
+    withWorkspace(
+      deps.pool,
+      { userId: actor.userId, workspaceId: actor.workspaceId, correlationId },
+      async (tx, fresh) => {
+        if (fresh.role !== actor.role || fresh.tenantId !== actor.tenantId) {
+          throw conflict('stale_role', 'your access to this workspace changed; reload and retry');
+        }
+        return fn(tx);
+      },
+    );
+}
+
+/** Query in the actor's workspace context (membership re-checked; support use is audited by F1). */
+export function runQuery<T>(
+  deps: ModuleDeps,
+  actor: WorkspaceActor,
+  fn: (tx: Tx) => Promise<T>,
+  correlationId = 'query',
+): Promise<T> {
+  return workspaceScope(deps, actor, correlationId)(fn);
 }
 
 export interface CommandResult<T> {
@@ -58,8 +84,8 @@ export async function runCommand<T>(
     throw validation('invalid_idempotency_key', 'Idempotency-Key must be 8-128 characters [A-Za-z0-9._:-]');
   }
   const result = await executeIdempotent(
-    deps.pool,
-    { context: dbContext(actor), idempotencyKey: meta.idempotencyKey, operation, request },
+    workspaceScope(deps, actor, meta.correlationId),
+    { idempotencyKey: meta.idempotencyKey, operation, request },
     fn,
   );
   return { status: result.status, body: result.body as T, replayed: result.replayed };

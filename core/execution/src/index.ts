@@ -42,10 +42,27 @@ export class IdempotencyConflictError extends Error {
 }
 
 export interface IdempotentCommand {
-  context: DbContext & { tenantId: string; workspaceId: string; userId: string };
   idempotencyKey: string;
   operation: string;
   request: unknown;
+}
+
+/**
+ * Opens one transaction whose context already names the tenant, workspace and acting user, as
+ * resolved by the server (for example `@saas/tenancy` `withWorkspace`), and runs `fn` in it.
+ */
+export type TransactionScope = <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>;
+
+/** A scope over `withContext` for callers that already hold a server-derived context. */
+export function contextScope(pool: Pool, context: DbContext): TransactionScope {
+  return (fn) => withContext(pool, context, fn);
+}
+
+export class MissingActorContextError extends Error {
+  constructor() {
+    super('idempotent commands need tenant, workspace and user in the transaction context');
+    this.name = 'MissingActorContextError';
+  }
 }
 
 interface ReceiptRow {
@@ -55,54 +72,80 @@ interface ReceiptRow {
 }
 
 /**
- * Execute `run` once per idempotency key. `replayed` is true when a stored response is returned.
- * A concurrent duplicate loses the race on the receipt key, its transaction (and business write)
- * rolls back, and it then returns the winner's stored response.
+ * Run `run` once per idempotency key inside the caller's transaction. The receipt is keyed by the
+ * workspace and user of the transaction context (server-derived), never by caller-supplied ids.
+ * Returns the stored response with `replayed: true` for a repeat of the same request, and throws
+ * `IdempotencyConflictError` for the same key with a different request.
  */
-export async function executeIdempotent(
-  pool: Pool,
+export async function runIdempotent(
+  tx: Tx,
   command: IdempotentCommand,
-  run: (tx: Tx) => Promise<CommandResponse>,
+  run: () => Promise<CommandResponse>,
 ): Promise<CommandResponse & { replayed: boolean }> {
   if (!IDEMPOTENCY_KEY.test(command.idempotencyKey)) throw new Error('invalid idempotency key');
   const hash = requestHash(command.operation, command.request);
-  const attempt = () =>
-    withContext(pool, command.context, async (tx) => {
-      const existing = await tx.query<ReceiptRow>(
-        `SELECT request_hash, response_status, response_body FROM app.action_receipts
-          WHERE workspace_id = $1 AND actor_id = $2 AND idempotency_key = $3`,
-        [command.context.workspaceId, command.context.userId, command.idempotencyKey],
-      );
-      const row = existing.rows[0];
-      if (row) {
-        if (row.request_hash !== hash) throw new IdempotencyConflictError();
-        return { status: row.response_status, body: row.response_body, replayed: true };
-      }
-      const response = await run(tx);
-      await tx.query(
-        `INSERT INTO app.action_receipts (tenant_id, workspace_id, actor_id, idempotency_key, operation, request_hash,
-           response_status, response_body, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now() + make_interval(hours => $9))`,
-        [
-          command.context.tenantId,
-          command.context.workspaceId,
-          command.context.userId,
-          command.idempotencyKey,
-          command.operation,
-          hash,
-          response.status,
-          JSON.stringify(response.body ?? null),
-          RECEIPT_TTL_HOURS,
-        ],
-      );
-      return { ...response, replayed: false };
-    });
+  const { tenantId, workspaceId, userId } = tx.context;
+  if (!tenantId || !workspaceId || !userId) throw new MissingActorContextError();
+  // Serialize duplicates of one key before looking for the receipt: the second waits until the
+  // first commits and then replays its response, instead of colliding with the first's business
+  // write (a unique index, a lock) and failing with a domain error. A hash collision between
+  // different keys only serializes them. The lock ends with the transaction.
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+    `receipt:${workspaceId}:${userId}:${command.idempotencyKey}`,
+  ]);
+  const existing = await tx.query<ReceiptRow>(
+    `SELECT request_hash, response_status, response_body FROM app.action_receipts
+      WHERE workspace_id = $1 AND actor_id = $2 AND idempotency_key = $3`,
+    [workspaceId, userId, command.idempotencyKey],
+  );
+  const row = existing.rows[0];
+  if (row) {
+    if (row.request_hash !== hash) throw new IdempotencyConflictError();
+    return { status: row.response_status, body: row.response_body, replayed: true };
+  }
+  const response = await run();
+  await tx.query(
+    `INSERT INTO app.action_receipts (tenant_id, workspace_id, actor_id, idempotency_key, operation, request_hash,
+       response_status, response_body, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now() + make_interval(hours => $9))`,
+    [
+      tenantId,
+      workspaceId,
+      userId,
+      command.idempotencyKey,
+      command.operation,
+      hash,
+      response.status,
+      JSON.stringify(response.body ?? null),
+      RECEIPT_TTL_HOURS,
+    ],
+  );
+  return { ...response, replayed: false };
+}
+
+/** True when a concurrent duplicate committed the same receipt first. */
+export function isReceiptRace(error: unknown): boolean {
+  return pgErrorCode(error) === PG_UNIQUE_VIOLATION && pgConstraint(error) === 'action_receipts_pkey';
+}
+
+/**
+ * Run a whole transaction (`attempt`) that contains `runIdempotent`; if it lost the race on the
+ * receipt key, its business write rolled back, so run it once more to return the winner's response.
+ */
+export async function retryOnReceiptRace<T>(attempt: () => Promise<T>): Promise<T> {
   try {
     return await attempt();
   } catch (error) {
-    if (pgErrorCode(error) === PG_UNIQUE_VIOLATION && pgConstraint(error) === 'action_receipts_pkey') {
-      return attempt();
-    }
+    if (isReceiptRace(error)) return attempt();
     throw error;
   }
+}
+
+/** `runIdempotent` in its own transaction opened by `scope`, with the race retry. */
+export function executeIdempotent(
+  scope: TransactionScope,
+  command: IdempotentCommand,
+  run: (tx: Tx) => Promise<CommandResponse>,
+): Promise<CommandResponse & { replayed: boolean }> {
+  return retryOnReceiptRace(() => scope((tx) => runIdempotent(tx, command, () => run(tx))));
 }

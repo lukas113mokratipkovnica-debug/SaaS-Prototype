@@ -10,6 +10,7 @@
     { "path": "../../core/authorization" },
     { "path": "../../packages/db" },
     { "path": "../../core/events" },
-    { "path": "../../core/execution" }
+    { "path": "../../core/execution" },
+    { "path": "../../core/tenancy" }
   ]
 }

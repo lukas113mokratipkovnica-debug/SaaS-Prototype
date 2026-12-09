@@ -3,11 +3,11 @@
 // Requires a bootstrapped and migrated PostgreSQL (docs/HANDOFF.md). Fails, never skips, without it.
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor, WorkspaceRole } from '@saas/authorization';
-import { isWorkspaceRole } from '@saas/authorization';
 import type { Pool } from '@saas/db';
 import { createPool, withContext } from '@saas/db';
 import type { ModuleDeps } from '@saas/module-kernel';
 import { fixtureEntitlements } from '@saas/module-kernel';
+import { resolveActor as coreResolveActor } from '@saas/tenancy';
 
 try {
   process.loadEnvFile('.env');
@@ -94,23 +94,16 @@ export async function seedOrg(label: string, members: Record<string, WorkspaceRo
 
 /**
  * Resolve the acting principal the way the server must: from the user id (verified session) plus
- * a server-side membership and role lookup under RLS. Never from request data.
- * (Stand-in for F1 core/tenancy, which is not implemented yet.)
+ * F1 `resolveActor` (membership, role binding, active tenant/workspace/user) under RLS.
  */
 export async function resolveActor(org: Org, key: string): Promise<WorkspaceActor> {
   const user = org.users[key];
   if (!user) throw new Error(`no fixture user ${key}`);
-  const role = await withContext(runtimePool, { userId: user.userId }, async (tx) => {
-    const { rows } = await tx.query<{ role_key: string }>(
-      `SELECT rb.role_key FROM app.role_bindings rb
-         JOIN app.memberships m ON m.workspace_id = rb.workspace_id AND m.user_id = rb.user_id
-        WHERE rb.workspace_id = $1 AND rb.user_id = $2 AND rb.revoked_at IS NULL AND m.status = 'active'`,
-      [org.workspaceId, user.userId],
-    );
-    return rows[0]?.role_key;
-  });
-  if (!isWorkspaceRole(role)) throw new Error('no active membership');
-  return { kind: 'member', userId: user.userId, tenantId: org.tenantId, workspaceId: org.workspaceId, role };
+  const actor = await withContext(runtimePool, { userId: user.userId }, (tx) =>
+    coreResolveActor(tx, user.userId, org.workspaceId),
+  );
+  if (!actor) throw new Error('no active membership');
+  return actor;
 }
 
 export function depsFor(enabled: Record<string, readonly string[]>, now?: () => Date): ModuleDeps {

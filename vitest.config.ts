@@ -1,21 +1,20 @@
-import { defaultServerConditions } from 'vite';
+import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Two projects: `unit` runs everywhere with no services;
 // `integration` needs a running PostgreSQL (see docs/HANDOFF.md) and is run explicitly.
 // Workspace packages export a `source` condition (src/index.ts), so tests run against the
-// sources without a prior build. The node test environment resolves through Vite's `ssr`
-// environment, which reads `ssr.resolve.conditions` (not `resolve.conditions`); without it,
-// cross-package imports silently load a stale `dist/` build or fail when none exists.
-const resolve = { conditions: ['source'] };
-const ssr = { resolve: { conditions: ['source', ...defaultServerConditions] } };
+// sources without a prior build. Vitest's node environment resolves through Vite's `ssr`
+// environment, so the condition must be set in `ssr.resolve.conditions`; `resolve.conditions`
+// alone only reaches the client environment, and tests silently loaded a stale `dist/` build.
+const resolve = { conditions: ['source', ...defaultClientConditions] };
 
 export default defineConfig({
+  ssr: { resolve: { conditions: ['source', ...defaultServerConditions] } },
   test: {
     projects: [
       {
         resolve,
-        ssr,
         test: {
           name: 'unit',
           include: [
@@ -31,7 +30,6 @@ export default defineConfig({
       },
       {
         resolve,
-        ssr,
         test: {
           name: 'integration',
           include: ['tests/integration/**/*.test.ts'],

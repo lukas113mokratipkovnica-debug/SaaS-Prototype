@@ -1,6 +1,6 @@
 -- migrate:up
 -- Phase 03 (F3), part 2: Stock Management (#25) and Digital Catalogue (#20).
--- Conventions: see 20261210090000_mod_operations_settings_customers.sql.
+-- Conventions: see 20261220090000_mod_operations_settings_customers.sql.
 
 -- 1. Stock Management (#25) ------------------------------------------------------------------------
 -- stock_items.on_hand is a projection of the append-only movement ledger, updated in the same
