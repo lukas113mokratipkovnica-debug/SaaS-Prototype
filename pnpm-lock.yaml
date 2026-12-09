@@ -32,6 +32,9 @@ importers:
       '@saas/dev-idp':
         specifier: workspace:*
         version: link:apps/dev-idp
+      '@saas/durable-tasks':
+        specifier: workspace:*
+        version: link:core/durable-tasks
       '@saas/events':
         specifier: workspace:*
         version: link:core/events
@@ -232,6 +235,21 @@ importers:
         version: link:../../packages/db
 
   core/authorization: {}
+
+  core/durable-tasks:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../execution
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   core/events:
     dependencies:
