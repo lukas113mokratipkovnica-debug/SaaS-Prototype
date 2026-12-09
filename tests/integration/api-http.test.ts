@@ -1175,6 +1175,15 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     expect(errorOf(crossRetry).code).toBe('not_found');
   });
 
+  it('offers the available template and every plan to signed-in users only', async () => {
+    const anonymous = await call('GET', '/v1/catalog/offers', null);
+    expect(anonymous.statusCode).toBe(401);
+    const res = await call('GET', '/v1/catalog/offers', a.owner);
+    const offers = res.json<{ templates: { templateId: string; version: string }[]; plans: { planKey: string }[] }>();
+    expect(offers.templates).toContainEqual({ templateId, version: '0.1.0', name: templateId });
+    expect(offers.plans.map((p) => p.planKey)).toContain(planKey);
+  });
+
   it('lists only available modules in discovery; the founder view shows every status to platform admins only', async () => {
     const discovery = await call('GET', '/v1/catalog/modules', a.owner);
     const ids = discovery.json<{ items: { moduleId: string; status: string }[] }>().items;
