@@ -173,6 +173,20 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 - `dev` can promote to `push` only after F2 and the F3 HTTP adapters are independently reviewed.
 - F4 (`project-dev-2`) adopts the assistant-profile port when it merges `dev`.
 
+## ADR-0021 — Assembly-first development and selective code integration (Accepted, permanent)
+
+**Context:** Architecture Amendment V2.3 (FI-0030, FD-0016), the product-identity instruction (FI-0031) and the Selective Code Integration Policy (FI-0032, FD-0017), all from the Founder on 2026-12-09. Texts: `docs/specifications/SaaS_Prototype_Reuse_First_Amendment_V2_3.txt`, `SaaS_Prototype_Selective_Code_Integration_Policy.txt`.
+
+**Decision:**
+
+1. Before building any substantial capability, check the repository, `docs/INTEGRATIONS.md` and maintained upstream components. In order of preference: reuse or extend what we have; configure or integrate a component; copy only the needed portion of permissively licensed code into our codebase; build the missing part. Write down why the chosen option wins.
+2. Copy versus dependency: copy small, self-contained code; keep pinned dependencies for frameworks, parsers, drivers, cryptography and protocol clients, which need upstream security fixes. Copyleft or unlicensed code is never copied; the feature is implemented independently.
+3. Every direct dependency is an exact pin with a row in `docs/INTEGRATIONS.md`. `pnpm run check:deps` and `tests/unit/dependency-registry.test.ts` (part of `pnpm run verify`) enforce this. Copied code carries a short provenance header and an entry in `THIRD_PARTY_NOTICES.md`.
+4. The product (UI, assistants, notifications, branding, public communications) never names third-party components or upstream repositories unless the law requires it. License notices, copyright attribution and internal provenance records are always kept.
+5. Rules: `.claude/rules/assembly-first.md`; AGENTS.md rule 7; every project agent and the `open-source-research`, `feature-construction` and `architecture-review` skills.
+
+**Consequences:** the earlier "reuse first, build what's missing" policy now has a check. Introducing it found 21 direct development dependencies that were installed but not recorded; they are now in `docs/INTEGRATIONS.md`. F2 work follows the reuse assessment in `docs/plans/f2/PLAN.md`. Security, tenancy, English-only, governance and the open module catalog are unchanged.
+
 ## Open decisions for the human owner
 
 Nothing below was invented; each needs an owner answer before the phase that depends on it.

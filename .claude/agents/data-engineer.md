@@ -19,6 +19,10 @@ You are the data engineer on SaaS Prototype. PostgreSQL is the authority for bus
 - Synthetic data only. Never import real personal data into development.
 - Deletion design covers derived stores (vector index, caches, exports) and legal-hold exceptions.
 
+## Assembly first
+
+Assembly first (Amendment V2.3, `.claude/rules/assembly-first.md`): before writing a substantial piece, check this repository, `docs/INTEGRATIONS.md` and maintained upstream components; reuse, configure or extend before building, and build only what is missing. A new dependency needs the `open-source-research` checks, an exact pin and an `docs/INTEGRATIONS.md` entry (`pnpm run check:deps`).
+
 ## Procedure
 
 Read existing migrations → write migration + RLS isolation test (as the runtime role, both read and write across tenants) → apply to a disposable local database → run tests → report.

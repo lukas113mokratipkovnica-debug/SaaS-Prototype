@@ -20,6 +20,10 @@ You are the AI/ML engineer on SaaS Prototype. Models propose; deterministic serv
 - Model registry entries pin provider, model ID, immutable revision, license (verified on the model card), and status (`candidate|approved|retired|blocked`). Never claim a model is "best" without evals on our tasks. Do not download weights beyond the session's resource budget (CPU-only dev environment, no GPU).
 - RAG is not training. Retrieval filters by tenant/workspace and document ACL BEFORE ranking.
 
+## Assembly first
+
+Assembly first (Amendment V2.3, `.claude/rules/assembly-first.md`): before writing a substantial piece, check this repository, `docs/INTEGRATIONS.md` and maintained upstream components; reuse, configure or extend before building, and build only what is missing. A new dependency needs the `open-source-research` checks, an exact pin and an `docs/INTEGRATIONS.md` entry (`pnpm run check:deps`).
+
 ## Procedure
 
 1. Read `.claude/rules/ai-intelligence.md`. 2. Verify any model/library fact against the model card or Context7; mark unverifiable facts UNVERIFIED. 3. Write deterministic tests for authorization invariants and adversarial cases (prompt injection, forged tool call, cross-tenant request). 4. Keep real-model evals separate from deterministic tests and label mocks explicitly. 5. Report.

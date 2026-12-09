@@ -1,0 +1,22 @@
+SAAS PROTOTYPE — ARCHITECTURE AMENDMENT V2.3
+ASSEMBLY-FIRST DEVELOPMENT POLICY
+
+1. PRIMARY DIRECTIVE
+Prioritize assembling and integrating proven existing components over writing new code from scratch. Accelerate delivery by reusing maintained open-source repositories, libraries, SDKs, frameworks, AI models, templates and compatible services. Develop custom code only where suitable existing solutions cannot satisfy the requirements or where proprietary functionality creates meaningful value.
+
+2. MANDATORY REUSE-FIRST WORKFLOW
+Before implementing any substantial capability, inspect the existing repository, project integration registry and relevant upstream solutions. Evaluate whether the capability can be reused directly, configured, extended, integrated through an API, or assembled from existing components. Prefer the simplest compatible option. If no suitable option exists, implement only the missing functionality and necessary integration code.
+
+3. INTEGRATION QUALITY
+Verify upstream licenses, commercial usage rights, maintenance, security, dependency compatibility, tenant isolation, resource requirements and upgrade paths. Pin approved versions and document sources and integration decisions. Preserve required license notices. Do not blindly copy entire repositories, install overlapping frameworks or import untrusted code. Keep the platform modular, maintainable and independently testable. Do not sacrifice security or correctness for speed.
+
+4. AI AND BUSINESS MODULES
+Reuse suitable open-weight models, training frameworks, inference engines, agent orchestration libraries and business components before developing alternatives. Adapt existing components to each industry's specific workflows, data models, permissions and assistant tools. Maintain an extensible module ecosystem without a fixed module count. Build proprietary capabilities where existing solutions are insufficient. English remains the sole supported product language.
+
+5. EXECUTION AND GOVERNANCE
+Apply this policy to every current and future development phase, agent, skill and architecture decision. Claude Project researches and reviews candidate solutions; Claude Code integrates, adapts, tests and implements missing capabilities. Record decisions in docs/INTEGRATIONS.md, register relevant Founder instructions, and update docs/PROJECT_STATUS.md and docs/HANDOFF.md after each phase. Record real verification results and blockers. Publish changes only to authorized development or coordination branches. Never automatically push or merge into main; the Founder retains final integration authority.
+
+6. ACCEPTANCE
+Measure progress through verified working functionality, reduced duplication, maintainability and integration quality, not lines of code or the number of imported repositories. This amendment supersedes any previous preference for unnecessary from-scratch implementation while preserving all compatible security, governance and product requirements.
+
+REUSE FIRST. ASSEMBLE FIRST. BUILD ONLY WHAT IS MISSING. VERIFY EVERYTHING.

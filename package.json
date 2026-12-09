@@ -20,6 +20,7 @@
     "test:integration": "vitest run --project integration",
     "test:hooks": "node .claude/hooks/selftest.mjs",
     "check:language": "node scripts/check-english-only.mjs",
+    "check:deps": "node scripts/check-dependencies.mjs",
     "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:hooks",
     "db:bootstrap": "node scripts/db-bootstrap.mjs",
     "db:migrate": "node scripts/dbmate.mjs migrate",
