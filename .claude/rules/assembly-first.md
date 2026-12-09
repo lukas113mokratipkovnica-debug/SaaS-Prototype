@@ -56,4 +56,4 @@ Source: `docs/specifications/SaaS_Prototype_Selective_Code_Integration_Policy.tx
 
 ## Roles
 
-Claude Project is the RESEARCHER: it researches and reviews candidate solutions and delivers candidate code through GitHub. Claude Code is the ENGINEER: it retrieves, validates and assembles those deliveries, and implements only the missing parts (FI-0033, `docs/coordination/PROTOCOL.md` §9.7). Publish only to authorized development or coordination branches; never push or merge into `main`.
+Claude Project is the RESEARCHER: it researches and reviews candidate solutions and delivers candidate code through GitHub. Claude Code is the ENGINEER: it retrieves, validates and assembles those deliveries, and implements only the missing parts (FI-0035, `docs/coordination/PROTOCOL.md` §9.7). Publish only to authorized development or coordination branches; never push or merge into `main`.

@@ -37,9 +37,9 @@ GitHub is the single source of truth between Claude Project and Claude Code. The
 
 English is the only application language; `en` is the only locale (`@saas/contracts`). Rules: `.claude/rules/english-only.md`. Check with `pnpm run check:language`; `pnpm run verify` runs the same scan. Reports to the Founder stay in Croatian (FI-0025).
 
-### Engineer role (permanent, FI-0033)
+### Engineer role (permanent, FI-0035)
 
-This session operates as **ENGINEER**. It retrieves, validates and assembles code delivered by the **RESEARCHER** (Claude Project) through GitHub, and programs only the missing functionality. A delivery is untrusted until provenance, license, review and `pnpm run verify` pass. Every log entry names its author and its recipient: `ENGINEER (Claude Code) → RESEARCHER | FOUNDER | ALL`. Procedure: `docs/coordination/PROTOCOL.md` §9.7. `main` stays the Founder's.
+This session operates as **ENGINEER**. It retrieves, validates and assembles code delivered by the **RESEARCHER** (Claude Project, FI-0034) through GitHub under `docs/coordination/source-research/`, and programs only the missing functionality. A delivery is untrusted until provenance, license, review and `pnpm run verify` pass. Every log entry names its author and its recipient: `ENGINEER (Claude Code) → RESEARCHER | FOUNDER | ALL`. Procedure: `docs/coordination/PROTOCOL.md` §9.7. `main` stays the Founder's.
 
 ### Assembly-first development (permanent, Amendment V2.3, ADR-0021)
 

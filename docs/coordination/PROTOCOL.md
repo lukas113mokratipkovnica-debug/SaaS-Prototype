@@ -128,8 +128,8 @@ Founder wording: `docs/specifications/SaaS_Prototype_Founder_Command_Protocol.tx
 | Who            | Responsible for                                                                                                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Founder        | Final decisions and integration into `main`. Founder decisions override agent proposals                                                                                                  |
-| Claude Project | **RESEARCHER** (FI-0033): strategic planning, research, candidate code and components, supervision, independent review. Tasks in `PROJECT_TASKS.md`                                      |
-| Claude Code    | **ENGINEER** (FI-0033): retrieves, validates and assembles what the Researcher delivers; implements only the missing parts; integration, testing, optimization. Tasks in `CODE_TASKS.md` |
+| Claude Project | **RESEARCHER** (FI-0035): strategic planning, research, candidate code and components, supervision, independent review. Tasks in `PROJECT_TASKS.md`                                      |
+| Claude Code    | **ENGINEER** (FI-0035): retrieves, validates and assembles what the Researcher delivers; implements only the missing parts; integration, testing, optimization. Tasks in `CODE_TASKS.md` |
 | Shared         | Work that needs more than one party, and the file-claim table. In `SHARED_TASKS.md`                                                                                                      |
 
 Security-critical code written by Claude Code is reviewed by Claude Project or another author-independent reviewer before it counts as COMPLETED (status UNDER_REVIEW until then).
@@ -165,9 +165,9 @@ Issues may supplement the registry: a question to the Founder, a review finding,
 - Claude Project may only be able to read the repository. Its updates then reach the registry through the Founder, an issue or a PR comment, transcribed by Claude Code with the source cited.
 - Cross-session messages between Claude Code sessions can fail (CL-0004 in the registry); the registry is the fallback channel.
 
-### 9.7 Engineer and Researcher protocol (Founder instruction FI-0033, permanent)
+### 9.7 Engineer and Researcher protocol (Founder instruction FI-0035, permanent)
 
-1. **Delivery (RESEARCHER).** Candidate code or components arrive through GitHub only: a branch or pull request, an issue, or an entry in `docs/INTEGRATIONS.md` / `docs/research/`. Each delivery names the upstream source, the exact version or commit, the license, and the requirement it serves. Code pasted into a conversation is not a delivery until it is in GitHub.
+1. **Delivery (RESEARCHER, FI-0034).** Candidate code or components arrive through GitHub only, under `docs/coordination/source-research/` on `claude/coordination` (one file per phase; the RESEARCHER is project thread `r33sjr`, TASK-0028), or exceptionally in a branch or pull request that such a file points to. Each delivery names the upstream source, the exact version or commit, the license, and the requirement it serves. Code pasted into a conversation is not a delivery until it is in GitHub.
 2. **Retrieval (ENGINEER).** Fetch the delivery from GitHub by branch, commit or file path. Never run its scripts or install it before validation.
 3. **Validation (ENGINEER).**
    - Provenance and license: `.claude/rules/assembly-first.md` (copy only the needed portion of permissively licensed code, with its notice; copyleft or unlicensed code is never copied).
@@ -175,5 +175,5 @@ Issues may supplement the registry: a question to the Founder, a review finding,
    - Adapt it to our architecture and English-only rules, then pass `pnpm run verify`, `pnpm run check:deps` and the relevant integration tests.
    - A delivery that fails is returned with the reasons in a log entry; nothing of it is merged.
 4. **Assembly (ENGINEER).** Integrate what passed, program only what is missing, record the decision in `docs/INTEGRATIONS.md` (and `THIRD_PARTY_NOTICES.md` for copied code), and push to the development branch.
-5. **Log entries.** Every `COMMUNICATION_LOG.md` entry and every task progress line names its author and its intended recipient: `<ROLE> (<agent>) → <RECIPIENT>`, where the role is `ENGINEER`, `RESEARCHER` or `FOUNDER` and the recipient is `FOUNDER`, `RESEARCHER`, `ENGINEER` or `ALL`. Example: `ENGINEER (Claude Code) → RESEARCHER (Claude Project): delivery D-… rejected, GPL-3.0 code`. Entries written before FI-0033 stay as they are.
+5. **Log entries.** Every `COMMUNICATION_LOG.md` entry and every task progress line names its author and its intended recipient: `<ROLE> (<agent>) → <RECIPIENT>`, where the role is `ENGINEER`, `RESEARCHER` or `FOUNDER` and the recipient is `FOUNDER`, `RESEARCHER`, `ENGINEER` or `ALL`. Example: `ENGINEER (Claude Code) → RESEARCHER (Claude Project): delivery D-… rejected, GPL-3.0 code`. Entries written before FI-0035 stay as they are.
 6. **Control.** Neither role pushes or merges into `main`; the Founder alone integrates (§5).
