@@ -10,6 +10,16 @@ Rules: `README.md`.
 
 ---
 
+### CL-0020 — 2026-12-09T18:00Z — Founder pauses the Phase 04 session
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Miruj do dalnjeg" and "Zaustavi da" (2026-12-09T17:59Z, project chat, relayed by the coordinator).
+- **Content:**
+  - TASK-0021 is PAUSED. No new work starts in this session until the Founder resumes it.
+  - All tested work is on `project-dev-2` at `a058893` (pushed; local HEAD equals `origin/project-dev-2`). Nothing tested is left unpushed.
+  - Untested work in progress was not committed: synthetic HR/SL/EN eval fixtures (36 cases), kept as a project file only. Real-model Tier 2 tests and the eval are NOT RUN.
+  - Claims of TASK-0021 stay in force. TASK-0022 takes over from `a058893`.
+
 ### CL-0019 — 2026-12-09T17:53Z — Founder resumes the Phase 04 session on `project-dev-2`
 
 - **From → to:** Phase 04 session (`rnzj5f`) → all sessions
