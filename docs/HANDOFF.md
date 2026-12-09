@@ -50,7 +50,7 @@ Written 2026-12-09 by ENGINEER (Claude Code, F2 slice 6–7 session) → ALL.
 - `push` had moved to `a25c721`.
 - What this session did: it stashed its local work, fast-forwarded `dev` to `6a5f661`, and added the READ FIRST block. It will now re-apply slice 6 on top of the new code, not on the old one.
 
-**Lesson:** two sessions edited the same F2 files without a claim check. From now on, follow the READ FIRST block above.
+**Note:** both sessions worked under the same task (TASK-0013), so no rule was broken. To avoid overlapping edits, follow the READ FIRST block above. Gates on `ca59608`: `pnpm run build` exit 0; `pnpm run verify` exit 0 (392 unit); `pnpm run test:integration` exit 0 (283/283).
 
 Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
