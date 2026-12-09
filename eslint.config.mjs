@@ -20,6 +20,7 @@ export default defineConfig(
       '**/dist/**',
       '**/coverage/**',
       'docs/specifications/**',
+      '.claude/worktrees/**',
       '**/*.d.ts',
       '**/*.d.mts',
     ],
