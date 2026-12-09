@@ -10,6 +10,12 @@
     { "path": "./core/execution" },
     { "path": "./core/identity" },
     { "path": "./core/tenancy" },
+    { "path": "./modules/kernel" },
+    { "path": "./modules/customers" },
+    { "path": "./modules/catalog" },
+    { "path": "./modules/inventory" },
+    { "path": "./modules/orders" },
+    { "path": "./modules/booking" },
     { "path": "./tsconfig.tooling.json" }
   ]
 }

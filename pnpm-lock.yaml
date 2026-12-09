@@ -11,6 +11,33 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0)
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:core/execution
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:modules/booking
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:modules/catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:modules/customers
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:modules/inventory
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:modules/orders
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:modules/kernel
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
@@ -94,6 +121,144 @@ importers:
       '@saas/events':
         specifier: workspace:*
         version: link:../events
+
+  modules/booking:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../customers
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/catalog:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/customers:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/inventory:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/kernel:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+
+  modules/orders:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../customers
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
 
   packages/config:
     dependencies:
