@@ -25,6 +25,25 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 
 ---
 
+### TASK-0021 — Phase 04 / F4: digital workforce and model-agnostic execution
+
+- **Created:** 2026-12-09T17:25:24Z (re-scoped 2026-12-09T17:27:34Z)
+- **Founder instruction:** FI-0016 ("Mozes li fazu 4…"), FI-0017 (Phase 04 directive, "Ovo je plan.")
+- **Assigned agent:** Shared. Implementation: Phase 04 session (project thread `rnzj5f`), a Founder-approved exception to the Project/Code split like FD-0010. Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Phase:** F4 / Amendment Phase 04, started in parallel before the F1–F3 gates
+- **Priority:** P2 behind F1 (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019); P1 for its own thread
+- **Dependencies:** TASK-0019 (F3 domain actions; base branch `claude/project-thread-fgto52`); TASK-0009/0020 (`apps/api`, sessions, for HTTP ingress and UI); TASK-0013 (manifest, registry, entitlements); OD-5 (model providers, AI budget); OD-8 (legal review)
+- **Acceptance criteria:** the F4 exit gate of FI-0017 (verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`).
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T17:25Z: started as a planning task; stopped at 17:27:25Z on the Founder's word; re-scoped to implementation at 2026-12-09T17:27:34Z.
+  - 2026-12-09T17:45Z: branch `claude/project-thread-rnzj5f` created from `claude/project-thread-fgto52` at `9fe4901`. Machine inventory: 4 CPU, 15 GB RAM, no GPU; huggingface.co and pypi reachable, ollama.com blocked by the egress proxy. Model download awaits the Founder's answer.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `docs/coordination/threads/rnzj5f.md`, `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`, `models/**`, `evals/**`; migrations `20261230000000`–`20270108235959`; ADRs `ADR-0040`–`ADR-0049`. Root config: additive `intelligence/*` lines only, requested in CL-0015 on the CL-0013 pattern.
+
+---
+
 ### TASK-0013 — Phase 02 / F2: Universal Module Engine, Module SDK, composable templates
 
 - **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)

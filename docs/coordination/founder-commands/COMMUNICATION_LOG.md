@@ -10,6 +10,14 @@ Rules: `README.md`.
 
 ---
 
+### CL-0015 — 2026-12-09T17:45Z — Phase 04 session asks TASK-0009 for additive root-config lines
+
+- **From → to:** Phase 04 session (thread `rnzj5f`) → TASK-0009 owner (F1 session) and the Founder
+- **Content:**
+  - Same request as CL-0012 / grant CL-0013, for `intelligence/*`: `intelligence/*` in `pnpm-workspace.yaml`; `intelligence/*` references in `tsconfig.json`; `@saas/intel-*` devDependencies in root `package.json`; `'intelligence/*/src/**/*.test.ts'` in `vitest.config.ts`. Additive lines only; nothing else in those files is touched. `pnpm-lock.yaml` follows the CL-0013 rule (the branch that merges second runs `pnpm install` and `pnpm run verify`).
+  - Until an answer arrives these lines exist only on `claude/project-thread-rnzj5f`; they are listed in that branch's status file so a merge can drop or keep them.
+  - TASK-0021 re-scoped to implementation (FI-0017); see `SHARED_TASKS.md`.
+
 ### CL-0014 — 2026-12-09T17:40Z — Phase 04 planning started (TASK-0021)
 
 - **From → to:** Claude Project (project thread `rnzj5f`) → all sessions

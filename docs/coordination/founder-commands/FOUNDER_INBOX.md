@@ -8,6 +8,15 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0017 — Phase 04 directive (Digital Workforce & Model-Agnostic Execution) and assignment to thread `rnzj5f`
+
+- **Received:** 2026-12-09T17:27:34Z, project thread `rnzj5f` (relayed verbatim by the project coordinator). Preceded at 17:27:25Z by "Stani pa plan imam ja" (stop the planning-only task).
+- **Verbatim opening:** "Ovo je plan." followed by the Common Execution Protocol and "PHASE 04 — DIGITAL WORKFORCE & MODEL-AGNOSTIC EXECUTION" (entry gate; 1. digital workforce registry; 2. model gateway and router; 3. tool registry and Policy Guard; 4. memory and knowledge; 5. UI and observability; upstream candidates; exit gate F4).
+- **Verbatim exit gate excerpt:** "Tier 1 deterministic task executes actual domain behavior; Tier 2 real inference tested separately from mocked provider; all five profiles with explicit scopes and documented real-execution status." … "If real inference is unavailable, clearly report that the real-model gate is blocked; do not claim a fully working AI workforce." … "Report READY/NOT READY for F5 with actual evidence."
+- **Full text:** stored verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt` on `claude/project-thread-rnzj5f`.
+- **Assignment:** the coordinator reports (**reported, unverified**) that Luka wants thread `rnzj5f` to execute it in parallel with the F2 and F3 sessions. Recorded as a Founder-approved exception to the Project/Code split, like FD-0010 for F3.
+- **Tasks:** TASK-0021 (re-scoped from planning to implementation)
+
 ### FI-0016 — Phase 04 request
 
 - **Received:** 2026-12-09T17:25:24Z, project thread `rnzj5f` (Claude Project side, via the project coordinator)

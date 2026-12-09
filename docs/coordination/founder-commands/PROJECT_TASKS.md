@@ -4,25 +4,6 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
 
 ---
 
-### TASK-0021 — Phase 04 / F4 design and implementation plan (digital workforce)
-
-- **Created:** 2026-12-09T17:25:24Z
-- **Founder instruction:** FI-0016 — "Mozes li fazu 4…"; FI-0008 ("Claude Project is responsible for strategic planning, research, supervision and independent reviews.")
-- **Assigned agent:** Claude Project (planning only, project thread `rnzj5f`). Implementation is a later Claude Code task, opened only after the F4 entry gate in the plan is met and the Founder approves.
-- **Phase:** F4 / Amendment Phase 04 (planning ahead of the F1–F3 gates)
-- **Priority:** P2 (next phase; must not slow F1–F3)
-- **Dependencies:** TASK-0020 (F1 fixes), TASK-0013 (F2 Module SDK, manifest, entitlements), TASK-0019 (F3 modules and HTTP routes), OD-5 (model providers and AI budget), OD-8 (legal review)
-- **Acceptance criteria:**
-  - A plan in `docs/plans/f4/` covers: entry gate and dependencies on F1–F3; the three independent axes (tier, autonomy, permissions); agent identity; Policy Guard; tool registry and tool contracts; model gateway and router; memory and knowledge; budgets and approvals; the execution pipeline of spec §12; threat model; evaluation split (deterministic vs real-model); work breakdown; exit gate; open Founder decisions.
-  - It writes no application code and edits no path claimed by another task.
-  - Every requirement cites the specification section it comes from.
-- **Status:** IN_PROGRESS
-- **Progress updates:**
-  - 2026-12-09T17:25:24Z Claude Project: read the registry, `main`, the F1 branch (`a0765bd`) and the F3 branch (`9fe4901`); started on `claude/project-thread-rnzj5f`.
-- **Verified results:** none yet
-- **Commits / PRs:** none yet
-- **Claimed paths:** `docs/plans/f4/**` (new) on `claude/project-thread-rnzj5f`
-
 ### TASK-0010 — Independent security review of the F0 fixes and the F1 foundation
 
 - **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)
