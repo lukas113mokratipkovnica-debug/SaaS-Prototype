@@ -50,6 +50,8 @@ const taxonomy = [
 const base = `mod.pv${tag}-base`;
 const dep = `mod.pv${tag}-dep`;
 const planKey = `plan-pv${tag}`;
+// A second selectable plan with the same modules, for the concurrent first-subscription test (R3).
+const planKey2 = `plan-pv${tag}-b`;
 const templateId = `tpl.pv${tag}`;
 const TEMPLATE_VERSION = '0.1.0';
 
@@ -102,6 +104,13 @@ await withContext(migrator, {}, (tx) =>
         {
           key: planKey,
           name: 'Provisioning',
+          preReleaseAllowed: false,
+          modules: [base, dep],
+          quotas: { active_modules: 5 },
+        },
+        {
+          key: planKey2,
+          name: 'Provisioning B',
           preReleaseAllowed: false,
           modules: [base, dep],
           quotas: { active_modules: 5 },
@@ -296,5 +305,68 @@ describe('workspace provisioning saga', () => {
       templateVersion: '9.9.9',
     }).catch((error: unknown) => error);
     expect((unavailable as ProvisioningError).code).toBe('template_not_available');
+  });
+});
+
+// Review findings R3–R5: the subscription is decided under its row lock in the transaction that
+// creates the workspace, the owner is re-checked at every step, and a resume must ask for the same thing.
+async function suspendTenant(org: { tenantId: string; workspaceId: string }): Promise<void> {
+  const r = await withContext(runtimePool, { tenantId: org.tenantId, workspaceId: org.workspaceId }, (tx) =>
+    tx.query(`UPDATE app.tenants SET status = 'suspended', updated_at = now() WHERE id = $1`, [org.tenantId]),
+  );
+  expect(r.rowCount).toBe(1);
+}
+
+describe('provisioning review fixes (R3–R5)', () => {
+  it('R3: concurrent first provisionings with different plans: one wins, the other writes nothing', async () => {
+    const org = await seedOrg(`pv-h-${tag}`, { owner: 'owner' });
+    const wsA = crypto.randomUUID();
+    const wsB = crypto.randomUUID();
+    const outcomes = await Promise.allSettled([
+      provisionWorkspace(runtimePool, { ...input(org, wsA, 'h1'), slug: 'ops-a' }),
+      provisionWorkspace(runtimePool, { ...input(org, wsB, 'h2'), slug: 'ops-b', planKey: planKey2 }),
+    ]);
+
+    const succeeded = outcomes.filter((o) => o.status === 'fulfilled' && o.value.status === 'succeeded');
+    expect(succeeded).toHaveLength(1);
+    const loserIndex = outcomes.findIndex((o) => !(o.status === 'fulfilled' && o.value.status === 'succeeded'));
+    const loser = outcomes[loserIndex];
+    expect(loser?.status).toBe('rejected');
+    const reason = (loser as PromiseRejectedResult).reason as ProvisioningError;
+    expect(reason).toBeInstanceOf(ProvisioningError);
+    expect(reason.code).toBe('plan_mismatch');
+    const loserWs = loserIndex === 0 ? wsA : wsB;
+    expect(await workspaceStatus(org, loserWs)).toBeUndefined();
+    expect(
+      await countRows(org, loserWs, `SELECT count(*)::int AS n FROM app.provisioning_runs WHERE workspace_id = $1`),
+    ).toBe(0);
+  });
+
+  it('R4: a retry after the tenant is suspended is refused and nothing becomes active', async () => {
+    const org = await seedOrg(`pv-i-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const failed = await provisionWorkspace(runtimePool, input(org, ws, 'i1', failAt('readiness')));
+    expect(failed.status).toBe('failed');
+    await suspendTenant(org);
+
+    const refused = await retryProvisioning(runtimePool, input(org, ws, 'i2')).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ProvisioningError);
+    expect((refused as ProvisioningError).code).toBe('not_found');
+    expect(await workspaceStatus(org, ws)).toBe('failed');
+  });
+
+  it('R5: resuming a run with a different slug or template version is refused, not merged', async () => {
+    const org = await seedOrg(`pv-j-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    expect((await provisionWorkspace(runtimePool, input(org, ws, 'j1'))).status).toBe('succeeded');
+
+    const otherSlug = await provisionWorkspace(runtimePool, { ...input(org, ws, 'j2'), slug: 'other' }).catch(
+      (error: unknown) => error,
+    );
+    expect(otherSlug).toBeInstanceOf(ProvisioningError);
+    expect((otherSlug as ProvisioningError).code).toBe('request_mismatch');
+
+    // The same request still resumes (idempotent repeat).
+    expect((await provisionWorkspace(runtimePool, input(org, ws, 'j3'))).status).toBe('succeeded');
   });
 });
