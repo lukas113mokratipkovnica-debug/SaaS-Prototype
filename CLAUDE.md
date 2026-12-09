@@ -66,6 +66,14 @@ Implementation and review are separate: the agent (or session) that wrote securi
 
 `.claude/hooks/guard-bash.mjs` and `guard-files.mjs` run before Bash and file tools: they block destructive git, destructive SQL, remote script execution, production targets and secret access, and ask a human before edits to security-sensitive paths. They are defense in depth, not the security boundary. Test them with `pnpm run test:hooks` after any change.
 
+### Task-effort router (FI-0024)
+
+`.claude/hooks/effort-router.mjs` (UserPromptSubmit) rates each prompt with `.claude/hooks/lib/effort.mjs` and, when the session effort does not fit, asks Claude to load the `effort-medium` or `effort-max` skill first; the skill's `effort` frontmatter sets the level for the rest of that turn (hooks cannot set effort themselves).
+
+- Set the session to max with `/effort max` (or `claude --effort max`). Do not use `CLAUDE_CODE_EFFORT_LEVEL`: it overrides skills, so simple prompts could not drop to medium.
+- Simple prompts (acknowledgements, lookups, cosmetic edits) run at medium; demanding ones (security, tenancy, migrations, concurrency, billing, reviews, phase work) at max; unclear ones keep the session level.
+- Per prompt: add `#max` or `#medium`. Turn it off with `TASK_EFFORT_ROUTER=off`. Cases live in `.claude/hooks/selftest.mjs`.
+
 ### Budget discipline
 
 - Prefer targeted Grep/Read over whole-file reads of large documents.

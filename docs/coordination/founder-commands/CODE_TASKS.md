@@ -4,6 +4,44 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0024 — English-only application: delete Croatian and Slovenian
+
+- **Created:** 2026-12-09T18:23Z
+- **Founder instruction:** FI-0023 / FD-0014 ("HRVATSKI I SLOVENSKI SE BRISE"), clarified by FI-0025 ("Mislio sam na jezik u aplikaciji. English only")
+- **Assigned agent:** Claude Code
+- **Phase:** cross-phase (F1 rules now; F3 and F4 branches at takeover)
+- **Priority:** P0 (CRITICAL per FD-0014)
+- **Dependencies:** none for `dev`; `project-dev-1` and `project-dev-2` content at takeover (TASK-0022)
+- **Acceptance criteria:**
+  - `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md` say the application is English only; no hr/sl localization requirement remains in rules, agents, skills or docs.
+  - Every hr/sl locale file, translation, language option and hr/sl test is deleted on `dev`, `project-dev-1` and `project-dev-2` (F4 model registry language lists, eval wording).
+  - Reports to the Founder stay in Croatian (FI-0025).
+  - `pnpm run verify` passes on each branch touched.
+- **Status:** ASSIGNED
+- **Progress updates:** none yet
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `AGENTS.md`, `.claude/rules/**`, `.claude/agents/**`, `.claude/skills/**` (language lines only), docs that mention hr/sl
+
+### TASK-0023 — Task-effort router (max for demanding prompts, medium for simple ones)
+
+- **Created:** 2026-12-09T18:19Z
+- **Founder instruction:** FI-0024
+- **Assigned agent:** Claude Code
+- **Phase:** tooling (Claude Code configuration)
+- **Priority:** P2
+- **Dependencies:** none
+- **Acceptance criteria:**
+  - A UserPromptSubmit hook rates each prompt and, when the session effort does not fit, has Claude load an effort skill (`effort-medium` / `effort-max`) whose `effort` frontmatter sets the level for the turn. Hooks cannot set effort directly (Claude Code docs, model-config, hooks and skills pages).
+  - Never blocks a prompt; per-prompt overrides `#max` / `#medium`; off switch `TASK_EFFORT_ROUTER=off`.
+  - Selftest cases for the classifier and the hook protocol; `pnpm run verify` passes.
+- **Status:** COMPLETED
+- **Progress updates:**
+  - 2026-12-09T18:23Z Claude Code: built and pushed. Not yet observed end to end in a fresh session (project hooks load at session start).
+- **Verified results:** `pnpm run verify` PASSED, exit 0 (242 unit tests, hook selftest 213/213, 23 new effort cases).
+- **Commits / PRs:** `a671519` on `dev`
+- **Claimed paths:** `.claude/hooks/effort-router.mjs`, `.claude/hooks/lib/effort.mjs`, `.claude/skills/effort-*`, `.claude/settings.json` (hooks block), `CLAUDE.md` (one section)
+
 ### TASK-0022 — Take over F3 (`project-dev-1`) and F4 (`project-dev-2`) after F2
 
 - **Created:** 2026-12-09T17:50Z
