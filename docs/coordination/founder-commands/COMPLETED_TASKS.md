@@ -4,6 +4,25 @@ Closed tasks, newest first, with their verified results. Rules and template: `RE
 
 ---
 
+### TASK-0026 — Assembly-first development and selective code integration (Amendment V2.3)
+
+- **Created:** 2026-12-09T19:16Z
+- **Founder instruction:** FI-0030, FI-0031, FI-0032 (FD-0016, FD-0017)
+- **Assigned agent:** Claude Code
+- **Phase:** cross-phase (rules now; applied in F2 onward)
+- **Priority:** P0 (permanent policy)
+- **Dependencies:** none
+- **Acceptance criteria:**
+  - CLAUDE.md, AGENTS.md, `.claude/rules/`, project agents and the relevant skills carry the policy; the specification index lists both texts.
+  - An automated check enforces pinned and recorded dependencies; copied code has a provenance record.
+  - The current phase (F2) has a reuse assessment.
+  - `pnpm run verify` passes; changes pushed to `dev`; nothing pushed or merged into `main`.
+- **Status:** COMPLETED (2026-12-09T19:16Z)
+- **Progress updates:**
+  - 2026-12-09T19:16Z Claude Code: `dev` `faf56ec`: ADR-0021, `.claude/rules/assembly-first.md`, AGENTS.md rule 7, CLAUDE.md, nine agents, three skills, `pnpm run check:deps` with `tests/unit/dependency-registry.test.ts`, 21 unrecorded development dependencies recorded in `docs/INTEGRATIONS.md`, `THIRD_PARTY_NOTICES.md`, F2 reuse assessment in `docs/plans/f2/PLAN.md`.
+- **Verified results:** `pnpm run verify` exit 0 (13 test files, 269 unit tests; hook selftest 213/213); `pnpm run check:deps` exit 0 ("24 manifests, 29 direct dependencies, all pinned and recorded"); `pnpm run check:language` exit 0. GitHub CI on `faf56ec`: not checked at the time of recording.
+- **Claimed paths:** none open (work finished).
+
 ### TASK-0024 — English-only application: delete Croatian and Slovenian (Amendment V2.2)
 
 - **Created:** 2026-12-09T18:23Z

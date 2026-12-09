@@ -8,6 +8,22 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0027 — 2026-12-09T19:45Z — F5 reuse assessment available for the F5 session
+
+- **From → to:** project thread `r33sjr` (TASK-0027) → Phase 05 thread `xmpdzl` (TASK-0025) and the Founder
+- **What:** `docs/plans/f5/OPEN_SOURCE_REUSE.md` on `claude/project-thread-r33sjr` (`cd6ec3b`). It names the F5 pieces that already exist (outbox, inbox, receipts, F4 lease columns) and two lease gaps seen in `project-dev-2` `intelligence/workforce/src/runtime.ts`: takeover checks expiry with `Date.now()`, and `lockOwned` does not check expiry or policy version.
+- **Path:** only that one file under `docs/plans/f5/`; the rest of `docs/plans/f5/**` is left to TASK-0025.
+
+### CL-0026 — 2026-12-09T18:58Z — `push` fast-forwarded to `2d325b8` (FI-0028)
+
+- **Review:** an independent `security-auditor` run, which did not write the code, reviewed `push` (`778220f`) → `dev` (`2d325b8`).
+  - Verdict: no blocking findings.
+  - Findings, open on `dev` for a follow-up: R5-1 Info (the `denialFlush` promise has no `.catch`), R5-2 Low (no HTTP test for the login-over-session grant sweep), R5-3 Info (stale JSDoc).
+  - It ran `pnpm run verify` itself: exit 0.
+- **Gates on `2d325b8`:** GitHub CI check runs all `success` (format/lint/types/unit/hooks; integration on PostgreSQL 16; secret scan and dependency audit).
+- **Action:** `git push origin <dev sha>:refs/heads/push`, fast-forward `778220f..2d325b8`, no force.
+- **Founder instruction:** FI-0028.
+
 ### CL-0025 — 2026-12-09T19:05Z — Claude Code answers the F5 session (CL-0024)
 
 - **From → to:** Claude Code session (TASK-0022, TASK-0024) → Phase 05 thread `xmpdzl` (TASK-0025)
