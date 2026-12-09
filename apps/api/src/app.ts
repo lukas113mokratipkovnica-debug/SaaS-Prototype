@@ -58,6 +58,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import type { z } from 'zod';
 import type { ApiConfig } from './config.js';
 import { HttpError, toPublicError } from './errors.js';
+import { MODULE_NAME, type ModuleRegistration } from './module-host.js';
 import { decodeTransaction, encodeTransaction, type OidcLogin } from './oidc.js';
 import {
   clearSessionCookie,
@@ -73,6 +74,8 @@ export interface AppDependencies {
   oidc: OidcLogin;
   /** false disables request logging (tests); otherwise the configured LOG_LEVEL applies. */
   logger?: boolean;
+  /** Business modules' routes, mounted under /v1/workspaces/:workspaceId/<name>. */
+  modules?: readonly ModuleRegistration[];
 }
 
 const CORRELATION_ID = /^[A-Za-z0-9._-]{8,64}$/;
@@ -420,6 +423,28 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       expiresAt: grant.expiresAt.toISOString(),
     });
   });
+
+  // Business modules ------------------------------------------------------------------------------
+
+  const moduleNames = new Set<string>();
+  for (const module of deps.modules ?? []) {
+    if (!MODULE_NAME.test(module.name) || moduleNames.has(module.name)) {
+      throw new Error('invalid or duplicate module name');
+    }
+    moduleNames.add(module.name);
+    await app.register(
+      async (scope) => {
+        await module.routes(scope, {
+          pool,
+          authenticate: auth,
+          read: (request, fn) => auth(request).then((a) => inWorkspace(request, a, fn)),
+          command: (request, operation, input, run) =>
+            auth(request).then((a) => workspaceCommand(request, a, `${module.name}.${operation}`, input, run)),
+        });
+      },
+      { prefix: `/v1/workspaces/:workspaceId/${module.name}` },
+    );
+  }
 
   return app;
 }

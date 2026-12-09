@@ -2,7 +2,8 @@
 // code flow against the loopback dev IdP (apps/dev-idp). Every route has a positive test and an
 // unauthenticated, unauthorized or cross-tenant twin. Fails, never skips, without PostgreSQL.
 import { randomUUID } from 'node:crypto';
-import { buildApp, createOidcLogin, loadApiConfig, type ApiConfig } from '@saas/api';
+import { buildApp, createOidcLogin, loadApiConfig, type ApiConfig, type ModuleRegistration } from '@saas/api';
+import { recordAudit } from '@saas/audit';
 import { createPool, withContext, type Tx } from '@saas/db';
 import { startDevIdp, type DevIdp } from '@saas/dev-idp';
 import { createSession, csrfTokenFor, provisionUser, type VerifiedLogin } from '@saas/identity';
@@ -48,11 +49,42 @@ function configFor(issuer: string): ApiConfig {
   });
 }
 
+/**
+ * A stand-in business module that uses only the module host: one read and one idempotent write
+ * that records an audit event, so the tests can show modules inherit auth, tenancy and receipts.
+ */
+const probeModule: ModuleRegistration = {
+  name: 'probe',
+  routes: async (scope, host) => {
+    scope.get('/whoami', async (request, reply) => {
+      const actor = await host.read(request, (_tx, actor) => Promise.resolve(actor));
+      return reply.send({ workspaceId: actor.workspaceId, role: actor.role });
+    });
+    scope.post('/ping', async (request, reply) => {
+      const result = await host.command(request, 'ping', request.body, async (tx, actor) => {
+        await recordAudit(tx, {
+          tenantId: actor.tenantId,
+          workspaceId: actor.workspaceId,
+          actorType: 'user',
+          actorId: actor.userId,
+          action: 'probe.pinged',
+          outcome: 'success',
+          correlationId: request.id,
+        });
+        return { status: 201, body: { pinged: true } };
+      });
+      return reply.code(result.status).header('idempotent-replayed', String(result.replayed)).send(result.body);
+    });
+    return Promise.resolve();
+  },
+};
+
 async function newApp(): Promise<FastifyInstance> {
   return buildApp({
     config,
     pool: runtime,
     logger: false,
+    modules: [probeModule],
     oidc: createOidcLogin({
       issuer: new URL(config.OIDC_ISSUER),
       clientId: CLIENT_ID,
@@ -661,5 +693,69 @@ describe('audit and support access', () => {
       items: { action: string; actorId: string | null }[];
     }>();
     expect(audit.items.some((i) => i.action === 'support.access_used' && i.actorId === admin.userId)).toBe(true);
+  });
+});
+
+// Module host -------------------------------------------------------------------------------------
+
+describe('module host', () => {
+  it('gives module routes session auth, server-resolved tenancy and idempotent writes', async () => {
+    const base = `/v1/workspaces/${a.workspaceId}/probe`;
+    expect((await call('GET', `${base}/whoami`, null)).statusCode).toBe(401);
+    expect((await call('GET', `${base}/whoami`, a.owner)).json()).toEqual({
+      workspaceId: a.workspaceId,
+      role: 'owner',
+    });
+    expect((await call('GET', `/v1/workspaces/${b.workspaceId}/probe/whoami`, a.owner)).statusCode).toBe(404);
+    expect(errorOf(await call('POST', `${base}/ping`, a.owner, { body: { n: 1 } })).code).toBe(
+      'idempotency_key_required',
+    );
+    expect(
+      (await call('POST', `${base}/ping`, a.owner, { body: { n: 1 }, key: key(), headers: { 'x-csrf-token': '' } }))
+        .statusCode,
+    ).toBe(403);
+    const k = key();
+    const first = await call('POST', `${base}/ping`, a.owner, { body: { n: 1 }, key: k });
+    const again = await call('POST', `${base}/ping`, a.owner, { body: { n: 1 }, key: k });
+    expect([first.statusCode, again.statusCode]).toEqual([201, 201]);
+    expect([first.headers['idempotent-replayed'], again.headers['idempotent-replayed']]).toEqual(['false', 'true']);
+    expect(
+      (await call('POST', `/v1/workspaces/${b.workspaceId}/probe/ping`, a.owner, { body: {}, key: key() })).statusCode,
+    ).toBe(404);
+  });
+
+  it('refuses invalid or duplicate module names', async () => {
+    const routes = () => Promise.resolve();
+    await expect(
+      buildApp({
+        config,
+        pool: runtime,
+        logger: false,
+        oidc: createOidcLogin({
+          issuer: new URL(config.OIDC_ISSUER),
+          clientId: CLIENT_ID,
+          redirectUri: `${API_ORIGIN}/v1/auth/callback`,
+          allowInsecure: true,
+        }),
+        modules: [{ name: '../x', routes }],
+      }),
+    ).rejects.toThrow('module name');
+    await expect(
+      buildApp({
+        config,
+        pool: runtime,
+        logger: false,
+        oidc: createOidcLogin({
+          issuer: new URL(config.OIDC_ISSUER),
+          clientId: CLIENT_ID,
+          redirectUri: `${API_ORIGIN}/v1/auth/callback`,
+          allowInsecure: true,
+        }),
+        modules: [
+          { name: 'dup', routes },
+          { name: 'dup', routes },
+        ],
+      }),
+    ).rejects.toThrow('module name');
   });
 });
