@@ -6,7 +6,8 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
 
-- **Active development branch:** `claude/f1-core-17968332289400`, based on `main` at `9895897`. It is unmerged. Push only to it, never to `main`.
+- **Task registry (read first):** `docs/coordination/founder-commands/` on branch `claude/coordination` (ADR-0018, `docs/coordination/PROTOCOL.md` §9). Registry edits happen only on that branch; merge it into the development branch.
+- **Active development branch:** `claude/f1-core-17968332289400`, based on `main` at `9895897`. It is unmerged; the Founder opened **PR #3** for it (CI green on `763db40`). Push only to it, never to `main`.
 - **Approved state (`main`):** F0 foundation and the F0 security fixes (PR #2), Amendment V2.1 and the Git governance docs (PR #1).
 - **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 is in progress and its exit gate is NOT met.**
   - Done:
@@ -92,7 +93,8 @@ Reset local data only: stop the database and remove the local volume or cluster.
 
 ## Synchronization log
 
-| Date       | Branch                          | Commits                                          | Gates (this session)                                                                       | Note                                                                                       |
-| ---------- | ------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| 2026-12-09 | `claude/f1-core-17968332289400` | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED                              | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017) |
-| 2026-12-09 | `claude/f1-core-17968332289400` | tenancy milestone commit                         | verify PASSED (unit 229, hooks 190); integration 63/63 PASSED; gitleaks, pnpm audit PASSED | `core/tenancy`; idempotency serialized per key; Vitest source-condition fix                |
+| Date       | Branch                                                 | Commits                                          | Gates (this session)                                                                       | Note                                                                                       |
+| ---------- | ------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| 2026-12-09 | `claude/f1-core-17968332289400`                        | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED                              | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017) |
+| 2026-12-09 | `claude/f1-core-17968332289400`                        | tenancy milestone commit                         | verify PASSED (unit 229, hooks 190); integration 63/63 PASSED; gitleaks, pnpm audit PASSED | `core/tenancy`; idempotency serialized per key; Vitest source-condition fix                |
+| 2026-12-09 | `claude/coordination`, `claude/f1-core-17968332289400` | `bbdb9fd`, `d5f4ba9`, protocol commit            | verify PASSED; spec checksums 7/7 OK; gitleaks clean                                       | Founder Command Center registry (ADR-0018)                                                 |

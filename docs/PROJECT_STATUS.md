@@ -10,14 +10,16 @@ Updated: 2026-12-09, Claude Code cloud session, per the Project Synchronization 
 
 **Product features:** none usable by a person yet.
 **Production readiness:** not claimed. No environment beyond local development exists.
-**Controlling requirements:** Architecture Amendment V2.1 (ADR-0011), Git governance (ADR-0012), Project Synchronization Protocol (ADR-0017).
+**Controlling requirements:** Architecture Amendment V2.1 (ADR-0011), Git governance (ADR-0012), Project Synchronization Protocol (ADR-0017), Founder Command & Task Management Protocol (ADR-0018).
+**Task registry:** `docs/coordination/founder-commands/` on branch `claude/coordination`. Open tasks, blockers and Founder questions are tracked there; this file summarises them.
 
 ## Branches (checked with `git fetch` and `gh api` on 2026-12-09)
 
 | Branch                          | Role                                                                                                                                      | Head                                                                     |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `main` (default)                | approved releases, Founder only                                                                                                           | `9895897` merge of PR #2 (F0 hardening); includes PR #1 (Amendment V2.1) |
-| `claude/f1-core-17968332289400` | **active development branch** (F1), unmerged                                                                                              | based on `9895897`; commits listed below                                 |
+| `claude/f1-core-17968332289400` | **active development branch** (F1), unmerged. **PR #3** into `main`, opened by the Founder 2026-12-09T16:25Z                              | based on `9895897`; commits listed below                                 |
+| `claude/coordination`           | **coordination branch**: Founder Command Center registry only (ADR-0018); development branches merge it                                   | based on `main`; `bbdb9fd`                                               |
 | `claude/model-opus-70bb9x`      | superseded. Its PR #2 is merged. It still holds an older copy of the F1 WIP. Do not continue work on it. Deleting it needs owner approval | `1613462`                                                                |
 | `claude/project-thread-d5tggk`  | amendment branch, merged via PR #1                                                                                                        | —                                                                        |
 
@@ -27,7 +29,9 @@ Unmerged F1 commits on the active branch, on top of `main`:
 - `19e1f51` F1 core schema migration and integration tests
 - `630ac6e` WIP: db package and core modules
 - `155c142` Synchronization Protocol integration, F1 moved onto `main`, ADRs renumbered
-- the tenancy milestone commit that carries this update (core/tenancy, idempotency fix, library integration tests)
+- `763db40` core/tenancy, idempotency fix, library integration tests
+- `d5f4ba9` merge of `claude/coordination` (registry)
+- the Founder Command protocol commit that carries this update
 
 ## What exists
 
@@ -63,7 +67,7 @@ Unmerged F1 commits on the active branch, on top of `main`:
 | Workflow lint                                                                                        | `actionlint`                                        | exit 0 (shellcheck not installed)                                                      | PASSED (partial) |
 | Spec integrity                                                                                       | `sha256sum -c SHA256SUMS` in `docs/specifications/` | 6/6 OK                                                                                 | PASSED           |
 | F1 exit-gate suite (API cross-tenant, IDOR, auth, pooling, outbox end to end, idempotency over HTTP) | —                                                   | not written yet                                                                        | NOT RUN          |
-| GitHub CI on the active branch                                                                       | —                                                   | runs on pull requests; no PR is open for this branch yet                               | NOT RUN          |
+| GitHub CI on the active branch                                                                       | GitHub Actions on PR #3, commit `763db40`           | all 3 jobs success (quality, integration, security)                                    | PASSED           |
 | Browser E2E, SAST, SBOM                                                                              | —                                                   | no UI; tools not installed (BL-SEC-03/04)                                              | NOT RUN          |
 | Docker Compose                                                                                       | —                                                   | no Docker daemon in the cloud session                                                  | BLOCKED          |
 
