@@ -98,3 +98,27 @@ None. No new npm package or service. `btree_gist` is a PostgreSQL contrib extens
 2. After `apps/api` exists (TASK-0009): `/v1` routes for the F3 modules with contracts in `packages/contracts`, then customer portal and staff UI, then Playwright E2E with real IDs.
 3. After F2 (TASK-0013): replace `fixtureEntitlements` and the draft manifests with the Module SDK.
 4. Independent security review of `modules/**` and the F3 migrations.
+
+## Handoff to the F1/F2 Claude Code session
+
+Founder's plan (2026-12-09T17:29Z, thread `fgto52`): this thread starts Phase 03; the Founder's Claude Code session finishes Phase 03 and continues with Phase 04. This section is what that session needs; nothing depends on this thread's conversation.
+
+**State at handoff**
+
+- Branch `claude/project-thread-fgto52` (see "Branch and commits"). It already contains `main` at `e673b3f`; merge it into the F1/F2 line when convenient (no PR exists; the Founder decides integration).
+- Registry: TASK-0019 (IN_PROGRESS), CL-0010…CL-0012 on `claude/coordination`. CL-0012 asks the F1 session to carry the additive root-config lines (workspace glob, tsconfig references, root devDependencies, vitest glob); at handoff the claim on `modules/**`, `tests/integration/f3/**` and migrations `2026122x` moves with the work.
+
+**How to resume**
+
+1. `pnpm install --frozen-lockfile`, `pnpm run db:bootstrap`, `pnpm run db:migrate` (four F3 migrations `20261220090000`–`093000` apply after F1's).
+2. `pnpm run verify` and `pnpm run test:integration` (expected: 247 unit, 121 integration on `b601b19`).
+3. Patterns to keep: every command goes through `runCommand` (`modules/kernel/src/context.ts`: `withWorkspace` + `executeIdempotent` + `recordEffect`), every read through `runQuery`; module scopes in `modules/kernel/src/permissions.ts`; modules talk through exported `tx`-level functions, never another module's tables; integration tests in `tests/integration/f3/` use `fixtures.ts` (synthetic orgs, real runtime role).
+
+**Remaining F3 work, in order**
+
+1. `/v1` routes in `apps/api` for the F3 modules (contracts in `packages/contracts`, `DomainError.status` → HTTP, `Idempotency-Key` → `CommandMeta`, actor only from the verified session).
+2. Customer portal (catalogue, order, booking, chat, notifications) and staff UI (order queue, calendar, roster, task board, inbox, overview), localized hr/sl/en.
+3. Playwright E2E for Workflow A and B with real IDs, from customer UI to staff UI and audit.
+4. F2: replace `fixtureEntitlements` and the draft manifests with the Module SDK; then move catalog statuses with evidence.
+5. CRM beyond profiles (#07), if the Founder still wants it in F3.
+6. Independent security review of `modules/**` and the four F3 migrations (not by the author session), then the F3 gate report again (currently NOT READY).
