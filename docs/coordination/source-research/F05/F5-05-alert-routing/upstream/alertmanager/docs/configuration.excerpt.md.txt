@@ -1,0 +1,466 @@
+<!-- EXCERPT of prometheus/alertmanager docs/configuration.md @ 4409c7b80d0bb0c68b3c635ec9999db188eadcb0: lines 191-577 (route, time_interval, inhibit_rule) and 2020-2097 (webhook_config and payload). Apache-2.0. Unmodified apart from this header. -->
+## Route-related settings
+
+Routing-related settings allow configuring how alerts are routed, aggregated, throttled, and muted based on time.
+
+### `<route>`
+
+A route block defines a node in a routing tree and its children. Most
+optional configuration parameters (`receiver`, `group_by`, `group_wait`,
+`group_interval`, `repeat_interval`) are inherited from its parent node if
+not set. `labels` are merged from parent to child rather than replaced (see
+below). `mute_time_intervals` and `active_time_intervals` are not inherited
+at all: a route that omits them simply has none, regardless of what the
+parent specifies (see below).
+
+Every alert enters the routing tree at the configured top-level route, which
+must match all alerts (i.e. not have any configured matchers).
+It then traverses the child nodes. If `continue` is set to false, it stops
+after the first matching child. If `continue` is true on a matching node, the
+alert will continue matching against subsequent siblings.
+If an alert does not match any children of a node (no matching child nodes, or
+none exist), the alert is handled based on the configuration parameters of the
+current node.
+
+Two routes with the same matchers from the root down produce alert groups with
+the same group key whenever their group labels match. If their receiver and all
+their other options are equal too, they share their alert groups, and an alert
+matched by both is grouped once. Otherwise the groups share notification log
+entries if the receiver is the same, so a notification sent for one of them can
+suppress the same notification for the other. Alertmanager and
+`amtool check-config` warn about such routes: merge them, or define a second
+receiver for the same destination.
+
+See [Alertmanager concepts](https://prometheus.io/docs/alerting/alertmanager/#grouping) for more information on grouping.
+
+```yaml
+[ receiver: <string> ]
+# The labels by which incoming alerts are grouped together. For example,
+# multiple alerts coming in for cluster=A and alertname=LatencyHigh would
+# be batched into a single group.
+#
+# To aggregate by all possible labels use the special value '...' as the sole label name, for example:
+# group_by: ['...']
+# This effectively disables aggregation entirely, passing through all
+# alerts as-is. This is unlikely to be what you want, unless you have
+# a very low alert volume or your upstream notification system performs
+# its own grouping.
+[ group_by: '[' <labelname>, ... ']' ]
+
+# Whether an alert should continue matching subsequent sibling nodes.
+[ continue: <boolean> | default = false ]
+
+# DEPRECATED: Use matchers below.
+# A set of equality matchers an alert has to fulfill to match the node.
+match:
+  [ <labelname>: <labelvalue>, ... ]
+
+# DEPRECATED: Use matchers below.
+# A set of regex-matchers an alert has to fulfill to match the node.
+match_re:
+  [ <labelname>: <regex>, ... ]
+
+# A list of matchers that an alert has to fulfill to match the node.
+matchers:
+  [ - <matcher> ... ]
+
+# A set of labels that are attached to the route and made available to
+# notification templates via the `routeLabels` template function (and to the
+# `routeLabels` field of the `/api/v2/alerts/groups` API response). Route labels
+# are merged from parent to child routes: a child route inherits its parent's
+# route labels and may override individual labels by redefining them. Unlike
+# group_by, route labels do not affect how alerts are grouped.
+#
+# Label values may themselves be templates that are rendered against the
+# notification data of each alert group (so they can reference group labels,
+# other route labels, etc.).
+#
+# Route labels are rendered per alert group, independently of any individual
+# notification (they are also exposed via the API, where there is no
+# notification at all). Fields that are only meaningful for a specific
+# notification are therefore not available: in particular `.NotificationReason`
+# is always "unknown" in route label templates. Use notification templates for
+# reason-dependent content.
+labels:
+  [ <labelname>: <tmpl_string>, ... ]
+# Example: `description` is composed once from a `reason` sub-label. A sub-route
+# overrides only `reason`, computing it from the labels that branch matched on,
+# and the inherited description picks it up automatically:
+#   route:
+#     labels:
+#       reason: '{{ .GroupLabels.alertname }}'
+#       description: '{{ .GroupLabels.alertname }} firing ({{ routeLabels "reason" }})'
+#     routes:
+#       - matchers: [ service="database" ]
+#         group_by: [ alertname, database ]
+#         labels:
+#           reason: 'database {{ .GroupLabels.database }}'
+
+# How long to wait before sending the first notification for a new group of
+# alerts. Allows to wait for alerts to arrive from other rule groups or
+# Prometheus servers, and for one or more inhibiting alerts to arrive and mute
+# any target alerts before the first notification.
+#
+# A short group_wait will reduce the time to wait before sending the first
+# notification for a new group of alerts. However, if group_wait is too short
+# then the first notification might not contain the complete set of expected
+# alerts, and alerts that should be inhibited might not be inhibited if the
+# inhibiting alerts have not arrived in time.
+#
+# A long group_wait will increase the time to wait before sending the first
+# notification for a new group of alerts. However, if group_wait is too long
+# then notifications for firing alerts might not be sent within a reasonable
+# time.
+#
+# If an alert is resolved before group_wait has elapsed, no notification will
+# be sent for that alert. This reduces noise of flapping alerts.
+
+# A notification for any alerts that missed the initial group_wait will be
+# sent at the next group_interval instead.
+#
+# If omitted, child routes inherit the group_wait of the parent route.
+[ group_wait: <duration> | default = 30s ]
+
+# How long to wait before sending subsequent notifications for an existing
+# group of alerts after group_wait.
+#
+# The group_interval is a recurring timer that starts as soon as group_wait
+# has elapsed. At each group_interval, Alertmanager checks if any new alerts
+# have fired or any firing alerts have resolved since the last group_interval,
+# and if they have a notification is sent. If they haven't, Alertmanager checks
+# if the repeat_interval has elapsed instead.
+#
+# Note: group_interval also sets the context timeout for the notification
+# pipeline for each send. So if sending a notification takes longer than the
+# group_interval, the notification will get canceled. This can happen with
+# small group_interval values and slow notification receivers.
+#
+# If omitted, child routes inherit the group_interval of the parent route.
+[ group_interval: <duration> | default = 5m ]
+
+# How long to wait before repeating the last notification. Notifications are
+# not repeated if any new alerts have fired or any firing alerts have resolved
+# since the last group_interval.
+#
+# Since the repeat_interval is checked after each group_interval, it should
+# be a multiple of the group_interval. If it's not, the repeat_interval
+# is rounded up to the next multiple of the group_interval.
+#
+# In addition, if repeat_interval is longer then `--data.retention`, the
+# notification will be repeated at the end of the data retention period
+# instead.
+#
+# If omitted, child routes inherit the repeat_interval of the parent route.
+[ repeat_interval: <duration> | default = 4h ]
+
+# Times when the route should be muted. These must match the name of a
+# time interval defined in the time_intervals section.
+# Additionally, the root node cannot have any mute times.
+# When a route is muted it will not send any notifications, but
+# otherwise acts normally (including ending the route-matching process
+# if the `continue` option is not set.)
+#
+# mute_time_intervals is not inherited from the parent route. If omitted,
+# the route has no mute time intervals, even if the parent specifies some.
+mute_time_intervals:
+  [ - <string> ...]
+
+# Times when the route should be active. These must match the name of a
+# time interval defined in the time_intervals section. An empty value
+# means that the route is always active.
+# Additionally, the root node cannot have any active times.
+# The route will send notifications only when active, but otherwise
+# acts normally (including ending the route-matching process
+# if the `continue` option is not set).
+#
+# active_time_intervals is not inherited from the parent route either. If
+# omitted, the route has no active time intervals restricting it, even if
+# the parent specifies some.
+active_time_intervals:
+  [ - <string> ...]
+
+# Zero or more child routes.
+routes:
+  [ - <route> ... ]
+```
+
+#### Example
+
+```yaml
+# The root route with all parameters, which are inherited by the child
+# routes if they are not overwritten.
+route:
+  receiver: 'default-receiver'
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  group_by: [cluster, alertname]
+  # All alerts that do not match the following child routes
+  # will remain at the root node and be dispatched to 'default-receiver'.
+  routes:
+  # All alerts with service=mysql or service=cassandra
+  # are dispatched to the database pager.
+  - receiver: 'database-pager'
+    group_wait: 10s
+    matchers:
+    - service=~"mysql|cassandra"
+  # All alerts with the team=frontend label match this sub-route.
+  # They are grouped by product and environment rather than cluster
+  # and alertname.
+  - receiver: 'frontend-pager'
+    group_by: [product, environment]
+    matchers:
+    - team="frontend"
+
+  # All alerts with the service=inhouse-service label match this sub-route.
+  # the route will be muted during offhours and holidays time intervals.
+  # even if it matches, it will continue to the next sub-route
+  - receiver: 'dev-pager'
+    matchers:
+      - service="inhouse-service"
+    mute_time_intervals:
+      - offhours
+      - holidays
+    continue: true
+
+    # All alerts with the service=inhouse-service label match this sub-route
+    # the route will be active only during offhours and holidays time intervals.
+  - receiver: 'on-call-pager'
+    matchers:
+      - service="inhouse-service"
+    active_time_intervals:
+      - offhours
+      - holidays
+```
+
+### `<time_interval>`
+
+A `time_interval` specifies a named interval of time that may be referenced
+in the routing tree to mute/activate particular routes for particular times of the day.
+
+```yaml
+name: <string>
+time_intervals:
+  [ - <time_interval_spec> ... ]
+```
+
+#### `<time_interval_spec>`
+
+A `time_interval_spec` contains the actual definition for an interval of time. The syntax
+supports the following fields:
+
+```yaml
+- times:
+  [ - <time_range> ...]
+  weekdays:
+  [ - <weekday_range> ...]
+  days_of_month:
+  [ - <days_of_month_range> ...]
+  months:
+  [ - <month_range> ...]
+  years:
+  [ - <year_range> ...]
+  location: <string>
+```
+
+All fields are lists. Within each non-empty list, at least one element must be satisfied to match
+the field. If a field is left unspecified, any value will match the field. For an instant of time
+to match a complete time interval, all fields must match.
+Some fields support ranges and negative indices, and are detailed below. If a time zone is not
+specified, then the times are taken to be in UTC.
+
+`time_range`: Ranges inclusive of the starting time and exclusive of the end time to
+make it easy to represent times that start/end on hour boundaries.
+For example, `start_time: '17:00'` and `end_time: '24:00'` will begin at 17:00 and finish
+immediately before 24:00. They are specified like so:
+
+```yaml
+times:
+- start_time: HH:MM
+  end_time: HH:MM
+```
+
+`weekday_range`: A list of days of the week, where the week begins on Sunday and ends on Saturday.
+Days should be specified by name (e.g. 'Sunday'). For convenience, ranges are also accepted
+of the form `<start_day>:<end_day>` and are inclusive on both ends. For example:
+`['monday:wednesday','saturday', 'sunday']`
+The range may also wrap around the end of the week, e.g. `friday:monday` covers Friday, Saturday,
+Sunday, and Monday.
+
+`days_of_month_range`: A list of numerical days in the month. Days begin at 1.
+Negative values are also accepted which begin at the end of the month,
+e.g. -1 during January would represent January 31. For example: `['1:5', '-3:-1']`.
+Extending past the start or end of the month will cause it to be clamped. E.g. specifying
+`['1:31']` during February will clamp the actual end date to 28 or 29 depending on leap years.
+Inclusive on both ends.
+
+`month_range`: A list of calendar months identified by a case-insensitive name (e.g. 'January') or by number,
+where January = 1. Ranges are also accepted. For example, `['1:3', 'may:august', 'december']`.
+Inclusive on both ends. The range may also wrap around the end of the year, e.g. `november:february`
+covers November, December, January, and February. Like the other fields, it is matched against the
+month alone, so together with `years: ['2026']` it covers January, February, November, and December of 2026.
+
+`year_range`: A numerical list of years. Ranges are accepted. For example, `['2020:2022', '2030']`.
+Inclusive on both ends.
+
+`location`: A string that matches a location in the IANA time zone database. For
+example, `'Australia/Sydney'`. The location provides the time zone for the time
+interval. For example, a time interval with a location of `'Australia/Sydney'` that
+contained something like:
+
+```yaml
+times:
+- start_time: 09:00
+  end_time: 17:00
+weekdays: ['monday:friday']
+```
+
+would include any time that fell between the hours of 9:00AM and 5:00PM, between Monday
+and Friday, using the local time in Sydney, Australia.
+
+You may also use `'Local'` as a location to use the local time of the machine where
+Alertmanager is running, or `'UTC'` for UTC time. If no timezone is provided, the time
+interval is taken to be in UTC time.**Note:** On Windows, only `Local` or `UTC` are
+supported unless you provide a custom time zone database using the `ZONEINFO`
+environment variable.
+
+## Inhibition-related settings
+
+Inhibition allows muting a set of alerts based on the presence of another set of
+alerts. This allows establishing dependencies between systems or services such that
+only the most relevant of a set of interconnected alerts are sent out during an outage.
+
+See [Alertmanager concepts](https://prometheus.io/docs/alerting/alertmanager/#inhibition) for more information on inhibition.
+
+### `<inhibit_rule>`
+
+An inhibition rule mutes an alert (target) matching a set of matchers
+when an alert (source) exists that matches another set of matchers.
+Both target and source alerts must have the same label values
+for the label names in the `equal` list.
+
+Semantically, a missing label and a label with an empty value are the same
+thing. Therefore, if all the label names listed in `equal` are missing from
+both the source and target alerts, the inhibition rule will apply.
+
+To prevent an alert from inhibiting itself, an alert that matches _both_ the
+target and the source side of a rule cannot be inhibited by alerts for which
+the same is true (including itself). However, we recommend to choose target and
+source matchers in a way that alerts never match both sides. It is much easier
+to reason about and does not trigger this special case.
+
+```yaml
+# Optional name of the inhibition rule.
+# Duplicate names are allowed but will affect the per-rule metrics.
+name: <string>
+
+# DEPRECATED: Use target_matchers below.
+# Matchers that have to be fulfilled in the alerts to be muted.
+target_match:
+  [ <labelname>: <labelvalue>, ... ]
+# DEPRECATED: Use target_matchers below.
+target_match_re:
+  [ <labelname>: <regex>, ... ]
+
+# A list of matchers that have to be fulfilled by the target
+# alerts to be muted.
+target_matchers:
+  [ - <matcher> ... ]
+
+# DEPRECATED: Use source_matchers below.
+# Matchers for which one or more alerts have to exist for the
+# inhibition to take effect.
+source_match:
+  [ <labelname>: <labelvalue>, ... ]
+# DEPRECATED: Use source_matchers below.
+source_match_re:
+  [ <labelname>: <regex>, ... ]
+
+# A list of matchers for which one or more alerts have
+# to exist for the inhibition to take effect.
+source_matchers:
+  [ - <matcher> ... ]
+
+# Labels that must have an equal value in the source and target
+# alert for the inhibition to take effect.
+[ equal: '[' <labelname>, ... ']' ]
+```
+
+### `<webhook_config>`
+
+The webhook receiver allows configuring a generic receiver.
+
+```yaml
+# Whether to notify about resolved alerts.
+[ send_resolved: <boolean> | default = true ]
+
+# The endpoint to send HTTP POST requests to.
+# url and url_file are mutually exclusive.
+url: <secret>
+url_file: <filepath>
+
+# The HTTP client's configuration.
+[ http_config: <http_config> | default = global.http_config ]
+
+# The maximum number of alerts to include in a single webhook message. Alerts
+# above this threshold are truncated. When leaving this at its default value of
+# 0, all alerts are included.
+[ max_alerts: <int> | default = 0 ]
+
+# The maximum time to wait for a webhook request to complete, before failing the
+# request and allowing it to be retried. The default value of 0s indicates that
+# no timeout should be applied.
+# NOTE: This will have no effect if set higher than the group_interval.
+[ timeout: <duration> | default = 0s ]
+
+# Define custom payload to be sent to the webhook endpoint.
+# USE AT YOUR OWN RISK: This is an advanced configuration option that allows you
+# to define a custom payload using Go templates. Be aware that the Alertmanager does not
+# perform any validation on the resulting payload, and it is your responsibility to
+# ensure that the generated payload is in the desired format expected by the receiving endpoint.
+# The payload has to be valid JSON. You can use the `toJson` function to help with this.
+# THE ALERTMANAGER TEAM WILL NOT PROVIDE ANY SUPPORT FOR ISSUES ARISING FROM THE USE OF THIS OPTION.
+[ payload: { <string>: <tmpl_string>, ... } ]
+```
+
+The Alertmanager
+will send HTTP POST requests in the following JSON format to the configured
+endpoint:
+
+```
+{
+  "version": "4",
+  "groupKey": <string>,              // key identifying the group of alerts (e.g. to deduplicate)
+  "truncatedAlerts": <int>,          // how many alerts have been truncated due to "max_alerts"
+  "status": "<resolved|firing>",
+  "receiver": <string>,
+  "groupLabels": <object>,
+  "commonLabels": <object>,
+  "commonAnnotations": <object>,
+  "externalURL": <string>,           // backlink to the Alertmanager.
+  "notification_reason": <string>,   // string represent the reason this notification was generated
+  "alerts": [
+    {
+      "status": "<resolved|firing>",
+      "labels": <object>,
+      "annotations": <object>,
+      "startsAt": "<rfc3339>",
+      "endsAt": "<rfc3339>",
+      "generatorURL": <string>,      // identifies the entity that caused the alert
+      "fingerprint": <string>        // fingerprint to identify the alert
+    },
+    ...
+  ]
+}
+```
+
+There is a list of
+[integrations](https://prometheus.io/docs/operating/integrations/#alertmanager-webhook-receiver) with
+this feature.
+
+For an example of using `payload` to send notifications to a service that
+doesn't have a dedicated receiver, such as [Gotify](https://gotify.net), see
+[`examples/webhook/gotify.yml`](https://github.com/prometheus/alertmanager/blob/main/examples/webhook/gotify.yml).
+Another webhook payload example for Microsoft Teams can be
+found in [`examples/webhook`](https://github.com/prometheus/alertmanager/tree/main/examples/webhook).
+
