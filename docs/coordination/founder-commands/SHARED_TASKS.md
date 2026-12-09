@@ -10,8 +10,9 @@ Before editing a shared path, add or extend a row here, push it to `claude/coord
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------- | ----------------- |
 | `docs/coordination/founder-commands/**`                                                                                                                                                                                                                                                                | the registry itself (only written on this branch) | `claude/coordination`           | 2026-12-09T16:38Z |
 | `core/**`, `packages/**`, `apps/**` (api, worker, dev-idp), root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig*.json`, `vitest.config.ts`, `eslint.config.*`, `.github/workflows/**`, `scripts/db-fixtures.mjs`; except additive `modules/*` lines granted to TASK-0019 (CL-0013) | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
-| `database/migrations/` with timestamps `20261209000000`–`20261219235959`                                                                                                                                                                                                                               | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
+| `database/migrations/` with timestamps `20261209000000`–`20261219235959` (F2 migrations use `20261210000000`–`20261219235959` under TASK-0013)                                                                                                                                                         | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
 | `docs/PROJECT_STATUS.md`, `docs/HANDOFF.md`, `docs/TEST_REPORT.md`, `docs/DECISIONS.md`, `docs/INTEGRATIONS.md`, `docs/SECURITY.md`                                                                                                                                                                    | TASK-0009 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T16:38Z |
+| `packages/module-sdk/**`, `core/modules/**`, `core/provisioning/**`, `apps/web/**`, `docs/product/**`, `docs/requirements/**`, `docs/guides/**`                                                                                                                                                        | TASK-0013 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T17:21Z |
 | `modules/**`, `tests/integration/f3/**`, `docs/coordination/threads/fgto52.md`                                                                                                                                                                                                                         | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
 | `database/migrations/` with timestamps `20261220000000`–`20261229235959`                                                                                                                                                                                                                               | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
 
@@ -29,12 +30,13 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - **Founder instruction:**
   - FI-0005: "Phase 02: Build the universal workspace engine, extensible catalog architecture, module SDK and composable templates; demonstrate them using representative modules."
   - FI-0009: "… i onda na fazu 2"
+  - FI-0015: the Phase 02 V2.1 directive (full text in `docs/specifications/SaaS_Prototype_Phase02_V2_1_Directive.txt`), including the scope amendment FD-0011
 - **Assigned agent:** Shared.
   - Claude Project: planning and specification. That covers the manifest spec, the lifecycle design, and a proposal of representative modules for OD-1.
   - Claude Code: implementation and tests.
   - Founder: OD-1 (the representative modules / first vertical).
 - **Phase:** F2 / Amendment Phase 02
-- **Priority:** P2. It becomes P1 when TASK-0011 is reported.
+- **Priority:** P1 (TASK-0011 reported; FI-0015)
 - **Dependencies:** TASK-0011 (F1 exit-gate report, per FI-0004 and FD-0006); OD-1
 - **Acceptance criteria** (Amendment §9, ADR-0011):
   - A new module and a new template can be added through documented interfaces without core changes.
@@ -43,11 +45,12 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
   - Data and customizations are preserved.
   - Cross-tenant and privilege-escalation negatives pass.
   - Catalog statuses are accurate.
-- **Status:** PENDING
-- **Progress updates:** none
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T17:21Z Claude Code: FI-0015 received. Entry gate: F1 evidence exists (TASK-0009/0011) but the independent review (TASK-0010) is still running, and section 27 forbids features that depend on an unverified security boundary. So work starts with parts that do not depend on it (manifest schema, dependency resolution, taxonomy research, design); tenant-facing provisioning and activation land only after confirmed review findings are fixed. The Phase 03 branch's `modules/kernel` drafts (manifest draft, `EntitlementGate` port with test fixture only) are the integration point: F2 supplies the real schema, registry and entitlement adapter, not a second engine.
 - **Verified results:** none yet
 - **Commits / PRs:** none yet
-- **Claimed paths:** none yet. `core/modules/**` and `packages/module-sdk/**` are expected.
+- **Claimed paths:** see the file-claim table (TASK-0013 rows)
 
 ---
 

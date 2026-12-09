@@ -9,6 +9,12 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0011 — No fixed catalog-size ceiling (Founder scope amendment)
+
+- **Date:** 2026-12-09T17:21Z
+- **Source:** FI-0015, verbatim: "No fixed catalog-size ceiling may be hardcoded into the architecture, data model, UI, API or commercial model. Configurable per-tenant entitlements, operational resource limits and safety constraints remain mandatory." and "The exit gate for F2 is a working universal module lifecycle, not an arbitrary number of catalog entries."
+- **Decision:** supersedes every requirement that treats 60 modules as a fixed or exhaustive catalog (V2 PDF, Master Directive, later phase prompts). Existing module requirements stay as initial candidates. Consistent with ADR-0011; to be reflected in the traceability matrix, ADRs, BACKLOG and HANDOFF.
+
 ### FD-0010 — Phase 03 runs in parallel, on its own branch
 
 - **Date:** 2026-12-09T16:30:26Z
