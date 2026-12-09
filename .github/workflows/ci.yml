@@ -49,30 +49,37 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Generate ephemeral database credentials
+      # The throwaway container listens on loopback only and has no TLS. dbmate (Go lib/pq)
+      # defaults to sslmode=require, so the mode is stated explicitly. Deployed environments
+      # must use sslmode=verify-full (enforced by packages/config).
+      - name: Generate ephemeral application database URLs
         run: |
-          for name in ADMIN MIGRATOR RUNTIME; do
+          for role in migrator runtime worker; do
             value="$(openssl rand -hex 24)"
             echo "::add-mask::${value}"
-            echo "PW_${name}=${value}" >> "$GITHUB_ENV"
+            case "${role}" in
+              migrator) var=DATABASE_MIGRATION_URL ;;
+              runtime) var=DATABASE_URL ;;
+              worker) var=DATABASE_WORKER_URL ;;
+            esac
+            echo "${var}=postgres://app_${role}:${value}@127.0.0.1:5432/saas_ci?sslmode=disable" >> "$GITHUB_ENV"
           done
-      - name: Start PostgreSQL (localhost only)
+      # The superuser password exists only inside this step; later steps never see it.
+      - name: Start PostgreSQL (localhost only) and bootstrap roles
+        env:
+          APP_ENV: ci
         run: |
-          docker run -d --name pg -e POSTGRES_PASSWORD="$PW_ADMIN" -p 127.0.0.1:5432:5432 postgres:16-bookworm
+          admin_pw="$(openssl rand -hex 24)"
+          echo "::add-mask::${admin_pw}"
+          docker run -d --name pg -e POSTGRES_PASSWORD="${admin_pw}" -p 127.0.0.1:5432:5432 postgres:16-bookworm
           for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 2; done
           docker exec pg pg_isready -U postgres
-      - name: Bootstrap roles, migrate, run integration tests
+          DATABASE_ADMIN_URL="postgres://postgres:${admin_pw}@127.0.0.1:5432/postgres?sslmode=disable" pnpm run db:bootstrap
+      - name: Migrate and run integration tests
         env:
           APP_ENV: ci
           NODE_ENV: test
-        # The throwaway container listens on loopback only and has no TLS. dbmate (Go lib/pq)
-        # defaults to sslmode=require, so the mode is stated explicitly. Deployed environments
-        # must use require/verify-* (enforced by packages/config).
         run: |
-          export DATABASE_ADMIN_URL="postgres://postgres:${PW_ADMIN}@127.0.0.1:5432/postgres?sslmode=disable"
-          export DATABASE_MIGRATION_URL="postgres://app_migrator:${PW_MIGRATOR}@127.0.0.1:5432/saas_ci?sslmode=disable"
-          export DATABASE_URL="postgres://app_runtime:${PW_RUNTIME}@127.0.0.1:5432/saas_ci?sslmode=disable"
-          pnpm run db:bootstrap
           pnpm run db:migrate
           pnpm run db:status
           pnpm run test:integration

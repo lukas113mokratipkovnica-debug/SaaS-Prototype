@@ -6,81 +6,138 @@ import { z } from 'zod';
  * Design rules (see docs/SECURITY.md):
  * - Fail fast at startup: an invalid configuration never produces a half-working process.
  * - Error messages name variables, never values, so they are safe to log.
- * - The runtime process connects as the non-owner `app_runtime` role; migrator
- *   credentials are not part of runtime configuration in deployed environments.
+ * - Each database URL must name its exact role: the API connects as `app_runtime`, the worker as
+ *   `app_worker`, migrations run as `app_migrator`. None of them owns what it reads at run time.
+ * - Database URLs are checked with the same rules node-postgres uses to parse them, so the role
+ *   validated here is the role that connects (no `?user=` or `?host=` overrides).
  */
 
 export const APP_ENVIRONMENTS = ['local', 'test', 'ci', 'staging', 'production'] as const;
 export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
 
 const DEPLOYED: readonly AppEnvironment[] = ['staging', 'production'];
-const SUPERUSER_NAMES = new Set(['postgres', 'root', 'admin', 'rdsadmin', 'azure_superuser']);
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
-const postgresUrl = z.url({ protocol: /^postgres(ql)?$/, error: 'must be a postgres:// or postgresql:// URL' });
+/** The only role each database URL may use. */
+export const DATABASE_ROLES = {
+  DATABASE_URL: 'app_runtime',
+  DATABASE_WORKER_URL: 'app_worker',
+  DATABASE_MIGRATION_URL: 'app_migrator',
+} as const;
+type DatabaseVariable = keyof typeof DATABASE_ROLES;
+
+/** Query parameters a database URL may carry. Anything else (user, host, options, ...) is rejected. */
+const ALLOWED_QUERY_KEYS = new Set([
+  'sslmode',
+  'sslrootcert',
+  'sslcert',
+  'sslkey',
+  'application_name',
+  'connect_timeout',
+]);
+const SSL_MODES = new Set(['disable', 'prefer', 'require', 'verify-ca', 'verify-full']);
+
+/** True for hosts that resolve to this machine. */
+export function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[(.*)\]$/, '$1');
+  return (
+    host === '' ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host === '::1' ||
+    host === '0.0.0.0' ||
+    host === '::' ||
+    /^127(\.\d{1,3}){3}$/.test(host)
+  );
+}
+
+export interface ParsedDatabaseUrl {
+  user: string;
+  host: string;
+  database: string;
+  sslmode: string | null;
+}
+
+/**
+ * Parse a postgres URL the way node-postgres does, refusing anything whose meaning could differ
+ * between this check and the driver. Returns a list of problems instead of throwing.
+ */
+export function parseDatabaseUrl(value: string): ParsedDatabaseUrl | { problems: string[] } {
+  // node-postgres re-encodes strings with spaces or malformed percent escapes before parsing.
+  if (/\s/.test(value) || /%(?![0-9a-f]{2})/i.test(value)) {
+    return { problems: ['must not contain whitespace or malformed percent escapes'] };
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return { problems: ['must be a valid postgres:// or postgresql:// URL'] };
+  }
+  const problems: string[] = [];
+  if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+    problems.push('must be a postgres:// or postgresql:// URL');
+  }
+  const keys = [...url.searchParams.keys()];
+  for (const key of new Set(keys)) {
+    if (!ALLOWED_QUERY_KEYS.has(key)) problems.push(`query parameter "${key}" is not allowed`);
+    else if (keys.filter((k) => k === key).length > 1) problems.push(`query parameter "${key}" is repeated`);
+  }
+  const sslmode = url.searchParams.get('sslmode');
+  if (sslmode !== null && !SSL_MODES.has(sslmode))
+    problems.push('sslmode must be a libpq mode (disable … verify-full)');
+  if (url.hash !== '') problems.push('must not have a fragment');
+  let user = '';
+  let database = '';
+  try {
+    user = decodeURIComponent(url.username);
+    database = decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    problems.push('has an undecodable user name or database');
+  }
+  if (database === '' || database.includes('/')) problems.push('must name exactly one database');
+  if (problems.length > 0) return { problems };
+  return { user, host: url.hostname, database, sslmode };
+}
+
+const appEnv = z.enum(APP_ENVIRONMENTS, {
+  error: (issue) => (issue.input === undefined ? 'is required' : `must be one of ${APP_ENVIRONMENTS.join(', ')}`),
+});
 
 const envSchema = z
   .object({
-    APP_ENV: z.enum(APP_ENVIRONMENTS).default('local'),
+    APP_ENV: appEnv,
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     API_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
-    DATABASE_URL: postgresUrl,
-    DATABASE_MIGRATION_URL: postgresUrl.optional(),
+    DATABASE_URL: z.string(),
+    DATABASE_WORKER_URL: z.string().optional(),
+    DATABASE_MIGRATION_URL: z.string().optional(),
   })
   .superRefine((env, ctx) => {
-    const runtime = new URL(env.DATABASE_URL);
-    const runtimeUser = decodeURIComponent(runtime.username);
+    const deployed = DEPLOYED.includes(env.APP_ENV);
+    const issue = (path: string, message: string) => {
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    };
 
-    if (runtimeUser === '' || SUPERUSER_NAMES.has(runtimeUser)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['DATABASE_URL'],
-        message: 'must name the least-privilege runtime role (not empty, not a superuser account)',
-      });
+    for (const variable of Object.keys(DATABASE_ROLES) as DatabaseVariable[]) {
+      const value = env[variable];
+      if (value === undefined) continue;
+      const parsed = parseDatabaseUrl(value);
+      if ('problems' in parsed) {
+        for (const problem of parsed.problems) issue(variable, problem);
+        continue;
+      }
+      const role = DATABASE_ROLES[variable];
+      if (parsed.user !== role) issue(variable, `must connect as the ${role} role`);
+      if (!deployed) continue;
+      if (variable === 'DATABASE_MIGRATION_URL') {
+        issue(variable, 'must not be present in a deployed service process; run migrations as a separate job');
+      }
+      if (parsed.sslmode !== 'verify-full') issue(variable, 'must set sslmode=verify-full in deployed environments');
+      if (isLoopbackHost(parsed.host)) issue(variable, 'must not point to a loopback host in deployed environments');
     }
 
-    if (env.DATABASE_MIGRATION_URL !== undefined) {
-      const migrator = new URL(env.DATABASE_MIGRATION_URL);
-      if (decodeURIComponent(migrator.username) === runtimeUser) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['DATABASE_MIGRATION_URL'],
-          message: 'must use a different role than DATABASE_URL (runtime role must not own schema objects)',
-        });
-      }
-    }
-
-    if (DEPLOYED.includes(env.APP_ENV)) {
-      if (env.NODE_ENV !== 'production') {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['NODE_ENV'],
-          message: `must be "production" when APP_ENV=${env.APP_ENV}`,
-        });
-      }
-      const sslmode = runtime.searchParams.get('sslmode');
-      if (sslmode !== 'require' && sslmode !== 'verify-full' && sslmode !== 'verify-ca') {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['DATABASE_URL'],
-          message: 'must set sslmode=require, verify-ca or verify-full in deployed environments',
-        });
-      }
-      if (LOCAL_HOSTS.has(runtime.hostname)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['DATABASE_URL'],
-          message: 'must not point to localhost in deployed environments',
-        });
-      }
-      if (env.DATABASE_MIGRATION_URL !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['DATABASE_MIGRATION_URL'],
-          message: 'must not be present in a deployed runtime process; run migrations as a separate job',
-        });
-      }
+    if (deployed && env.NODE_ENV !== 'production') {
+      issue('NODE_ENV', `must be "production" when APP_ENV=${env.APP_ENV}`);
     }
   });
 
@@ -96,18 +153,28 @@ export class ConfigError extends Error {
   }
 }
 
+export interface LoadConfigOptions {
+  /** Optional variables this process cannot run without (for example the worker's DATABASE_WORKER_URL). */
+  require?: readonly ('DATABASE_WORKER_URL' | 'DATABASE_MIGRATION_URL')[];
+}
+
 /** Parse and validate configuration. Throws ConfigError (value-free message) on failure. */
-export function loadConfig(source: Readonly<Record<string, string | undefined>> = process.env): AppConfig {
+export function loadConfig(
+  source: Readonly<Record<string, string | undefined>> = process.env,
+  options: LoadConfigOptions = {},
+): AppConfig {
   // Treat empty strings as unset so that `.env.example`-style blank lines fail clearly.
   const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== undefined && v !== ''));
   const result = envSchema.safeParse(cleaned);
-  if (!result.success) {
-    throw new ConfigError(
-      result.error.issues.map((issue) => ({
+  const problems = result.success
+    ? []
+    : result.error.issues.map((issue) => ({
         variable: issue.path.map(String).join('.') || '(root)',
         message: issue.code === 'invalid_type' && issue.input === undefined ? 'is required' : issue.message,
-      })),
-    );
+      }));
+  for (const variable of options.require ?? []) {
+    if (cleaned[variable] === undefined) problems.push({ variable, message: 'is required by this process' });
   }
+  if (!result.success || problems.length > 0) throw new ConfigError(problems);
   return result.data;
 }

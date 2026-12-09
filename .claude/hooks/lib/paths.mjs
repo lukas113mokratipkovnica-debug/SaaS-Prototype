@@ -50,7 +50,8 @@ const TOKEN_SPLIT = /[\s'"`=:,;()[\]{}<>|&@!\u0000]+/;
 export function secretTokens(text) {
   if (typeof text !== 'string' || text === '') return [];
   const out = [];
-  for (const tok of text.split(TOKEN_SPLIT)) if (tok && isSecretPath(tok)) out.push(tok);
+  // A bare `credentials` is far more often prose than a file; as a path (./credentials) it still counts.
+  for (const tok of text.split(TOKEN_SPLIT)) if (tok && tok !== 'credentials' && isSecretPath(tok)) out.push(tok);
   // Value attached to a short option: -O.env, -f~/.pgpass
   if (/^-[A-Za-z]./.test(text) && !text.startsWith('--') && isSecretPath(text.slice(2))) out.push(text.slice(2));
   return out;
