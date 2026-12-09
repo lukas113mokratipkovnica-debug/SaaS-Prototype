@@ -4,7 +4,7 @@ import type { WorkspaceActor } from '@saas/authorization';
 import type { Pool, Tx } from '@saas/db';
 import { withContext } from '@saas/db';
 import type { ChatMessage, ModelEntry, ModelGateway, ModelRegistry, ProcessingScope } from '@saas/intel-gateway';
-import { route } from '@saas/intel-gateway';
+import { DEFAULT_LANGUAGE, LANGUAGES, route } from '@saas/intel-gateway';
 import type { AnyTool, GuardDecision, ToolRegistry, TrustedApproval } from '@saas/intel-tools';
 import { actionHash, argsHash, decide } from '@saas/intel-tools';
 import type { ModuleDeps } from '@saas/module-kernel';
@@ -66,9 +66,16 @@ export type Access = { userId: string; workspaceId: string; correlationId: strin
 
 export const DETERMINISTIC_JOBS = ['low_stock_followup', 'availability_lookup'] as const;
 
+// English is the only application language (Amendment V2.2, ADR-0019): a new task may only name
+// `en`, or omit the locale. The customer may still write in any language; the reply is English.
 const ConversationInput = z
-  .object({ message: z.string().trim().min(1).max(2000), locale: z.enum(['hr', 'sl', 'en']) })
+  .object({ message: z.string().trim().min(1).max(2000), locale: z.enum(LANGUAGES).default('en') })
   .strict();
+// Tasks stored before ADR-0019 may name another locale. They are kept and still run, in English.
+const StoredConversationInput = z
+  .object({ message: z.string().trim().min(1).max(2000), locale: z.string().max(16).optional() })
+  .strict()
+  .transform(({ message }) => ({ message }));
 const DeterministicInput = z
   .object({
     job: z.enum(DETERMINISTIC_JOBS),
@@ -723,7 +730,7 @@ function outcomeToJob(outcome: ToolOutcome): JobResult {
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-async function runConversation(run: Run, input: z.infer<typeof ConversationInput>): Promise<JobResult> {
+async function runConversation(run: Run, input: z.infer<typeof StoredConversationInput>): Promise<JobResult> {
   const env = run.env;
   const tools = run.profile.allowedTools.map((id) => env.tools.get(id)).filter((t): t is AnyTool => t !== undefined);
   const { timeZone, knowledge } = await withWorkspace(env.pool, run.access, async (tx) => {
@@ -751,7 +758,6 @@ async function runConversation(run: Run, input: z.infer<typeof ConversationInput
   const system = systemPrompt({
     assistantName: run.profile.name,
     purpose: run.profile.purpose,
-    language: input.locale,
     today,
     weekday: WEEKDAYS[weekdayIndex] ?? '',
     timeZone,
@@ -764,7 +770,7 @@ async function runConversation(run: Run, input: z.infer<typeof ConversationInput
   const decision = route(env.models, {
     routeClass: run.profile.routeClass,
     tier: run.profile.tier,
-    language: input.locale,
+    language: DEFAULT_LANGUAGE,
     needsToolCalling: tools.length > 0,
     allowedScope: env.allowedScope,
     estimatedTokens: estimated,
@@ -906,7 +912,7 @@ export async function runTask(env: WorkforceEnv, access: Access, taskId: string)
     } else if (owned.task.kind === 'deterministic') {
       outcome = await runDeterministic(run, DeterministicInput.parse(owned.task.input));
     } else {
-      outcome = await runConversation(run, ConversationInput.parse(owned.task.input));
+      outcome = await runConversation(run, StoredConversationInput.parse(owned.task.input));
     }
   } catch (error) {
     if (error instanceof LeaseLostError) return getTask(env, access, taskId);

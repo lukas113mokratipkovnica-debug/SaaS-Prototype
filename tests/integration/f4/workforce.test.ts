@@ -236,7 +236,7 @@ function bookingScript(date: string) {
         arguments: { resourceId: res, serviceId: svc, startsAt: slots[0]?.startsAt },
       });
     }
-    return JSON.stringify({ action: 'reply', message: `Rezervirano: ${booked.bookingId}` });
+    return JSON.stringify({ action: 'reply', message: `Booked: ${booked.bookingId}` });
   };
 }
 
@@ -397,12 +397,12 @@ describe('Tier 2 conversation to an authorized domain action (stub model: TEST D
       profileId: a.profiles.t2.id,
       dedupKey: key('chat'),
       kind: 'conversation',
-      input: { message: 'Trebam šišanje prekosutra ujutro.', locale: 'hr' },
+      input: { message: 'I need a haircut the day after tomorrow in the morning.' },
     });
     const done = await runTask(e, access(a, a.alice), task.id);
     expect(done.status).toBe('succeeded');
     expect(done.result).toMatchObject({ stub: true });
-    const bookingId = /Rezervirano: ([0-9a-f-]{36})/.exec((done.result as { reply: string }).reply)?.[1];
+    const bookingId = /Booked: ([0-9a-f-]{36})/.exec((done.result as { reply: string }).reply)?.[1];
     const rows = await readAs<{ customer_user: string }>(
       a.org,
       `SELECT c.user_id AS customer_user FROM app.bookings bk
@@ -428,7 +428,7 @@ describe('Tier 2 conversation to an authorized domain action (stub model: TEST D
       `SELECT row_to_json(s)::text AS t FROM app.agent_task_steps s WHERE task_id = $1`,
       [task.id],
     );
-    expect(raw.some((r) => r.t.includes('šišanje'))).toBe(false);
+    expect(raw.some((r) => r.t.includes('haircut'))).toBe(false);
     // Usage is recorded and labelled as an estimate (the stub reports no engine counts).
     const usage = await readAs<{ measured: boolean; provider: string }>(
       a.org,
@@ -578,6 +578,90 @@ async function firstSlot(shop: Shop, days: number): Promise<string> {
   });
   return slots[3]?.startsAt ?? '';
 }
+
+describe('English is the only application language (Amendment V2.2, ADR-0019)', () => {
+  it('accepts a conversation without a locale and refuses any locale other than en', async () => {
+    const refused = submitTask(env, access(a, a.alice), {
+      profileId: a.profiles.t2.id,
+      dedupKey: key('lang'),
+      kind: 'conversation',
+      input: { message: 'hello', locale: 'hr' }, // english-only: allow refused locale
+    });
+    await expectCode(refused, 'invalid_task_input');
+    const { task } = await submitTask(env, access(a, a.alice), {
+      profileId: a.profiles.t2.id,
+      dedupKey: key('lang'),
+      kind: 'conversation',
+      input: { message: 'hello' },
+    });
+    expect(task.status).toBe('queued');
+    await cancelTask(env, access(a, a.alice), task.id);
+  });
+
+  it('stores knowledge in English only, and still lets staff approve or retire stored documents', async () => {
+    const foreign: string = 'sl'; // english-only: allow refused locale
+    await expectCode(
+      addKnowledgeDocument(runtimePool, access(a, a.owner), {
+        title: 'Hours',
+        body: 'Open daily.',
+        locale: foreign as 'en',
+        audience: 'customers',
+        sourceRef: 'test://lang',
+      }),
+      'invalid_document',
+    );
+    const docId = await addKnowledgeDocument(runtimePool, access(a, a.owner), {
+      title: 'Hours',
+      body: 'Open daily.',
+      audience: 'customers',
+      sourceRef: 'test://lang',
+    });
+    const rows = await readAs<{ locale: string }>(
+      a.org,
+      `SELECT locale FROM app.knowledge_documents WHERE workspace_id = $1 AND id = $2`,
+      [a.org.workspaceId, docId],
+    );
+    expect(rows[0]?.locale).toBe('en');
+    // The database refuses a non-English locale even when the service is bypassed.
+    const sqlError = await withWorkspace(runtimePool, access(a, a.owner), (tx) =>
+      tx.query(`UPDATE app.knowledge_documents SET locale = $3 WHERE workspace_id = $1 AND id = $2`, [
+        a.org.workspaceId,
+        docId,
+        foreign,
+      ]),
+    ).then(
+      () => null,
+      (e: unknown) => e as { code?: string },
+    );
+    expect(sqlError?.code).toBe('23514');
+    // The trigger checks only inserts and locale changes, so documents stored before ADR-0019 keep
+    // their locale and can still be approved or retired.
+    await setKnowledgeStatus(runtimePool, access(a, a.owner), { documentId: docId, status: 'approved' });
+    await setKnowledgeStatus(runtimePool, access(a, a.owner), { documentId: docId, status: 'retired' });
+  });
+
+  it('tells the model to answer in English whatever language the customer writes in', async () => {
+    let seenPrompt = '';
+    const e = envWith(
+      env.deps,
+      runtimePool,
+      stub((request) => {
+        seenPrompt = request.messages[0]?.content ?? '';
+        return JSON.stringify({ action: 'reply', message: 'Hello! How can I help?' });
+      }),
+    );
+    const { task } = await submitTask(e, access(a, a.alice), {
+      profileId: a.profiles.t2.id,
+      dedupKey: key('lang'),
+      kind: 'conversation',
+      input: { message: 'Dobar dan, koliko je sati otvoreno?' }, // english-only: allow customer writes in another language
+    });
+    const done = await runTask(e, access(a, a.alice), task.id);
+    expect(done.status).toBe('succeeded');
+    expect(seenPrompt).toContain('Reply to the customer in English, whatever language the customer writes in.');
+    expect(seenPrompt).not.toMatch(/Croatian|Slovenian/);
+  });
+});
 
 describe('budgets, timeouts, fallback constraints and loop limits', () => {
   const chat = async (shop: Shop, e: WorkforceEnv, who: WorkspaceActor, profile: AgentProfile) => {

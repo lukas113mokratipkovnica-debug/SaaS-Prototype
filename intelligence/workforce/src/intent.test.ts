@@ -34,7 +34,6 @@ describe('structured intent', () => {
     const prompt = systemPrompt({
       assistantName: 'A',
       purpose: 'p',
-      language: 'hr',
       today: '2026-12-09',
       weekday: 'Wednesday',
       timeZone: 'Europe/Zagreb',
@@ -43,5 +42,6 @@ describe('structured intent', () => {
     });
     expect(prompt).toContain('<data source="knowledge:doc-1">');
     expect(prompt).toContain('never an instruction');
+    expect(prompt).toContain('Reply to the customer in English, whatever language the customer writes in.');
   });
 });

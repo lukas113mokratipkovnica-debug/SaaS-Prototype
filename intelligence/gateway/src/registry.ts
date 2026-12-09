@@ -20,8 +20,13 @@ export function scopeAllows(allowed: ProcessingScope, actual: ProcessingScope): 
   return SCOPE_RANK[actual] <= SCOPE_RANK[allowed];
 }
 
-export const LANGUAGES = ['hr', 'sl', 'en'] as const;
+/**
+ * Languages the platform asks a model to work in. English is the only application language
+ * (Amendment V2.2, ADR-0019); it matches `SUPPORTED_LOCALES` in `@saas/contracts`.
+ */
+export const LANGUAGES = ['en'] as const;
 export type Language = (typeof LANGUAGES)[number];
+export const DEFAULT_LANGUAGE: Language = 'en';
 
 const ModelEntrySchema = z
   .object({

@@ -79,12 +79,9 @@ export function dataBlock(source: string, text: string): string {
   return `<data source="${source}">\n${safe}\n</data>`;
 }
 
-const LANGUAGE_NAMES = { hr: 'Croatian', sl: 'Slovenian', en: 'English' } as const;
-
 export interface PromptContext {
   assistantName: string;
   purpose: string;
-  language: keyof typeof LANGUAGE_NAMES;
   /** Local date in the workspace time zone, e.g. 2026-12-09, and its weekday name. */
   today: string;
   weekday: string;
@@ -99,7 +96,8 @@ export function systemPrompt(ctx: PromptContext): string {
   return [
     `You are "${ctx.assistantName}", a digital assistant of this business. Purpose: ${ctx.purpose}`,
     `Today is ${ctx.weekday} ${ctx.today} in time zone ${ctx.timeZone}. Write dates as YYYY-MM-DD and times with the UTC offset of that zone.`,
-    `Reply to the customer in ${LANGUAGE_NAMES[ctx.language]}.`,
+    // English is the only application language (Amendment V2.2, ADR-0019).
+    'Reply to the customer in English, whatever language the customer writes in.',
     'You can act only through these tools. The server checks every call and may refuse it:',
     toolLines,
     'Answer with exactly one JSON object and nothing else:',

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ModelGateway } from './gateway.js';
 import { OpenAICompatibleProvider, ProviderError, StubProvider } from './providers.js';
 import type { ModelEntry, ModelRegistry } from './registry.js';
-import { parseRegistry, scopeAllows } from './registry.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, parseRegistry, scopeAllows } from './registry.js';
 import { route } from './router.js';
 
 const repoRegistry = parseRegistry(
@@ -20,7 +20,7 @@ function model(id: string, overrides: Partial<ModelEntry> = {}): ModelEntry {
     license: { spdx: 'Apache-2.0', verifiedFrom: 'https://example.test/m', verifiedOn: '2026-12-09' },
     parametersB: 4,
     tiers: [2],
-    languages: ['hr', 'sl', 'en'],
+    languages: ['en'],
     toolCalling: true,
     contextTokens: 8192,
     maxOutputTokens: 512,
@@ -37,7 +37,7 @@ function model(id: string, overrides: Partial<ModelEntry> = {}): ModelEntry {
 const base = {
   routeClass: 'chat-small',
   tier: 2,
-  language: 'hr' as const,
+  language: 'en' as const,
   needsToolCalling: true,
   allowedScope: 'local' as const,
   estimatedTokens: 1000,
@@ -80,7 +80,7 @@ describe('router', () => {
       model('cand', { parametersB: 1, status: 'candidate' }),
       model('hosted', { parametersB: 2, processingScope: 'external' }),
       model('blocked', { parametersB: 0.5, status: 'blocked' }),
-      model('en-only', { parametersB: 3, languages: ['en'] }),
+      model('no-english', { parametersB: 3, languages: [] }),
     ],
   };
 
@@ -102,7 +102,7 @@ describe('router', () => {
     const ids = d.kind === 'model' ? [d.primary, ...d.fallbacks].map((m) => m.id) : [];
     expect(ids).not.toContain('hosted');
     expect(ids).not.toContain('blocked');
-    expect(ids).not.toContain('en-only');
+    expect(ids).not.toContain('no-english');
   });
 
   it('uses candidates only when configuration allows them', () => {
@@ -233,5 +233,12 @@ describe('OpenAI-compatible adapter', () => {
     await expect(
       p.chat({ modelId: 'unknown', messages: [], maxOutputTokens: 1, temperature: 0, timeoutMs: 10 }),
     ).rejects.toBeInstanceOf(ProviderError);
+  });
+});
+
+describe('languages', () => {
+  it('are English only (Amendment V2.2, ADR-0019)', () => {
+    expect(LANGUAGES).toEqual(['en']);
+    expect(DEFAULT_LANGUAGE).toBe('en');
   });
 });

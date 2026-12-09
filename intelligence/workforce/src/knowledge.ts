@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { recordAudit } from '@saas/audit';
 import type { Pool, Tx } from '@saas/db';
 import { conflict, forbidden, hasModulePermission, validation } from '@saas/module-kernel';
+import { LANGUAGES } from '@saas/intel-gateway';
 import { withWorkspace } from '@saas/tenancy';
 import { z } from 'zod';
 
@@ -17,7 +18,8 @@ const DocumentInput = z
   .object({
     title: z.string().trim().min(1).max(200),
     body: z.string().trim().min(1).max(8000),
-    locale: z.enum(['hr', 'sl', 'en']),
+    // English is the only application language (ADR-0019); documents stored earlier keep theirs.
+    locale: z.enum(LANGUAGES).default('en'),
     audience: z.enum(['customers', 'staff']),
     sourceRef: z.string().trim().min(1).max(300),
     retainDays: z.number().int().min(1).max(3650).nullable().default(null),
