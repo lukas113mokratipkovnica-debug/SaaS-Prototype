@@ -146,6 +146,21 @@ importers:
       '@saas/identity':
         specifier: workspace:*
         version: link:../../core/identity
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:../../modules/booking
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../../modules/catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../../modules/customers
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:../../modules/orders
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
       '@saas/tenancy':
         specifier: workspace:*
         version: link:../../core/tenancy

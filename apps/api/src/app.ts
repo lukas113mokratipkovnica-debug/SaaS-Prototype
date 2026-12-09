@@ -65,6 +65,7 @@ import type { z } from 'zod';
 import type { ApiConfig } from './config.js';
 import { createDenialLimiter, type DenialLimiter } from './denials.js';
 import { HttpError, loggableError, toPublicError } from './errors.js';
+import { DomainError } from '@saas/module-kernel';
 import { MODULE_NAME, type ModuleRegistration } from './module-host.js';
 import { decodeTransaction, encodeTransaction, type OidcLogin } from './oidc.js';
 import {
@@ -213,6 +214,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     if (error instanceof ForbiddenError && !error.recorded)
       await recordDenial(request, mapped.statusCode, error.reason);
     else if (error instanceof WorkspaceAccessDeniedError) await recordDenial(request, mapped.statusCode);
+    else if (error instanceof DomainError && error.kind === 'forbidden')
+      await recordDenial(request, mapped.statusCode, error.code);
     if (mapped.statusCode >= 500) request.log.error({ err: loggableError(error) }, 'request failed');
     else if (mapped.logReason !== undefined) request.log.info({ reason: mapped.logReason }, mapped.code);
     return reply.code(mapped.statusCode).send(
@@ -527,6 +530,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         await module.routes(scope, {
           pool,
           authenticate: auth,
+          idempotencyKey,
           read: (request, fn) => auth(request).then((a) => inWorkspace(request, a, fn)),
           command: (request, operation, input, run) =>
             auth(request).then((a) => workspaceCommand(request, a, `${module.name}.${operation}`, input, run)),

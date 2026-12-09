@@ -1,6 +1,7 @@
 import type { ErrorCode } from '@saas/contracts';
 import { InvalidCursorError } from '@saas/audit';
 import { IdempotencyConflictError } from '@saas/execution';
+import { DomainError } from '@saas/module-kernel';
 import {
   ConflictError,
   ForbiddenError,
@@ -87,6 +88,7 @@ export function toPublicError(error: unknown): PublicError {
       details: { reason: error.code },
     };
   }
+  if (error instanceof DomainError) return fromDomainError(error);
   if (error instanceof IdempotencyConflictError) {
     return {
       statusCode: 409,
@@ -136,4 +138,32 @@ export function loggableError(error: unknown): Record<string, unknown> {
     // The first stack line repeats the full message, which may echo input values.
     ...(error.stack === undefined ? {} : { stack: error.stack.split('\n').slice(1).join('\n') }),
   };
+}
+
+/**
+ * Business module errors (F3 kernel). Validation and conflict messages are written to be shown;
+ * forbidden and not-found answers stay generic, so they do not reveal what exists elsewhere.
+ * The domain code is always in `details.reason`.
+ */
+function fromDomainError(error: DomainError): PublicError {
+  const details = { reason: error.code, ...error.details };
+  switch (error.kind) {
+    case 'validation':
+      return { statusCode: 400, code: 'validation_failed', message: error.message, details };
+    case 'forbidden':
+      return {
+        statusCode: 403,
+        code: 'forbidden',
+        message: 'You do not have permission for this action.',
+        details: { reason: error.code },
+        logReason: error.code,
+      };
+    case 'not_found':
+      return { statusCode: 404, code: 'not_found', message: 'The resource was not found.' };
+    case 'conflict':
+    case 'not_configured':
+      return { statusCode: 409, code: 'conflict', message: error.message, details };
+    case 'rate_limited':
+      return { statusCode: 429, code: 'rate_limited', message: error.message, details };
+  }
 }

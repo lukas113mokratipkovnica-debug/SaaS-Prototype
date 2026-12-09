@@ -126,8 +126,10 @@ Founder's plan (2026-12-09T17:29Z, thread `fgto52`): this thread starts Phase 03
 
 **Remaining F3 work, in order**
 
-1. `/v1` routes in `apps/api` for the F3 modules (contracts in `packages/contracts`, `DomainError.status` → HTTP, `Idempotency-Key` → `CommandMeta`, actor only from the verified session).
-2. Customer portal (catalogue, order, booking, chat, notifications) and staff UI (order queue, calendar, roster, task board, inbox, overview), localized hr/sl/en.
+1. **Done for Workflow A and B on `project-dev-1` (Claude Code, 2026-12-09, FI-0022):** `/v1/workspaces/:workspaceId/{operations,catalog,customers,orders,booking,notifications}` in `apps/api/src/business.ts`; contracts in `packages/contracts/src/business.ts`; `DomainError` → HTTP in `apps/api/src/errors.ts` (forbidden and not-found answers stay generic, the domain code is in `details.reason`; module `forbidden` errors are recorded as `authz.denied`). Order of checks per route: session (401) → workspace and actor (404) → support refused for writes (403) → `Idempotency-Key` (400) → body/query schema (400) → module service (permissions, entitlement, rules). Tests: `tests/integration/f3/http.test.ts` (6 tests: both workflows end to end, idempotent replay and key reuse, stale versions, unauthenticated, customer-vs-staff permissions, cross-tenant workspace and objects, not-entitled module, support read-only). Gates: `pnpm run verify` exit 0 (257 unit), `pnpm run test:integration` exit 0 (171/171).
+   - **Not mounted in `server.ts`:** there is no production `EntitlementGate` until F2 (ADR-0030); `businessModules({ entitlements })` is exported for that wiring. Deployed use is BLOCKED on F2.
+   - **Gaps:** lists return one bounded page, not cursor pages (BL-F3-01); staff/tasks/webchat/overview and inventory routes are not written yet; customer notes and booking notes routes not written.
+2. Customer portal (catalogue, order, booking, chat, notifications) and staff UI (order queue, calendar, roster, task board, inbox, overview). **Language: FD-0014 (CRITICAL, English only) replaces hr/sl/en; the UI scope of FD-0014 waits for the Founder's confirmation.**
 3. Playwright E2E for Workflow A and B with real IDs, from customer UI to staff UI and audit.
 4. F2: replace `fixtureEntitlements` and the draft manifests with the Module SDK; then move catalog statuses with evidence.
 5. CRM beyond profiles (#07), if the Founder still wants it in F3.

@@ -5,3 +5,4 @@ export { createOidcLogin, LoginFailedError, type OidcLogin, type OidcSettings } 
 export { cookieNames } from './session.js';
 export { MODULE_NAME, type ModuleRegistration, type ModuleRouteContext, type ModuleRoutes } from './module-host.js';
 export { createDenialLimiter, type DenialLimiter } from './denials.js';
+export { businessModules, type BusinessModuleOptions } from './business.js';
