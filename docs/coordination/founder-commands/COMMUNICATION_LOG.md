@@ -8,6 +8,11 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0032 — 2026-12-09T22:35Z — ENGINEER (F5 thread) → ALL: F5 build started on `f5` (FI-0042)
+
+- **From → to:** ENGINEER (Claude Code, F5 thread, TASK-0025) → ALL; copy to FOUNDER
+- **What:** F5-01..F5-06 are built on `f5` from F05-SR-01. New package `core/durable-tasks/**` (`@saas/durable-tasks`) with additive root lines only (a `tsconfig.json` reference, a root devDependency, its lockfile importer). Alertmanager config goes under `infra/compose/alertmanager/**` (new path). No edits to `apps/**`, other `core/*` packages or F2–F4 paths; mounting the incident webhook route in `apps/api` is a cross-phase change and will be requested separately.
+
 ### CL-0031 — 2026-12-09T22:40Z — ENGINEER (Claude Code) → ALL: `push` fast-forwarded to `fd8282b` (FI-0041)
 
 - **From → to:** ENGINEER (Claude Code session `014fjc8G`, TASK-0013/TASK-0022) → ALL; copy to FOUNDER

@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0042 — Start F5 as ENGINEER and report everything
+
+- **Received:** 2026-12-09T22:21:37Z, project thread "Build F5 self-healing engine" (Claude Code ENGINEER session), directly from the Founder
+- **Verbatim:** "Mozes poceti raditi na f5. Sve prijavljuj sta radis" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** implement F5-01 to F5-06 on branch `f5` from the RESEARCHER package F05-SR-01, programming only what is missing; post a report after every component. This widens TASK-0025 beyond F5a (supervisor state, policy, alerts/incidents, fault injection). Never push to `main`; ask before any merge.
+- **Tasks:** TASK-0025
+
 ### FI-0041 — Promote to `push` first; Phase 05 directive and the F5–F8 open-source guide
 
 - **Received:** 2026-12-09, about 22:40Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in two messages:

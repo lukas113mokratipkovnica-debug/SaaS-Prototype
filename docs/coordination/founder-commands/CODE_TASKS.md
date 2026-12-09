@@ -82,7 +82,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 ### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
 
 - **Created:** 2026-12-09T18:45Z
-- **Founder instruction:** FI-0036 (resume on `f5`); FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
+- **Founder instruction:** FI-0042 (start F5-01..F5-06, report everything); FI-0036 (resume on `f5`); FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
 - **Assigned agent:** Claude Code, project thread `xmpdzl` (Founder-approved parallel session, like FD-0010). Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
 - **Phase:** F5 (Amendment Phase 05), reduced scope F5a, started before the F2–F4 gates
 - **Priority:** P2 behind F2 (TASK-0013) and F3/F4 (TASK-0022); P1 for its own thread
@@ -97,6 +97,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
 - **Status:** IN_PROGRESS (branch `f5`, base `dev` `2f37aa3`)
 - **Progress updates:**
+  - 2026-12-09T22:35Z ENGINEER (Claude Code, thread "Build F5 self-healing engine") → FOUNDER: took over per FI-0042; `dev` `f65d21b` merged into `f5`. The `xmpdzl` work was never pushed, so nothing is reused from it. Scope now F5-01..F5-06 from package F05-SR-01. Package `core/durable-tasks/**` is taken under FI-0042 (CL-0029 had no answer; new path, additive root lines only).
   - 2026-12-09T20:30Z thread `xmpdzl`: resumed per FI-0036 on branch `f5`. Answer CL-0025 adopted (reuse `core/events`, `processed_events`, `action_receipts`, `recordAudit`; F4 lease names; separate database `saas_f5`). Engine decision: in-house PostgreSQL tables, not pg-boss (its job tables are global and not under forced RLS) and not Temporal (ADR-0050 in `docs/plans/f5/`). Grant requested for a new package `core/durable-tasks/**` and three additive root lines (CL-0029).
   - 2026-12-09T19:01Z Founder: "Stop". Work stopped; only the registry entry `1ea7dee` had been pushed.
   - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
