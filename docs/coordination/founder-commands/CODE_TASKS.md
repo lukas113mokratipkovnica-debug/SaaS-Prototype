@@ -19,12 +19,13 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Replace the F3 kernel's draft manifest and test-only entitlement gate with the F2 Module SDK and registry.
   - Merge `project-dev-1` into `dev` (and later `project-dev-2`) when the entry gates allow it.
   - Independent review of security-critical code before promotion to `push`.
-- **Status:** PENDING
+- **Status:** IN_PROGRESS (F3 part, brought forward by FI-0022; F4 part still waits for F2)
 - **Progress updates:**
+  - 2026-12-09T18:00Z Claude Code: per FI-0022, F3 takeover starts now, before F2. Plan: merge `dev` into `project-dev-1` (F1 API and review fixes), re-run the F3 gates, then the `/v1` routes for the F3 modules (handoff list in `docs/coordination/threads/fgto52.md`). Entitlements stay on the labelled F3 fixture until F2.
   - 2026-12-09T17:50Z Claude Code: branches created and verified (`project-dev-1` = `530a38c`, `project-dev-2` = `530944f`). Earlier F3 review notes on `project-dev-1` mention "M1 deferral" (commit `530a38c`), which must be read at takeover.
 - **Verified results:** none yet
 - **Commits / PRs:** none yet
-- **Claimed paths:** none until takeover
+- **Claimed paths:** on `project-dev-1`: `modules/**`, `tests/integration/f3/**`, F3 migrations `2026122x`, `docs/coordination/threads/fgto52.md`; F3 routes in `apps/api/**` and contracts in `packages/contracts/**` (same session as TASK-0020)
 
 ### TASK-0020 — Fix the F1 independent-review findings (M1, L1–L5)
 

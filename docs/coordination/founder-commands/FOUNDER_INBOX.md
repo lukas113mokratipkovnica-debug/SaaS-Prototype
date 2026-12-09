@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0022 — Fix everything open; take over F3 now
+
+- **Received:** 2026-12-09T18:00Z, F1 session (Claude Code)
+- **Verbatim:** "Popra i sve sta se treba popravit i preuzmu si f3"
+- **Context:** sent in reply to Claude Code's question whether to fix the re-review items N1–N8 before promoting `dev` to `push`. It brings the F3 takeover of FI-0021 ("Kasnije ces ti preuzeti to kada zavrsimo sa fazom 2") forward to now. Also: "Sada zelim da mi poredas kronoloski grane prvi odozgo main default pa ide push grana zatim dev pa project 2 i project 1" (branch tables ordered that way, `c1eb749`; GitHub itself cannot order branches manually).
+- **Done so far:** N1–N8 and the accept-status gap fixed in `0cd9884` on `dev` (integration 100/100, verify exit 0); independent review of it started.
+- **Tasks:** TASK-0022 (F3 part now IN_PROGRESS), TASK-0019 reassigned to Claude Code
+
 ### FI-0021 — Stop the Phase 03 and Phase 04 sessions; rename their branches; Claude Code takes over after F2
 
 - **Received:** 2026-12-09T17:50Z, F1 session (Claude Code), in four messages:

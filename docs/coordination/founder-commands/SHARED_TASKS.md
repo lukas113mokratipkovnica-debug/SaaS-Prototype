@@ -90,8 +90,9 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
   - browser tests of the real UI;
   - catalog status mapped to evidence, with gaps explicit;
   - a READY / NOT READY report for F4.
-- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
+- **Status:** IN_PROGRESS (taken over by Claude Code, FI-0022; work under TASK-0022)
 - **Progress updates:**
+  - 2026-12-09T18:00Z Claude Code: taken over per FI-0022 on `project-dev-1`. The Phase 03 session stays stopped.
   - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-1` (same commits); Claude Code takes it over after F2 (TASK-0022).
   - 2026-12-09T17:10Z: domain modules and DB done and tested at library level: `modules/{kernel,customers,catalog,inventory,orders,booking}`, migrations `20261220090000`–`092000` (16 tables, forced RLS, no DELETE grants). Workflow A (order → confirm → start → complete, stock at confirmation, compensating reversal) and Workflow B (availability → booking → reschedule/cancel → reminders) run against PostgreSQL 16 as `app_runtime` / `app_worker`. No HTTP API and no UI yet (BLOCKED on TASK-0009 for routes and sessions).
   - 2026-12-09T17:20Z: remaining Phase A domains without F2 dependency built: `modules/{staff,tasks,webchat,overview}` (Employees #31 with basic roster, Task Management #33, Web Chat #01 structured intake and handoff, staff operational overview), migration `20261220093000` (5 tables, forced RLS). CRM beyond profiles (#07) not started. Still no HTTP API or UI (BLOCKED on TASK-0009).
