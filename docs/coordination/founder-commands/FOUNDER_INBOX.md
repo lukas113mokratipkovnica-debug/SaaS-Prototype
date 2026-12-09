@@ -8,6 +8,20 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0025 — English only means the application's language
+
+- **Received:** 2026-12-09T18:22Z, F1 session (Claude Code), directly from the Founder
+- **Verbatim:** "Mislio sam na jezik u aplikaciji. English only"
+- **Context:** answer to Claude Code switching its own reports to the Founder into English after FI-0023.
+- **Decision:** clarifies FD-0014: the rule covers the application (UI, assistant, evals, user-facing text). Reports to the Founder stay in Croatian.
+- **Tasks:** TASK-0024
+
+### FI-0024 — Effort router: max for demanding tasks, medium for simple ones
+
+- **Received:** 2026-12-09T18:19Z, F1 session (Claude Code), directly from the Founder
+- **Verbatim:** "Mozes mi napisati tool koji radi procjene o tezini zadatka pa da te mogu staviti na max a kad su jednostavni ides na medium"
+- **Tasks:** TASK-0023
+
 ### FI-0023 — CRITICAL: Language is English only, no Croatian or Slovenian
 
 - **Received:** 2026-12-09T18:04Z, project chat, relayed to the Phase 04 session (`rnzj5f`)

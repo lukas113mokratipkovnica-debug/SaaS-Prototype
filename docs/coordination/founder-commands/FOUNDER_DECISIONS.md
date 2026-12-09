@@ -22,6 +22,7 @@ Rules: `README.md`.
   - Followed by "HRVATSKI I SLOVENSKI SE BRISE" (2026-12-09T18:14:57Z): existing Croatian and Slovenian are deleted.
   - English only everywhere: assistant, eval, UI and all user-facing text. No hr or sl localization.
   - This supersedes the hr/sl/en UI rule in `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md`; the Claude Code session updates those files and the i18n work accordingly.
+- **Clarified by the Founder (FI-0025, 2026-12-09T18:22Z, verbatim):** "Mislio sam na jezik u aplikaciji. English only". The rule is about the application; reports to the Founder stay in Croatian.
 
 ### FD-0013 — F3 and F4 sessions stopped; `project-dev-1` / `project-dev-2`; Claude Code continues them after F2
 
