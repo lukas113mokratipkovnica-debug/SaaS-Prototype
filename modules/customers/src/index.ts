@@ -285,6 +285,7 @@ export async function addCustomerNote(
 export async function listCustomers(deps: ModuleDeps, actor: WorkspaceActor, limit = 50): Promise<CustomerProfile[]> {
   requirePermission(actor, 'customers.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ProfileRow>(
       `SELECT ${COLUMNS} FROM app.customer_profiles WHERE workspace_id = $1 ORDER BY display_name, id LIMIT $2`,
       [actor.workspaceId, Math.min(Math.max(limit, 1), 200)],
@@ -294,7 +295,10 @@ export async function listCustomers(deps: ModuleDeps, actor: WorkspaceActor, lim
 }
 
 export async function getMyProfile(deps: ModuleDeps, actor: WorkspaceActor): Promise<CustomerProfile | null> {
-  return runQuery(deps, actor, (tx) => findProfileForUser(tx, actor.workspaceId, actor.userId));
+  return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
+    return findProfileForUser(tx, actor.workspaceId, actor.userId);
+  });
 }
 
 /** Notes are staff-only. RLS additionally hides other authors' private notes. */
@@ -305,6 +309,7 @@ export async function listCustomerNotes(
 ): Promise<CustomerNote[]> {
   requirePermission(actor, 'customers.notes');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{
       id: string;
       customer_id: string;

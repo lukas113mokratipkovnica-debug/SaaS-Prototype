@@ -281,6 +281,7 @@ export async function listEmployees(
 ): Promise<Employee[]> {
   requirePermission(actor, 'staff.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<EmployeeRow>(
       `SELECT ${EMPLOYEE_COLUMNS} FROM app.employees
         WHERE workspace_id = $1 AND ($2 OR active) ORDER BY display_name, id LIMIT 500`,
@@ -420,6 +421,7 @@ export async function listRoster(deps: ModuleDeps, actor: WorkspaceActor, from: 
   requirePermission(actor, 'staff.read');
   const { start, end } = parseRange(from, to);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ShiftRow>(
       `${SHIFT_SELECT} WHERE s.workspace_id = $1 AND s.status = 'planned' AND s.starts_at < $3 AND s.ends_at > $2
         ORDER BY s.starts_at, s.id LIMIT 1000`,
@@ -439,6 +441,7 @@ export async function listMyShifts(
   requirePermission(actor, 'staff.read');
   const { start, end } = parseRange(from, to);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ShiftRow>(
       `${SHIFT_SELECT} WHERE s.workspace_id = $1 AND e.user_id = $2 AND s.status = 'planned'
           AND s.starts_at < $4 AND s.ends_at > $3

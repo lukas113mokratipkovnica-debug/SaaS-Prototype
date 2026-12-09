@@ -370,6 +370,7 @@ export async function closeConversation(
 export async function listInbox(deps: ModuleDeps, actor: WorkspaceActor, limit = 50): Promise<Conversation[]> {
   requirePermission(actor, 'conversations.handle');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ConversationRow>(
       `SELECT ${COLUMNS} FROM app.conversations WHERE workspace_id = $1 AND status <> 'closed'
         ORDER BY (status = 'waiting_for_staff') DESC, updated_at DESC, id LIMIT $2`,
@@ -382,6 +383,7 @@ export async function listInbox(deps: ModuleDeps, actor: WorkspaceActor, limit =
 export async function listMyConversations(deps: ModuleDeps, actor: WorkspaceActor): Promise<Conversation[]> {
   requirePermission(actor, 'conversations.read_own');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const me = await findProfileForUser(tx, actor.workspaceId, actor.userId);
     if (!me) return [];
     const { rows } = await tx.query<ConversationRow>(
@@ -400,6 +402,7 @@ export async function getThread(
 ): Promise<{ conversation: Conversation; messages: ChatMessage[] }> {
   requireAnyPermission(actor, ['conversations.handle', 'conversations.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { conversation, access } = await loadForActor(tx, actor, conversationId, false);
     const { rows } = await tx.query<{
       id: string;

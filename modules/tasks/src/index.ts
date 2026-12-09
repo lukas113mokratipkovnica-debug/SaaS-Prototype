@@ -320,6 +320,7 @@ export async function listTasks(deps: ModuleDeps, actor: WorkspaceActor, filter:
   }
   const limit = Math.min(Math.max(filter.limit ?? 100, 1), 200);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<TaskRow>(
       `SELECT ${COLUMNS} FROM app.tasks
         WHERE workspace_id = $1 AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR assignee_employee_id = $3)
@@ -334,6 +335,7 @@ export async function listTasks(deps: ModuleDeps, actor: WorkspaceActor, filter:
 export async function listMyTasks(deps: ModuleDeps, actor: WorkspaceActor): Promise<Task[]> {
   requireAnyPermission(actor, ['tasks.work', 'tasks.manage']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const me = await findEmployeeForUser(tx, actor.workspaceId, actor.userId);
     if (!me) return [];
     const { rows } = await tx.query<TaskRow>(

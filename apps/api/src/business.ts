@@ -60,7 +60,12 @@ import type { ModuleRegistration, ModuleRouteContext } from './module-host.js';
  *
  * Entitlements: `server.ts` mounts these routes with `productionBusinessModules`, which uses the F2
  * production gate (`@saas/modules`, ADR-0020 §7): a module answers only in an active workspace with an
- * active installation under an active subscription whose plan includes it. Tests may pass their own gate.
+ * active installation under an active subscription whose plan includes it. Every module command AND
+ * read checks the gate inside its own workspace transaction, before any lookup (review finding R1).
+ * Exempt by design: `operations` (settings, opening hours) and `notifications` (own in-app inbox)
+ * belong to the workspace kernel, not to a catalog module; they are guarded by membership,
+ * permissions and `withWorkspace`, which refuses an inactive tenant or workspace. Tests may pass
+ * their own gate.
  */
 export interface BusinessModuleOptions {
   entitlements: EntitlementGate;

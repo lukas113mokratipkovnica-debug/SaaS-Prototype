@@ -211,6 +211,7 @@ export async function createResource(
 export async function listResources(deps: ModuleDeps, actor: WorkspaceActor) {
   requireAnyPermission(actor, ['bookings.read', 'bookings.book_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{ id: string; name: string; kind: string; active: boolean }>(
       `SELECT id, name, kind, active FROM app.bookable_resources WHERE workspace_id = $1 AND active ORDER BY name, id`,
       [actor.workspaceId],
@@ -544,6 +545,7 @@ export async function listBookingNotes(deps: ModuleDeps, actor: WorkspaceActor, 
   requirePermission(actor, 'customers.notes');
   if (!UUID.test(bookingId)) throw notFound('booking');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{
       id: string;
       author_id: string;
@@ -579,6 +581,7 @@ export async function listCalendar(
   if (to <= from || to.getTime() - from.getTime() > 31 * 86_400_000)
     throw validation('invalid_range', 'range must be 1 ms to 31 days');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<BookingRow>(
       `SELECT ${COLUMNS} FROM app.bookings
         WHERE workspace_id = $1 AND starts_at < $3 AND ends_at > $2 AND ($4::uuid IS NULL OR resource_id = $4)
@@ -592,6 +595,7 @@ export async function listCalendar(
 export async function listMyBookings(deps: ModuleDeps, actor: WorkspaceActor): Promise<BookingView[]> {
   requirePermission(actor, 'bookings.read_own');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const profile = await findProfileForUser(tx, actor.workspaceId, actor.userId);
     if (!profile) return [];
     const { rows } = await tx.query<BookingRow>(
@@ -605,6 +609,7 @@ export async function listMyBookings(deps: ModuleDeps, actor: WorkspaceActor): P
 export async function getBooking(deps: ModuleDeps, actor: WorkspaceActor, bookingId: string): Promise<BookingView> {
   const scope = requireAnyPermission(actor, ['bookings.read', 'bookings.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     if (!UUID.test(bookingId)) throw notFound('booking');
     const booking = await readBooking(tx, actor.workspaceId, bookingId);
     if (!booking) throw notFound('booking');

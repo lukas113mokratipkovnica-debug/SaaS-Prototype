@@ -471,6 +471,7 @@ export async function listOrders(
 ): Promise<OrderView[]> {
   requireAnyPermission(actor, ['orders.read']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<OrderRow>(
       `SELECT ${ORDER_COLUMNS} FROM app.orders
         WHERE workspace_id = $1 AND ($2::text[] IS NULL OR status = ANY($2::text[]))
@@ -490,6 +491,7 @@ export async function listOrders(
 export async function listMyOrders(deps: ModuleDeps, actor: WorkspaceActor): Promise<OrderView[]> {
   requireAnyPermission(actor, ['orders.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const profile = await findProfileForUser(tx, actor.workspaceId, actor.userId);
     if (!profile) return [];
     const { rows } = await tx.query<OrderRow>(
@@ -510,6 +512,7 @@ export async function listMyOrders(deps: ModuleDeps, actor: WorkspaceActor): Pro
 export async function getOrder(deps: ModuleDeps, actor: WorkspaceActor, orderId: string): Promise<OrderView> {
   const scope = requireAnyPermission(actor, ['orders.read', 'orders.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     if (!UUID.test(orderId)) throw notFound('order');
     const view = await readOrder(tx, actor.workspaceId, orderId);
     if (!view) throw notFound('order');
@@ -534,6 +537,7 @@ export async function getOrderTimeline(
 ): Promise<StatusChange[]> {
   await getOrder(deps, actor, orderId); // same visibility rules
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{ from_status: OrderStatus | null; to_status: OrderStatus; occurred_at: Date }>(
       `SELECT from_status, to_status, occurred_at FROM app.order_status_changes
         WHERE workspace_id = $1 AND order_id = $2 ORDER BY occurred_at, id`,
