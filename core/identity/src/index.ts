@@ -238,10 +238,11 @@ export async function resolveSession(
 export type RevokeReason = 'logout' | 'revoke_all' | 'user_deactivated' | 'security';
 
 /** Revoke one session by token (logout). Idempotent. */
-export async function revokeSession(pool: Pool, token: string, correlationId: string): Promise<void> {
-  if (!isWellFormedToken(token)) return;
+/** Revoke one session by its token. Returns the session's user, or null if nothing was revoked. */
+export async function revokeSession(pool: Pool, token: string, correlationId: string): Promise<string | null> {
+  if (!isWellFormedToken(token)) return null;
   const tokenHash = sha256Hex(token);
-  await withContext(pool, { sessionTokenHash: tokenHash }, async (tx) => {
+  return withContext(pool, { sessionTokenHash: tokenHash }, async (tx) => {
     const { rows } = await tx.query<{ user_id: string }>(
       `UPDATE app.sessions SET revoked_at = now(), revoked_reason = 'logout'
         WHERE token_hash = $1 AND revoked_at IS NULL RETURNING user_id`,
@@ -252,6 +253,7 @@ export async function revokeSession(pool: Pool, token: string, correlationId: st
       await tx.setContext({ userId });
       await recordSecurityEvent(tx, { userId, eventType: 'auth.logout', outcome: 'success', correlationId });
     }
+    return userId ?? null;
   });
 }
 
@@ -278,8 +280,12 @@ export async function revokeAllSessions(
   });
 }
 
-/** Methods that count as a second factor in `amr` (RFC 8176). */
-const MFA_METHODS = new Set(['mfa', 'otp', 'hwk', 'swk', 'sms', 'fpt', 'face', 'iris', 'retina', 'pin', 'sc']);
+/**
+ * Only `mfa` (RFC 8176: multiple-factor authentication) counts. A single method such as `otp`,
+ * `pin`, `sms` or `fpt` says nothing about a second factor on its own, and IdPs differ in what
+ * they report; accepting more needs an explicit, per-IdP decision (OD-3).
+ */
+const MFA_METHODS = new Set(['mfa']);
 
 /**
  * Step-up check for privileged actions: the session's authentication used a second factor and is

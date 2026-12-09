@@ -35,8 +35,8 @@ Upstream candidates are attached to **capabilities and modules**, not to a fixed
 
 | Decision                               | Count | Items                                                                                                                                                                                                                       |
 | -------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Integrated (in lockfile or CI)         | 6     | zod 4.6.7, dbmate 2.38.2, pg 8.23.1, PostgreSQL 16, gitleaks 8.30.1, actionlint 1.7.12                                                                                                                                      |
-| Approved for the phase that needs them | 9     | Fastify (F1), Next.js + React + Tailwind + TanStack Query (F2), Playwright (F2), jose (F1 tokens), CloudEvents (event envelope reference), Standard Webhooks (webhooks)                                                     |
+| Integrated (in lockfile or CI)         | 11    | zod 4.6.7, dbmate 2.38.2, pg 8.23.1, PostgreSQL 16, gitleaks 8.30.1, actionlint 1.7.12, fastify 5.12.8, @fastify/cookie 11.1.5, @fastify/rate-limit 11.3.0, openid-client 6.9.1, oidc-provider 9.16.1 (dev IdP only)        |
+| Approved for the phase that needs them | 8     | Next.js + React + Tailwind + TanStack Query (F2), Playwright (F2), jose (transitive via openid-client; direct use when needed), CloudEvents (event envelope reference), Standard Webhooks (webhooks)                        |
 | Candidate (verify again at adoption)   | 81    | see registry                                                                                                                                                                                                                |
 | Rejected                               | 6     | TypeBox (Zod chosen, ADR-0006); socket.io (SSE first); casbin (in-process RBAC + OpenFGA/OPA path); AutoGen (one orchestrator only; root license CC-BY-4.0); Ray (no measured need); Renovate (Dependabot chosen, ADR-0007) |
 
@@ -69,8 +69,22 @@ Maintenance signal: 98 active (≤ 90 days), 3 slowing (SWE-agent, Aider, action
 | Embedding / reranking    | Qwen3-Embedding-0.6B (apache-2.0), bge-m3 (mit), bge-reranker-v2-m3 (apache-2.0) |                                 |
 | Speech, OCR, forecasting | whisper-large-v3, Kokoro-82M, PaddleOCR-VL-1.8, timesfm-2.5-200m                 | apache-2.0                      |
 
-No model weights were downloaded: this environment has no GPU and F0 needs none. Model quality for HR/SL/EN is **unmeasured** until the F4 evaluation set exists (R06).
+No model weights were downloaded: this environment has no GPU and F0 needs none. Model quality for English (the only application language, FD-0014) is **unmeasured** until the F4 evaluation set exists (R06).
 
 ## Development dependencies (installed, exact pins)
 
 Licenses of the installed tree (`pnpm licenses list`): MIT 110, Apache-2.0 14, ISC 8, BSD-2-Clause 6, BSD-3-Clause 2, BlueOak-1.0.0 2, MPL-2.0 1 (dev-only transitive). The only production dependency is `zod` (MIT). `pnpm audit`: no known vulnerabilities on 2026-12-09.
+
+## F1 runtime dependencies (added 2026-12-09, TASK-0009)
+
+Checked with `npm view <pkg>@<version> license repository.url time.modified scripts` and `git ls-remote` on the repository; `pnpm install` (strictDepBuilds, `allowBuilds: {}`) ran no build scripts; `pnpm audit`: no known vulnerabilities. GitHub advisories were not readable here (see above); re-check at the F1 gate review.
+
+| Package             | Version | License | Upstream (HEAD resolved)   | Used by                 | Why / replacement path                                                                                                                                                       |
+| ------------------- | ------- | ------- | -------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| fastify             | 5.12.8  | MIT     | fastify/fastify            | apps/api                | HTTP server (approved for F1). Routes stay thin over core services, so another server is a routing-layer change.                                                             |
+| @fastify/cookie     | 11.1.5  | MIT     | fastify/fastify-cookie     | apps/api                | Cookie parse/serialize for the session and login-transaction cookies. No signed cookies used.                                                                                |
+| @fastify/rate-limit | 11.3.0  | MIT     | fastify/fastify-rate-limit | apps/api                | Per-IP rate-limit classes. In-memory store per process; a shared store (Redis/Valkey) is needed before more than one replica.                                                |
+| openid-client       | 6.9.1   | MIT     | panva/openid-client        | apps/api                | OIDC relying party (upstream claims OpenID certification, not re-verified here): discovery, PKCE, state/nonce, ID token validation, UserInfo. Behind `apps/api/src/oidc.ts`. |
+| oidc-provider       | 9.16.1  | MIT     | panva/node-oidc-provider   | apps/dev-idp (dev only) | Loopback dev IdP for local runs and tests. Never deployed; any certified IdP (Keycloak, Zitadel, Entra) replaces it in deploys.                                              |
+
+Production dependency tree after this change (`pnpm licenses list --prod`): MIT 93, ISC 6, BSD-3-Clause 3.

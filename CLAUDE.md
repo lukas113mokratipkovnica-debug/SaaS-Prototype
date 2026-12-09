@@ -6,9 +6,23 @@
 
 ### Start of every session
 
-1. Synchronize with GitHub first (`docs/coordination/PROTOCOL.md` §3): `git fetch origin`, `git status`, then compare `origin/main` (approved) with the active development branch (unmerged). Never discard uncommitted work.
+1. Synchronize with GitHub first (`docs/coordination/PROTOCOL.md` §3): `git fetch origin`, `git status`, then compare `origin/main` (approved), `origin/push` (release candidate) and `origin/dev` (active development branch, unmerged; PROTOCOL.md §2a). Never discard uncommitted work.
 2. Read `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` from the newest branch (short). Do not re-read the specification PDFs; use `docs/ARCHITECTURE.md` and Grep the spec only for the section you need.
 3. Check open PRs and issues with `gh api` (REST only in cloud sessions) for notes from the Founder or Claude Project.
+4. Read the task registry from `origin/claude/coordination` (`docs/coordination/founder-commands/`): your tasks in `CODE_TASKS.md`, file claims in `SHARED_TASKS.md`, and new entries in `FOUNDER_INBOX.md` and `FOUNDER_DECISIONS.md`. Merge it into the development branch with `git merge origin/claude/coordination`.
+
+### Founder Command & Task Management Protocol (permanent, ADR-0018)
+
+The registry rules are in `docs/coordination/founder-commands/README.md`. The procedure is in `docs/coordination/PROTOCOL.md` §9. The Founder's text is in `docs/specifications/SaaS_Prototype_Founder_Command_Protocol.txt`.
+
+- **Record Founder instructions.** When the Founder gives a relevant instruction in this session, record it in `FOUNDER_INBOX.md` without being asked:
+  - use the next `FI-####`, the UTC time and the verbatim text;
+  - create or update its tasks, and assign each to the right agent;
+  - commit and push the change to `claude/coordination`.
+- **Never fabricate.** Only the Founder's own words count. What other sessions report about the Founder goes into `COMMUNICATION_LOG.md` as "reported, unverified".
+- **Claim before starting.** Set the task to IN_PROGRESS and claim shared paths in `SHARED_TASKS.md`, then push the claim. Do not edit paths that another open task claims.
+- **Close with evidence.** A COMPLETED task needs verified results (command and exit code, or the CI run) and the commit or PR. Code that is security-critical stays UNDER_REVIEW until someone other than its author has reviewed it.
+- **Edit the registry only on `claude/coordination`.** Then merge that branch into the development branch. Never push or merge to `main`.
 
 ### Project Synchronization Protocol (permanent, ADR-0017)
 
@@ -19,6 +33,10 @@ GitHub is the single source of truth between Claude Project and Claude Code. The
 - A push that failed or was not attempted means the work is **not synchronized**. Say so. Never assume another session, Claude Project or the Founder can see uncommitted or unpushed work.
 - Report every synchronization limit explicitly, such as no GitHub access, a refused push, or a branch that diverged from `main`.
 
+### English-only application (permanent, Amendment V2.2, ADR-0019)
+
+English is the only application language; `en` is the only locale (`@saas/contracts`). Rules: `.claude/rules/english-only.md`. Check with `pnpm run check:language`; `pnpm run verify` runs the same scan. Reports to the Founder stay in Croatian (FI-0025).
+
 ### Project agents (`.claude/agents/`)
 
 Use them only when they add value; each spawn re-reads context and costs budget.
@@ -27,7 +45,7 @@ Use them only when they add value; each spawn re-reads context and costs budget.
 | ------------------------- | ------------------------------------------- | ------------------- |
 | `principal-architect`     | architecture decisions, ADRs, phase gates   | no (read-only Bash) |
 | `backend-engineer`        | Fastify routes, domain services, migrations | yes                 |
-| `frontend-engineer`       | Next.js UI, a11y, i18n                      | yes                 |
+| `frontend-engineer`       | Next.js UI, a11y, English copy              | yes                 |
 | `ai-engineer`             | gateway, router, tool registry, evals       | yes                 |
 | `data-engineer`           | schema, RLS, migrations, query plans        | yes                 |
 | `infrastructure-engineer` | compose, CI, supply chain tooling           | yes                 |
@@ -51,6 +69,14 @@ Implementation and review are separate: the agent (or session) that wrote securi
 ### Guard hooks
 
 `.claude/hooks/guard-bash.mjs` and `guard-files.mjs` run before Bash and file tools: they block destructive git, destructive SQL, remote script execution, production targets and secret access, and ask a human before edits to security-sensitive paths. They are defense in depth, not the security boundary. Test them with `pnpm run test:hooks` after any change.
+
+### Task-effort router (FI-0024)
+
+`.claude/hooks/effort-router.mjs` (UserPromptSubmit) rates each prompt with `.claude/hooks/lib/effort.mjs` and, when the session effort does not fit, asks Claude to load the `effort-medium` or `effort-max` skill first; the skill's `effort` frontmatter sets the level for the rest of that turn (hooks cannot set effort themselves).
+
+- Set the session to max with `/effort max` (or `claude --effort max`). Do not use `CLAUDE_CODE_EFFORT_LEVEL`: it overrides skills, so simple prompts could not drop to medium.
+- Simple prompts (acknowledgements, lookups, cosmetic edits) run at medium; demanding ones (security, tenancy, migrations, concurrency, billing, reviews, phase work) at max; unclear ones keep the session level.
+- Per prompt: add `#max` or `#medium`. Turn it off with `TASK_EFFORT_ROUTER=off`. Cases live in `.claude/hooks/selftest.mjs`.
 
 ### Budget discipline
 

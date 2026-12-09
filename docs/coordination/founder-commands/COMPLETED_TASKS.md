@@ -4,6 +4,31 @@ Closed tasks, newest first, with their verified results. Rules and template: `RE
 
 ---
 
+### TASK-0008 — Founder Command & Task Management Protocol
+
+- **Created:** 2026-12-09T16:38:38Z
+- **Founder instruction:** FI-0008 (verbatim in `README.md`); order set by FI-0009 ("Prvo napravi permanent founder command i task manager protocol …")
+- **Assigned agent:** Claude Code (F1 session)
+- **Phase:** cross-phase (process); done before the rest of F1, per FD-0006
+- **Priority:** P0
+- **Dependencies:** TASK-0007 (Synchronization Protocol)
+- **Acceptance criteria:**
+  - The eight registry files plus `README.md` exist under `docs/coordination/founder-commands/` on the coordination branch `claude/coordination`.
+  - Every existing Founder instruction is in `FOUNDER_INBOX.md`, verbatim or as a marked verbatim excerpt.
+  - All open work is registered with all twelve fields.
+  - The file-claim table is in place.
+  - The protocol is integrated into `CLAUDE.md`, `AGENTS.md` and `docs/coordination/PROTOCOL.md` on the development branch, with existing instructions preserved, and recorded as an ADR.
+  - Pushed. Nothing goes to `main`.
+- **Status:** COMPLETED
+- **Progress updates:**
+  - 2026-12-09T16:38Z Claude Code: synchronized (fetch; `main` = `9895897`; PR #3 open with CI green on `763db40`). Created `claude/coordination` from `main` and wrote the registry.
+  - 2026-12-09T16:44Z Claude Code: integrated into `CLAUDE.md`, `AGENTS.md` (rule 12) and `docs/coordination/PROTOCOL.md` §9, with existing instructions preserved. ADR-0018 recorded, and the protocol preserved verbatim with a checksum.
+  - 2026-12-09T16:44:47Z: the Founder merged the registry into `main` (PR #4).
+  - 2026-12-09T16:47Z Claude Code: re-created `claude/coordination` from `main` after its deletion (CL-0009).
+- **Verified results:** `pnpm run verify` exit 0 (unit 229/229, hooks 190/190); `sha256sum -c SHA256SUMS` 7/7 OK; `gitleaks dir . --redact --exit-code 1` no leaks; each task ID in exactly one file (checked with `grep`)
+- **Commits / PRs:** `bbdb9fd` (registry, merged in PR #4 → `e673b3f`); `179eaae` (protocol integration) and `758d745` (status) on `claude/f1-api-179683475822890`; earlier identical copy `d445bbf`
+- **Claimed paths:** released
+
 ### TASK-0007 — Project Synchronization Protocol
 
 - **Created:** 2026-12-09, time not recorded
@@ -18,11 +43,11 @@ Closed tasks, newest first, with their verified results. Rules and template: `RE
   - `AGENTS.md` rule 11 and the `CLAUDE.md` section are in place, with existing instructions preserved.
   - ADR-0017 is recorded.
   - Status docs are updated and pushed to the development branch, not to `main`.
-- **Status:** COMPLETED. Unmerged, in PR #3.
+- **Status:** COMPLETED. Merged into `main` by the Founder (PR #3, 2026-12-09T16:42:41Z).
 - **Progress updates:**
   - 2026-12-09 Claude Code: integrated. It also moved the F1 work onto the new `main` and renumbered the F1 ADRs to 0013–0016.
 - **Verified results:** `pnpm run verify` exit 0; `pnpm run test:integration` exit 0 (39/39 at that commit); `sha256sum -c SHA256SUMS` 6/6 OK
-- **Commits / PRs:** `155c142` on `claude/f1-core-17968332289400` (PR #3)
+- **Commits / PRs:** `155c142`, merged in PR #3 (`95ed049`)
 - **Claimed paths:** released
 
 ### TASK-0006 — Git identity and branch governance

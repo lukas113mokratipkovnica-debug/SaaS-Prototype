@@ -14,7 +14,14 @@ import {
 
 const ids = { tenantId: 't', workspaceId: 'w' };
 const member = (role: WorkspaceRole, userId = 'actor'): WorkspaceActor => ({ kind: 'member', userId, role, ...ids });
-const support: WorkspaceActor = { kind: 'support', userId: 's', role: 'support_readonly', grantId: 'g', ...ids };
+const support: WorkspaceActor = {
+  kind: 'support',
+  userId: 's',
+  role: 'support_readonly',
+  grantId: 'g',
+  sessionId: 'x',
+  ...ids,
+};
 
 describe('authorize', () => {
   it('denies without a resolved actor', () => {

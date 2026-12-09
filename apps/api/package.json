@@ -1,0 +1,42 @@
+{
+  "name": "@saas/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Authenticated business API (Fastify), F1 surface: auth, workspaces, members, audit, support access",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/rate-limit": "11.3.0",
+    "@saas/audit": "workspace:*",
+    "@saas/authorization": "workspace:*",
+    "@saas/config": "workspace:*",
+    "@saas/contracts": "workspace:*",
+    "@saas/db": "workspace:*",
+    "@saas/execution": "workspace:*",
+    "@saas/identity": "workspace:*",
+    "@saas/mod-booking": "workspace:*",
+    "@saas/mod-catalog": "workspace:*",
+    "@saas/mod-customer-profiles": "workspace:*",
+    "@saas/mod-orders": "workspace:*",
+    "@saas/module-kernel": "workspace:*",
+    "@saas/tenancy": "workspace:*",
+    "fastify": "5.12.8",
+    "openid-client": "6.9.1",
+    "zod": "4.6.7"
+  }
+}

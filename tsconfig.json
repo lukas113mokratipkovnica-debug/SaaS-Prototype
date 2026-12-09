@@ -23,6 +23,9 @@
     { "path": "./intelligence/gateway" },
     { "path": "./intelligence/tools" },
     { "path": "./intelligence/workforce" },
+    { "path": "./apps/api" },
+    { "path": "./apps/dev-idp" },
+    { "path": "./apps/worker" },
     { "path": "./tsconfig.tooling.json" }
   ]
 }

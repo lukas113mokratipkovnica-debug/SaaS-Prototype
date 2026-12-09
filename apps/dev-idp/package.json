@@ -1,0 +1,25 @@
+{
+  "name": "@saas/dev-idp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Loopback-only OpenID Connect provider for local development and tests. Never deployed.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "oidc-provider": "9.16.1"
+  }
+}

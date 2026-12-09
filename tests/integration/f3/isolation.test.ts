@@ -3,6 +3,7 @@
 import type { WorkspaceActor } from '@saas/authorization';
 import { randomUUID } from 'node:crypto';
 import { createPool, withContext } from '@saas/db';
+import { createSession } from '@saas/identity';
 import {
   book,
   cancelBooking,
@@ -398,12 +399,28 @@ describe('RBAC and entitlements', () => {
       workspaceId: a.org.workspaceId,
       role: 'support_readonly',
       grantId: randomUUID(),
+      sessionId: randomUUID(),
     };
     await expect(listOrders(deps, forged)).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
+    // F1 binds a grant to the session that opened it (review finding L3).
+    const session = await createSession(runtimePool, {
+      userId: adminId,
+      login: {
+        issuer: 'https://idp.f3-test.invalid',
+        subject: `admin-${adminId}`,
+        email: null,
+        emailVerified: false,
+        name: 'F3 admin',
+        authTime: new Date(),
+        acr: null,
+        amr: ['pwd', 'mfa'],
+      },
+    });
     await openSupportAccess(
       runtimePool,
       {
         userId: adminId,
+        sessionId: session.sessionId,
         hasRecentMfa: true,
         workspaceId: a.org.workspaceId,
         reason: 'F3 test: customer reports a missing order',
@@ -412,7 +429,7 @@ describe('RBAC and entitlements', () => {
       'corr-support',
     );
     const support = await withContext(runtimePool, { userId: adminId }, (tx) =>
-      coreResolveActor(tx, adminId, a.org.workspaceId),
+      coreResolveActor(tx, adminId, a.org.workspaceId, session.sessionId),
     );
     if (support?.kind !== 'support') throw new Error('expected a support actor');
     expect((await listOrders(deps, support)).map((o) => o.id)).toContain(a.orderId);

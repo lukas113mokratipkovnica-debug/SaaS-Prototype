@@ -6,7 +6,7 @@
     "outDir": "node_modules/.cache/tsc-tooling",
     "rootDir": "."
   },
-  "include": ["tests/**/*.ts", "vitest.config.ts", ".claude/hooks/lib/*.d.mts"],
+  "include": ["tests/**/*.ts", "vitest.config.ts", ".claude/hooks/lib/*.d.mts", "scripts/lib/*.d.mts"],
   "exclude": ["node_modules", "packages"],
   "references": [
     {
@@ -45,6 +45,10 @@
     { "path": "./modules/overview" },
     { "path": "./intelligence/gateway" },
     { "path": "./intelligence/tools" },
-    { "path": "./intelligence/workforce" }
+    { "path": "./intelligence/workforce" },
+    { "path": "./packages/contracts" },
+    { "path": "./apps/api" },
+    { "path": "./apps/dev-idp" },
+    { "path": "./apps/worker" }
   ]
 }

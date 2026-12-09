@@ -40,7 +40,7 @@ TypeScript 7.0 exists, but typescript-eslint 8.75 supports `<6.1`. Upgrade when 
 
 ## ADR-0010 — Reporting language (Accepted)
 
-The directive asks for Croatian communication; the owner's bootstrap instruction is English and has higher precedence (I-7). Code, docs, and commits are English; UI is localized hr/sl/en.
+The directive asks for Croatian communication; the owner's bootstrap instruction is English and has higher precedence (I-7). Code, docs, and commits are English. Superseded for the UI by FD-0014 (2026-12-09): the whole application is English only; reports to the Founder stay in Croatian (FI-0025). Made permanent by ADR-0019 (Amendment V2.2).
 
 ## ADR-0011 — Universal, continuously extensible module ecosystem (Accepted, controlling)
 
@@ -80,6 +80,50 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 ## ADR-0017 — Project synchronization protocol: GitHub is the single source of truth (Accepted, permanent)
 
 **Context:** `docs/specifications/SaaS_Prototype_Project_Synchronization_Protocol.txt` (owner instruction, 2026-12-09). Claude Project (planning and review) and Claude Code (implementation) share no memory; cloud sessions are ephemeral. **Decision:** the GitHub repository is the only shared state. Every task starts by fetching and comparing the active development branch with `main` (approved releases) and reading the status documents from the repository. After every phase and significant milestone Claude Code updates `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` (completed tasks, branch, commit references, verified test results, blockers, next priorities) and pushes them to the active development branch. Coordination uses GitHub issues and PR comments (REST API). `main` is never pushed to or merged into by Claude (ADR-0012). Unpushed work and inactive sessions are never assumed synchronized; every limit is reported. Procedure: `docs/coordination/PROTOCOL.md`; rules: `AGENTS.md` rule 11, `CLAUDE.md`. **Consequences:** status docs are written for a reader with no conversation context; a milestone is not done until it is pushed.
+
+## ADR-0018 — Founder Command Center: shared task registry on a coordination branch (Accepted, permanent)
+
+**Context:** `docs/specifications/SaaS_Prototype_Founder_Command_Protocol.txt` (Founder instruction, 2026-12-09). Several agents and sessions work in parallel: Claude Project, this Claude Code session, and a Phase 03 session. They need one record of what the Founder asked, who does what, and who edits which files.
+
+**Decision:**
+
+- **Where:** a registry in `docs/coordination/founder-commands/` (inbox, task files per role, completed, blocked, communication log, decisions), on the dedicated branch `claude/coordination`.
+  - The branch is based on `main` and holds documentation only, so it carries no unreviewed code.
+  - The registry has one writer branch. Development branches merge it and never edit it, so merges never conflict.
+- **What gets recorded:**
+  - Founder instructions verbatim (`FI-####`).
+  - Tasks with the twelve required fields and the seven statuses (`TASK-####`).
+  - Founder decisions (`FD-####`) and log entries (`CL-####`).
+  - IDs are never reused.
+- **Roles:** Claude Project plans, researches, supervises and reviews. Claude Code implements, integrates, tests and optimizes.
+- **Security-critical work** stays UNDER_REVIEW until someone other than its author has reviewed it (consistent with `.claude/rules/security-boundaries.md`).
+- **File conflicts** are prevented by a claim table in `SHARED_TASKS.md`.
+- **Founder authority:** agents never fabricate Founder instructions or approvals. Other agents' reports about the Founder are logged as unverified. Founder decisions override agent proposals.
+- **Main and issues:** `main` stays the Founder's (ADR-0012). GitHub Issues may supplement the registry, and the registry stays the record.
+- Procedure: `docs/coordination/PROTOCOL.md` §9. Rules: `AGENTS.md` rule 12, `CLAUDE.md`.
+
+**Consequences:**
+
+- Every Founder instruction leads to a registry commit on `claude/coordination`.
+- Development sessions merge that branch at start and after updates.
+- Claude Project may be read-only, so its updates are transcribed with their source cited.
+
+## ADR-0019 — English is the only application language (Accepted, permanent)
+
+**Context:** the Founder's English-Only Amendment V2.2 (`docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt`, FI-0026, FD-0015) corrects the earlier specifications, which asked for a Croatian/Slovenian/English UI, assistants and evals. It applies permanently to all phases.
+
+**Decision:**
+
+- `en` is the only supported locale. The contract is `SUPPORTED_LOCALES = ['en']`, `DEFAULT_LOCALE` and `LocaleSchema` in `@saas/contracts`. The API sends `Content-Language: en` on every response.
+- User-facing interfaces, digital assistants, notifications, templates, module manifests, seeds, configuration, code and technical documentation are English. No locale selector, translation pack or multilingual feature is added unless the Founder authorizes it.
+- Assistants answer in English. A non-English user message is still processed, and the answer is English.
+- Historical specifications are kept unchanged. Their conflicting passages are listed as superseded in `docs/specifications/README.md` (I-14).
+- Existing business data, customer content, legal records, licenses and third-party material are never deleted or translated automatically. A schema that allowed other locales is narrowed with a constraint that applies to new rows only (`NOT VALID`), so stored rows are preserved.
+- Reports to the Founder stay in Croatian (FI-0025). They are not application content.
+
+**Enforcement:** `pnpm run check:language` (`scripts/check-english-only.mjs`) scans every tracked file for Croatian or Slovenian locale codes, letters and language requirements. `tests/unit/english-only.test.ts` runs the same scan in `pnpm run verify` and pins `SUPPORTED_LOCALES` to `['en']`. `tests/integration/api-http.test.ts` checks the `Content-Language` header. A line that must keep such text on purpose carries `english-only: allow <reason>`.
+
+**Consequences:** ADR-0010 and FD-0014 are refined by this decision. The template "locale" setting covers date, number and currency formats and the time zone, not the language.
 
 ## Open decisions for the human owner
 

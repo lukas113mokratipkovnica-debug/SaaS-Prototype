@@ -118,6 +118,13 @@ export type WorkspaceActor =
       workspaceId: string;
       role: 'support_readonly';
       grantId: string;
+      /**
+       * The session the grant is bound to. Callers that open a new workspace transaction for this
+       * actor pass it on; `withWorkspace` re-resolves the actor (`resolveActor`), which checks it
+       * against the grant and a live session, so a forged value only fails closed. RLS does not check
+       * the binding: never build an actor from, or accept one as, untrusted input (review I-E).
+       */
+      sessionId: string;
     };
 
 export type Decision = { allowed: true } | { allowed: false; reason: string };

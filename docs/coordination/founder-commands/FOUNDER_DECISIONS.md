@@ -9,6 +9,82 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0014 — CRITICAL: English is the only language
+
+- **Priority:** CRITICAL, highest priority. Founder's emphasis, verbatim: "Ovo naglasi da je jako bitno" (2026-12-09T18:05:57Z).
+
+- **Date:** 2026-12-09T18:04Z
+- **Source:** FI-0023 (verbatim there)
+- **Decision:**
+  - No Croatian and no Slovenian; the language is English.
+  - It replaces the HR/SL/EN evaluation of the F4 directive (FI-0017): the F4 eval and assistant are English only.
+- **Scope confirmed by the Founder (verbatim, 2026-12-09T18:14:48Z):** "Dakle samo engleski mu reci", in answer to the question whether English only also applies to the screens or only to the assistant.
+  - Followed by "HRVATSKI I SLOVENSKI SE BRISE" (2026-12-09T18:14:57Z): existing Croatian and Slovenian are deleted.
+  - English only everywhere: assistant, eval, UI and all user-facing text. No hr or sl localization.
+  - This supersedes the hr/sl/en UI rule in `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md`; the Claude Code session updates those files and the i18n work accordingly.
+- **Clarified by the Founder (FI-0025, 2026-12-09T18:22Z, verbatim):** "Mislio sam na jezik u aplikaciji. English only". The rule is about the application; reports to the Founder stay in Croatian.
+
+### FD-0013 — F3 and F4 sessions stopped; `project-dev-1` / `project-dev-2`; Claude Code continues them after F2
+
+- **Date:** 2026-12-09T17:50Z
+- **Source:** FI-0021 (verbatim there)
+- **Decision:**
+  - The Phase 03 and Phase 04 sessions are stopped (the Founder stopped them).
+  - Their work continues on `project-dev-1` (F3) and `project-dev-2` (F4).
+  - Claude Code takes both over once Phase 02 / F2 is finished.
+  - This ends the parallel-session exceptions of FD-0010 (F3) and FI-0017 (F4) for now.
+- **Interpretation (Claude Code), for the Founder to correct:**
+  - "Preimenuj" (rename) is done as new branches with the same commits; deleting the old ones is TASK-0018.
+  - Until the takeover, nobody pushes to `project-dev-1` or `project-dev-2`.
+  - Both reach `push` only through `dev`, after their own review and gates.
+
+### FD-0012 — `dev` and `push` branches
+
+- **Date:** 2026-12-09T17:40Z
+- **Source:** FI-0019 (verbatim there)
+- **Decision:** `dev` is for coding. `push` is the branch the Founder may integrate into `main`.
+- **Interpretation (Claude Code), for the Founder to correct:**
+  - "Preimenuj" (rename) is done as new branches; the old ones are not deleted. Deleting a branch needs the Founder's explicit approval, and the guard hook refuses it (TASK-0018).
+  - `push` starts equal to `main`, because the F1 API and the review fixes are still under independent re-review (BL-SEC-10).
+  - Claude Code advances `push` from `dev` only by fast-forward, after green gates, green CI and an independent review of security-critical changes (PROTOCOL.md §2a).
+  - Parallel sessions keep their own branches; their work reaches `push` only through `dev`.
+
+### FD-0011 — No fixed catalog-size ceiling (Founder scope amendment)
+
+- **Date:** 2026-12-09T17:21Z
+- **Source:** FI-0015, verbatim: "No fixed catalog-size ceiling may be hardcoded into the architecture, data model, UI, API or commercial model. Configurable per-tenant entitlements, operational resource limits and safety constraints remain mandatory." and "The exit gate for F2 is a working universal module lifecycle, not an arbitrary number of catalog entries."
+- **Decision:** supersedes every requirement that treats 60 modules as a fixed or exhaustive catalog (V2 PDF, Master Directive, later phase prompts). Existing module requirements stay as initial candidates. Consistent with ADR-0011; to be reflected in the traceability matrix, ADRs, BACKLOG and HANDOFF.
+
+### FD-0010 — Phase 03 runs in parallel, on its own branch
+
+- **Date:** 2026-12-09T16:30:26Z
+- **Source:** FI-0011, verbatim: "Ovo je za tebe. Claude radi na fazi 2. Ti si napravi branch i tamo kreni to raditi"
+- **Decision:** a separate session (project thread `fgto52`) builds Phase 03 on its own development branch while the Claude Code session continues F1/F2.
+- **Interpretation (Phase 03 session), for the Founder to correct:**
+  - Branch `claude/project-thread-fgto52`, merged forward from `main`; never pushed or merged into `main`.
+  - The F3 entry gate depends on F2 (module engine, entitlements) and on the F1 API. Those parts are built behind ports and reported as BLOCKED, not faked; the phase reports NOT READY until they exist.
+  - This is an exception to the Project/Code role split of FI-0008: that thread implements.
+
+### FD-0009 — Delete `claude/f1-core-17968332289400` and `claude/model-opus-70bb9x`
+
+- **Date:** 2026-12-09T16:50Z
+- **Source:** FI-0010, verbatim: "da, obriši ih i nastavi s F1"
+- **Decision:** the two superseded branches may be deleted. F1 continues.
+- **Check before deletion (Claude Code, 16:50Z):** `git cherry` shows every commit on them is already upstream as an equivalent patch. The one exception is `8b9a376`, whose only difference from `19e1f51` (in `main`) is the intended ADR renumbering in the migration comment and in `DECISIONS.md`. Nothing is lost by deleting them.
+
+### FD-0008 — Registry integrated into `main` (PR #4)
+
+- **Date:** 2026-12-09T16:44:47Z
+- **Source:** the Founder merged PR #4 on GitHub (CL-0008)
+- **Decision:** the Founder Command Center registry is part of `main`. This accepts proposal P-1.
+
+### FD-0007 — F1 schema and core libraries integrated into `main` (PR #3)
+
+- **Date:** 2026-12-09T16:42:41Z
+- **Source:** the Founder merged PR #3 on GitHub (CL-0007)
+- **Decision:** the work through `763db40` is in `main`: the F1 schema, the core libraries and the Synchronization Protocol.
+- **Note (Claude Code):** the merge is the Founder's call. The author-independent security review (TASK-0010) is still open, and its findings, if any, will be fixed on a development branch.
+
 ### FD-0006 — Order of work: protocol → F1 → Phase 2
 
 - **Date:** 2026-12-09, shortly before 16:38 UTC
@@ -73,6 +149,6 @@ Rules: `README.md`.
 
 ## Proposals (agent-generated, not decisions)
 
-- **P-1 (Claude Code):**
+- **P-1 (Claude Code), accepted by the Founder in FD-0008:**
   - Merge `claude/coordination` into `main` whenever convenient. It holds documentation only, so `main` carries the registry too.
   - Development branches keep merging `claude/coordination` to stay current.
