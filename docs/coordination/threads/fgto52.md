@@ -2,12 +2,12 @@
 
 Status file of the parallel Phase 03 session (convention CL-0004: a parallel session keeps its own status file instead of editing `docs/PROJECT_STATUS.md` / `docs/HANDOFF.md`, which TASK-0009 claims). Registry task: **TASK-0019** on `claude/coordination`. Founder instruction: FI-0011 (verbatim in `FOUNDER_INBOX.md`), decision FD-0010.
 
-Last update: 2026-12-09T17:20Z.
+Last update: 2026-12-09T17:45Z.
 
 ## Branch and commits
 
 - **Branch:** `claude/project-thread-fgto52`, merged forward from `main` at `e673b3f`. Unmerged, no PR. Never pushed to `main`.
-- **Commits:** `8bba12e` (modules, migrations, Workflow A tests), `9255144` (Workflow B, DST, reminders, isolation tests), `e8c318b` (merge of `main`, adoption of F1 `withWorkspace` / `resolveActor` / scope-based `executeIdempotent`, migrations moved to the 2026122x range), `0953941` (this status file), `b601b19` (employees/shifts, tasks, web chat intake, operational overview, migration `20261220093000`).
+- **Commits:** `8bba12e` (modules, migrations, Workflow A tests), `9255144` (Workflow B, DST, reminders, isolation tests), `e8c318b` (merge of `main`, adoption of F1 `withWorkspace` / `resolveActor` / scope-based `executeIdempotent`, migrations moved to the 2026122x range), `0953941` (this status file), `b601b19` (employees/shifts, tasks, web chat intake, operational overview, migration `20261220093000`), `872b84c` (handoff section), `6341922` (security review fixes, migration `20261220094000`).
 
 ## What exists
 
@@ -29,31 +29,31 @@ Last update: 2026-12-09T17:20Z.
 
 Commands run in this session on `e8c318b` (local PostgreSQL 16, cluster started with `pg_ctlcluster`; throwaway URLs, see `docs/HANDOFF.md` option B):
 
-| Gate                                                                                                              | Result                                                 | Evidence                                                                                                                               |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run verify` (format, lint, typecheck, unit, hooks)                                                          | **PASSED**, exit 0                                     | unit 247/247 (F3: 18), hooks 190/190                                                                                                   |
-| `pnpm run test:integration`                                                                                       | **PASSED**, exit 0                                     | 121/121 on `b601b19`: F1 63, F3 58 (`orders.test.ts` 11, `bookings.test.ts` 14, `isolation.test.ts` 13, `team.test.ts` 20)             |
-| Mutation check: `orders_rw` policy set to `USING (true)`                                                          | **PASSED** (tests failed as expected, policy restored) | 3 isolation tests failed under the mutation                                                                                            |
-| Workflow A end to end (library level, real DB)                                                                    | **PASSED**                                             | submit → staff queue → confirm → start → complete, stock 5 → 3, 4 audit rows, 4 outbox events, 3 customer notifications                |
-| Workflow B end to end (library level, real DB)                                                                    | **PASSED**                                             | availability → book → reminder scheduled → staff calendar, audit + outbox                                                              |
-| Last-stock race (8 concurrent confirmations, 1 unit)                                                              | **PASSED**                                             | 1 confirmed, 7 `insufficient_stock`, on-hand 0, one consumption movement, reconciliation empty                                         |
-| Duplicate submission (6 concurrent, same key) and lost-response retry                                             | **PASSED**                                             | one order; replay returns the same id and number; same key + different body → `IdempotencyConflictError`                               |
-| Rollback (auto-accept with short stock)                                                                           | **PASSED**                                             | no order, no number, no audit, no receipt                                                                                              |
-| Competing time slots (8 concurrent claims) and partial overlap                                                    | **PASSED**                                             | 1 booking, 7 `slot_taken`; direct UPDATE into overlap rejected by `bookings_no_overlap`                                                |
-| Cancellation release, reschedule, cutoff, close                                                                   | **PASSED**                                             | see `bookings.test.ts`                                                                                                                 |
-| DST and time zones                                                                                                | **PASSED**                                             | Europe/Zagreb 2027-03-28 (gap skipped, 17 slots), 2027-10-31 (both 02:30 occurrences bookable), America/New_York vs Zagreb conversions |
-| Reminders: dedup, failing channel, stale claim                                                                    | **PASSED**                                             | sent once; `failed` after 2 attempts with `last_error`; stale claim not sent                                                           |
-| Private notes isolation                                                                                           | **PASSED**                                             | author-only private notes, customers forbidden, no note bodies in audit/outbox                                                         |
-| Tenant isolation (services and DB) on catalogue, orders, bookings, customers, stock, notes, notifications, events | **PASSED**                                             | `isolation.test.ts`                                                                                                                    |
-| RBAC, support read-only (real F1 grant), forged support actor, stale role, entitlement denial                     | **PASSED**                                             | `isolation.test.ts`                                                                                                                    |
-| Secret/ID leakage in domain errors                                                                                | **PASSED**                                             | no SQL, constraint names or other tenants' IDs in messages                                                                             |
-| Customer UI → staff UI over HTTP                                                                                  | **BLOCKED**                                            | no `apps/api` (TASK-0009, F1) and no UI apps                                                                                           |
-| Browser E2E (Playwright)                                                                                          | **NOT RUN**                                            | no UI exists                                                                                                                           |
-| Real order/booking IDs in a synthetic environment over HTTP                                                       | **BLOCKED**                                            | same as above; library-level tests use real DB IDs only                                                                                |
-| Entitlement gate in production wiring                                                                             | **BLOCKED**                                            | F2 module registry/entitlements (TASK-0013); only a labelled test fixture exists                                                       |
-| Module SDK manifests / lifecycle (install, upgrade, disable)                                                      | **BLOCKED**                                            | F2 (TASK-0013); `manifest` objects are drafts                                                                                          |
-| CI on this branch                                                                                                 | **NOT RUN**                                            | no PR; the workflow runs on PRs to `main`                                                                                              |
-| Independent security review                                                                                       | **NOT RUN**                                            | must be done by someone other than this session                                                                                        |
+| Gate                                                                                                              | Result                                                 | Evidence                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run verify` (format, lint, typecheck, unit, hooks)                                                          | **PASSED**, exit 0                                     | unit 247/247 (F3: 18), hooks 190/190                                                                                                              |
+| `pnpm run test:integration`                                                                                       | **PASSED**, exit 0                                     | 127/127 on `6341922`: F1 63, F3 64 (`orders.test.ts` 11, `bookings.test.ts` 14, `isolation.test.ts` 13, `team.test.ts` 20, `hardening.test.ts` 6) |
+| Mutation check: `orders_rw` policy set to `USING (true)`                                                          | **PASSED** (tests failed as expected, policy restored) | 3 isolation tests failed under the mutation                                                                                                       |
+| Workflow A end to end (library level, real DB)                                                                    | **PASSED**                                             | submit → staff queue → confirm → start → complete, stock 5 → 3, 4 audit rows, 4 outbox events, 3 customer notifications                           |
+| Workflow B end to end (library level, real DB)                                                                    | **PASSED**                                             | availability → book → reminder scheduled → staff calendar, audit + outbox                                                                         |
+| Last-stock race (8 concurrent confirmations, 1 unit)                                                              | **PASSED**                                             | 1 confirmed, 7 `insufficient_stock`, on-hand 0, one consumption movement, reconciliation empty                                                    |
+| Duplicate submission (6 concurrent, same key) and lost-response retry                                             | **PASSED**                                             | one order; replay returns the same id and number; same key + different body → `IdempotencyConflictError`                                          |
+| Rollback (auto-accept with short stock)                                                                           | **PASSED**                                             | no order, no number, no audit, no receipt                                                                                                         |
+| Competing time slots (8 concurrent claims) and partial overlap                                                    | **PASSED**                                             | 1 booking, 7 `slot_taken`; direct UPDATE into overlap rejected by `bookings_no_overlap`                                                           |
+| Cancellation release, reschedule, cutoff, close                                                                   | **PASSED**                                             | see `bookings.test.ts`                                                                                                                            |
+| DST and time zones                                                                                                | **PASSED**                                             | Europe/Zagreb 2027-03-28 (gap skipped, 17 slots), 2027-10-31 (both 02:30 occurrences bookable), America/New_York vs Zagreb conversions            |
+| Reminders: dedup, failing channel, stale claim                                                                    | **PASSED**                                             | sent once; `failed` after 2 attempts with `last_error`; stale claim not sent                                                                      |
+| Private notes isolation                                                                                           | **PASSED**                                             | author-only private notes, customers forbidden, no note bodies in audit/outbox                                                                    |
+| Tenant isolation (services and DB) on catalogue, orders, bookings, customers, stock, notes, notifications, events | **PASSED**                                             | `isolation.test.ts`                                                                                                                               |
+| RBAC, support read-only (real F1 grant), forged support actor, stale role, entitlement denial                     | **PASSED**                                             | `isolation.test.ts`                                                                                                                               |
+| Secret/ID leakage in domain errors                                                                                | **PASSED**                                             | no SQL, constraint names or other tenants' IDs in messages                                                                                        |
+| Customer UI → staff UI over HTTP                                                                                  | **BLOCKED**                                            | no `apps/api` (TASK-0009, F1) and no UI apps                                                                                                      |
+| Browser E2E (Playwright)                                                                                          | **NOT RUN**                                            | no UI exists                                                                                                                                      |
+| Real order/booking IDs in a synthetic environment over HTTP                                                       | **BLOCKED**                                            | same as above; library-level tests use real DB IDs only                                                                                           |
+| Entitlement gate in production wiring                                                                             | **BLOCKED**                                            | F2 module registry/entitlements (TASK-0013); only a labelled test fixture exists                                                                  |
+| Module SDK manifests / lifecycle (install, upgrade, disable)                                                      | **BLOCKED**                                            | F2 (TASK-0013); `manifest` objects are drafts                                                                                                     |
+| CI on this branch                                                                                                 | **NOT RUN**                                            | no PR; the workflow runs on PRs to `main`                                                                                                         |
+| Independent security review                                                                                       | **NOT RUN**                                            | must be done by someone other than this session                                                                                                   |
 
 **Verdict: F3 is NOT READY for F4.** The domain layer of both workflows is real and tested against PostgreSQL, but the exit gate requires customer and staff UI over a real API and browser tests, which depend on F1 (`apps/api`, sessions) and F2 (entitlements, module SDK). No production readiness is claimed.
 
@@ -76,6 +76,16 @@ Catalog statuses in `docs/product/module-catalog.md` stay `proposed`: `in_develo
 | #01 Web Chat                                   | structured intake, handoff, limits    | `team.test.ts`                  | API, UI, live delivery (SSE); AI answers are F4               |
 | Operational overview (Founder/business panels) | staff counts, local-day bounds        | `team.test.ts`                  | API, UI; Founder cross-tenant panel needs platform roles (F1) |
 
+## Independent security review (2026-12-09T17:37Z)
+
+Read-only review by the `security-auditor` agent (not the authoring session) of `modules/**` and the F3 migrations at `872b84c`. No critical or high findings. Fixed in `6341922` with regression tests (`hardening.test.ts`, plus an audit assertion in `bookings.test.ts`): L2 entitlement on every command, L3 stock bound (migration `20261220094000`), L4 booking-note audit and bounds, L5 database error mapping in `runQuery`/`runCommand`, worker notification policy narrowed to `booking.reminder`, strict instants for shifts and tasks, stock link hidden from customers.
+
+Open:
+
+- **M1 (medium, needs a Founder decision):** a customer account can fill the booking calendar or, with auto-accept on, drain stock through repeated orders. Proposal: per-workspace settings for maximum future bookings and open orders per customer, enforced under the customer-profile row lock, plus a per-customer rate limit.
+- **L1 (low):** withdrawing reminder consent does not cancel reminders already scheduled; the worker cannot re-check consent. Proposal: booking module cancels scheduled reminders on `customer.updated.v1` with consent off.
+- **Info:** customer exclusion from internal notes and allowed notification recipients are enforced in code, not RLS (role is not in the DB context); the chat rate limit can be overshot by parallel staff requests.
+
 ## Decisions (ADR range 0030+, recorded here until `docs/DECISIONS.md` is free)
 
 - **ADR-0030 — F3 module port layer.** Module permission scopes live in `modules/kernel/src/permissions.ts`, keyed by the F1 roles, deny by default; entitlements are a port with no production adapter; manifests are drafts. Replaced by the F2 Module SDK (TASK-0013). Reason: build F3 domains now without inventing F2.
@@ -89,7 +99,7 @@ None. No new npm package or service. `btree_gist` is a PostgreSQL contrib extens
 ## Migration and rollback notes
 
 - Additive only. `migrate:down` sections are development-only and destructive (`scripts/dbmate.mjs` does not expose rollback).
-- Rollback in a shared environment: do not apply the four F3 migrations; nothing in F1 depends on them.
+- Rollback in a shared environment: do not apply the five F3 migrations; nothing in F1 depends on them.
 - Mutation evidence: with `conversations_rw` weakened to `USING (true)`, `team.test.ts` fails its RLS isolation test (1 failure); the policy was restored and the suite passes again.
 
 ## Next steps (in order)
@@ -97,7 +107,7 @@ None. No new npm package or service. `btree_gist` is a PostgreSQL contrib extens
 1. Founder: acknowledge the claims and the root-config overlap (CL-0010; `b601b19` adds four more module references to `tsconfig.json`, `tsconfig.tooling.json` and root `package.json`). The remaining Phase A domains without F2 dependency are now built; CRM beyond profiles (#07) is the only Phase A seed entry not started.
 2. After `apps/api` exists (TASK-0009): `/v1` routes for the F3 modules with contracts in `packages/contracts`, then customer portal and staff UI, then Playwright E2E with real IDs.
 3. After F2 (TASK-0013): replace `fixtureEntitlements` and the draft manifests with the Module SDK.
-4. Independent security review of `modules/**` and the F3 migrations.
+4. Security review M1/L1 follow-ups (see "Independent security review").
 
 ## Handoff to the F1/F2 Claude Code session
 
@@ -111,7 +121,7 @@ Founder's plan (2026-12-09T17:29Z, thread `fgto52`): this thread starts Phase 03
 **How to resume**
 
 1. `pnpm install --frozen-lockfile`, `pnpm run db:bootstrap`, `pnpm run db:migrate` (four F3 migrations `20261220090000`–`093000` apply after F1's).
-2. `pnpm run verify` and `pnpm run test:integration` (expected: 247 unit, 121 integration on `b601b19`).
+2. `pnpm run verify` and `pnpm run test:integration` (expected: 247 unit, 127 integration on `6341922`).
 3. Patterns to keep: every command goes through `runCommand` (`modules/kernel/src/context.ts`: `withWorkspace` + `executeIdempotent` + `recordEffect`), every read through `runQuery`; module scopes in `modules/kernel/src/permissions.ts`; modules talk through exported `tx`-level functions, never another module's tables; integration tests in `tests/integration/f3/` use `fixtures.ts` (synthetic orgs, real runtime role).
 
 **Remaining F3 work, in order**
@@ -121,4 +131,4 @@ Founder's plan (2026-12-09T17:29Z, thread `fgto52`): this thread starts Phase 03
 3. Playwright E2E for Workflow A and B with real IDs, from customer UI to staff UI and audit.
 4. F2: replace `fixtureEntitlements` and the draft manifests with the Module SDK; then move catalog statuses with evidence.
 5. CRM beyond profiles (#07), if the Founder still wants it in F3.
-6. Independent security review of `modules/**` and the four F3 migrations (not by the author session), then the F3 gate report again (currently NOT READY).
+6. Decide and fix M1 and L1 from the security review (section above); review again after `/v1` routes exist, then the F3 gate report again (currently NOT READY).
