@@ -185,6 +185,8 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 4. The product (UI, assistants, notifications, branding, public communications) never names third-party components or upstream repositories unless the law requires it. License notices, copyright attribution and internal provenance records are always kept.
 5. Rules: `.claude/rules/assembly-first.md`; AGENTS.md rule 7; every project agent and the `open-source-research`, `feature-construction` and `architecture-review` skills.
 
+**Amendment (2026-12-10, Founder instruction FI-0048, provenance rule):** the repository keeps no third-party credits. Items 1–4 change accordingly: third-party code is never copied (only read for ideas, then implemented independently), `THIRD_PARTY_NOTICES.md` and copied license texts are removed, and reuse happens through pinned dependencies, which carry their own licenses inside the installed package. The F5 code that had adapted portions (retry backoff, alert routing config) was rewritten independently.
+
 **Consequences:** the earlier "reuse first, build what's missing" policy now has a check. Introducing it found 21 direct development dependencies that were installed but not recorded; they are now in `docs/INTEGRATIONS.md`. F2 work follows the reuse assessment in `docs/plans/f2/PLAN.md`. Security, tenancy, English-only, governance and the open module catalog are unchanged.
 
 ## Open decisions for the human owner

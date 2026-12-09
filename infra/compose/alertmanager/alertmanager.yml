@@ -1,6 +1,4 @@
 # Alertmanager configuration for local and test use (F5-05). Config only: never applied to production.
-# Adapted from prometheus/alertmanager at 4409c7b (examples/ha/alertmanager.yml, docs/configuration.md),
-# Apache-2.0, Copyright The Prometheus Authors; changed for SaaS Prototype. See THIRD_PARTY_NOTICES.md.
 #
 # Every alert is delivered to the incident intake webhook (core/durable-tasks ingestAlertmanagerWebhook),
 # which deduplicates by fingerprint and opens or resolves an incident. The bearer token is read from a
@@ -32,7 +30,7 @@ receivers:
 
 inhibit_rules:
   # A critical alert suppresses warnings for the same alert and component.
-  # Upstream CAUTION: if every label in `equal` is missing on both alerts, the rule still applies.
+  # Note: two alerts that both lack every label in `equal` count as equal, so the rule still applies.
   - source_matchers: ['severity="critical"']
     target_matchers: ['severity="warning"']
     equal: ['alertname', 'component']

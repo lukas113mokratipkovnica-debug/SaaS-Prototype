@@ -1,7 +1,6 @@
 -- migrate:up
 -- Phase 05 (F5): durable tasks, lease + fencing, step receipts, checkpoints, worker health,
--- incidents. Source package: docs/coordination/source-research/F05 (F05-SR-01). Patterns adapted
--- from pg-boss (MIT): attempt fence, lost-heartbeat sweep and backoff with jitter on database time.
+-- incidents. Attempt fence, lost-heartbeat sweep and backoff with jitter, all on database time.
 --
 -- Roles:
 --   app_runtime  enqueues and cancels tasks in its workspace, and runs fenced business effects

@@ -8,9 +8,8 @@ import { z } from 'zod';
  * Alertmanager webhooks. At most one open incident per dedup key; repeats bump `occurrences`.
  * Platform-level table, app_worker only. Incidents hold labels, never business payloads.
  *
- * The webhook contract follows the Alertmanager `webhook_config` payload (version "4"), see
- * docs/coordination/source-research/F05/F5-05-alert-routing (prometheus/alertmanager at 4409c7b,
- * Apache-2.0). Only the fields we use are validated; unknown fields are ignored.
+ * The webhook contract is the alert router's documented webhook payload (version "4"). Only the
+ * fields we use are validated; unknown fields are ignored.
  */
 
 export type Severity = 'info' | 'warning' | 'critical';

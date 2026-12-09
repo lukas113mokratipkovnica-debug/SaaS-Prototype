@@ -1,8 +1,6 @@
 /**
  * F5 reliability policy (F5-04). Small deny rules, each returning a reason or null; a decision is
- * allowed only when no rule denies. The structure follows the deny-set pattern of the OPA
- * community library (open-policy-agent/library at 75fd87d, Apache-2.0, kubernetes/mutating-admission
- * and terraform blast-radius examples); no Rego was copied, the rules are our own TypeScript.
+ * allowed only when no rule denies, and every denial carries its reason for the audit trail.
  *
  * This policy decides only reliability questions (which worker may run what, which health
  * transitions are allowed). Tenant authorization stays in @saas/authorization and is authoritative.

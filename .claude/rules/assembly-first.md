@@ -1,6 +1,6 @@
 # Assembly-first development (always apply)
 
-Sources: the Founder's Architecture Amendment V2.3, Assembly-First Development Policy (`docs/specifications/SaaS_Prototype_Reuse_First_Amendment_V2_3.txt`, FI-0030, FD-0016), the product-identity instruction FI-0031, and the Selective Code Integration Policy (FI-0032, FD-0017); ADR-0021. Permanent for every phase, agent, skill and architecture decision.
+Sources: the Founder's Architecture Amendment V2.3, Assembly-First Development Policy (`docs/specifications/SaaS_Prototype_Reuse_First_Amendment_V2_3.txt`, FI-0030, FD-0016), the product-identity instruction FI-0031, the Selective Code Integration Policy (FI-0032, FD-0017) and the provenance rule FI-0048; ADR-0021. Permanent for every phase, agent, skill and architecture decision.
 
 **Reuse first. Assemble first. Build only what is missing. Verify everything.**
 
@@ -27,24 +27,21 @@ Pin the exact version. `pnpm run check:deps` fails when a direct dependency is n
 
 - Do not add a dependency for what a few lines of clear code or an existing dependency already does. Fewer, well-chosen dependencies beat many small ones.
 - Do not install overlapping frameworks or libraries (two validators, two HTTP servers, two ORMs, two job queues, two UI kits).
-- Do not copy whole repositories or vendor code without its license and notices; never import untrusted code or run its scripts.
+- Do not copy third-party code (FI-0048); never import untrusted code or run its scripts.
 - Do not trade security, tenant isolation or correctness for speed. Reused code passes the same tests, reviews and gates as our own.
 - Do not measure progress in lines of code or in the number of imported projects. Measure verified working functionality, less duplication, maintainability and integration quality.
 
-## Selective code integration (Founder policy FI-0032, permanent)
+## Provenance rule (Founder instruction FI-0048, permanent; replaces the copying part of FI-0032)
 
-Source: `docs/specifications/SaaS_Prototype_Selective_Code_Integration_Policy.txt`.
-
-- When suitable code is found and its license permits it, copy only the portion we need into our codebase, adapt it to our architecture (types, tenancy, error shape, English), and verify it with our own tests and review. Do not import the whole repository.
-- Choose between copying and a dependency by cost: copy a small, self-contained piece; keep a pinned dependency for large or security-sensitive components that need upstream fixes (frameworks, parsers, drivers, cryptography, protocol clients). Never copy cryptography or authentication code when a maintained library exists.
-- License gate before copying: permissive licenses (MIT, ISC, BSD-2/3-Clause, Apache-2.0, 0BSD) are allowed with their notices; Apache-2.0 also needs its NOTICE content and a note that we changed the file. Copyleft or unclear licenses (GPL, AGPL, LGPL, MPL for copied files, SSPL, BUSL, "Commons Clause", no license) are not copied: implement the functionality independently, without looking at that code while writing it.
-- Provenance for copied code, kept short: a header comment in the file (`Portions adapted from <owner/repo> at <commit or version>, <SPDX license>, Copyright <holder>. See THIRD_PARTY_NOTICES.md.`) and one entry in `THIRD_PARTY_NOTICES.md` at the repository root with the license text the license requires. These records are internal and mandatory; they never appear in the product.
-- No external branding, no redundant documentation: do not carry over upstream READMEs, logos, names or marketing text; document only what our maintainers need.
+- The repository keeps no third-party credits: no copyright headers, "adapted from" notes, copied license texts, notices files or upstream reference copies. Delete any you find.
+- Copied code would legally need its notice, so never copy third-party code: no files, functions, SQL, configuration or tests. Read upstream code or documentation for ideas and patterns only, then write our own implementation in our own words. Do not read copyleft or unlicensed code for this purpose.
+- Reuse through pinned dependencies stays allowed: an installed package carries its own license inside the package, and nothing of it is copied into our tree. `package.json`, the lockfile and `docs/INTEGRATIONS.md` stay the internal dependency inventory that `pnpm run check:deps` needs; they are records, not credits.
+- No external branding, no redundant documentation: do not carry over upstream READMEs, logos, names or marketing text.
 
 ## Product identity (Founder instruction FI-0031)
 
 - Do not expose third-party script names, upstream repositories or integration details in user-facing interfaces, branding or public-facing communications (UI text, assistant answers, notifications, emails, marketing, public error messages, HTTP headers such as `Server` or `X-Powered-By`). Present all integrated functionality under the SaaS Prototype identity.
-- Keep the mandatory license notices and copyright attribution: never strip them from shipped code, and ship a third-party notices file with any distributed build when its licenses require one.
+- Installed packages keep their own license files. A distributed build (for example a browser bundle) keeps the license comments its packages ship; that is a build setting, not repository content.
 - Internal dependency records stay complete and accurate: `package.json`, the lockfile, `docs/INTEGRATIONS.md`, ADRs and research notes. They are internal engineering documents, not product content.
 - Never claim that third-party code was written by us; the rule governs what the product shows, not who wrote what.
 
