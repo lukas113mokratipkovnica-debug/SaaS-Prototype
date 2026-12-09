@@ -10,16 +10,35 @@ LLAMA_COMMIT="60caf033b86575d49e4f8455c4f793d60fab9217"
 REGISTRY="$(cd "$(dirname "$0")" && pwd)/registry.json"
 mkdir -p "$TARGET/models"
 
+# Every value that becomes a path or a URL segment is checked before anything is downloaded
+# (review finding F-13): a plain artifact file name, an owner/name repository, hex pins.
 python3 -I - "$REGISTRY" <<'PY' > "$TARGET/models.tsv"
-import json, sys
+import json, re, sys
+ARTIFACT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}")
+REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
 for m in json.load(open(sys.argv[1]))["models"]:
     u = m["upstream"]
     if u and m["provider"] == "llama_cpp":
-        repo = u["repository"].removeprefix("https://huggingface.co/")
-        print("\t".join([repo, u["revision"], u["artifact"], u["sha256"]]))
+        prefix = "https://huggingface.co/"
+        if not u["repository"].startswith(prefix):
+            sys.exit(f"registry: {m['id']}: repository is not a huggingface.co URL")
+        repo = u["repository"][len(prefix):]
+        artifact = u["artifact"]
+        if not ARTIFACT.fullmatch(artifact) or ".." in artifact:
+            sys.exit(f"registry: {m['id']}: artifact is not a plain file name")
+        if not REPO.fullmatch(repo) or ".." in repo:
+            sys.exit(f"registry: {m['id']}: repository is not owner/name")
+        if not re.fullmatch(r"[0-9a-f]{40}", u["revision"]) or not re.fullmatch(r"[0-9a-f]{64}", u["sha256"]):
+            sys.exit(f"registry: {m['id']}: revision or sha256 is not pinned hex")
+        print("\t".join([repo, u["revision"], artifact, u["sha256"]]))
 PY
 
 while IFS=$'\t' read -r repo rev artifact sha; do
+  # Second check in the shell, so the path below can never leave "$TARGET/models".
+  if [[ ! "$artifact" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$ || "$artifact" == *..* ]]; then
+    echo "refusing artifact name: not a plain file name" >&2
+    exit 1
+  fi
   file="$TARGET/models/$artifact"
   if [ ! -f "$file" ] || ! echo "$sha  $file" | sha256sum -c --quiet -; then
     curl -sSL --fail --retry 4 -o "$file" "https://huggingface.co/$repo/resolve/$rev/$artifact"

@@ -28,6 +28,17 @@ export const LANGUAGES = ['en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = 'en';
 
+/**
+ * A model artifact is a plain file name: it becomes a path under the download directory and a URL
+ * segment in `models/fetch-local-models.sh`, so it may not contain a path separator, `..`, a
+ * leading dot, whitespace or control characters (review finding F-13). The script checks the same.
+ */
+export const ARTIFACT_FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
+const ArtifactFileName = z
+  .string()
+  .regex(ARTIFACT_FILE_NAME)
+  .refine((name) => !name.includes('..'), 'artifact file name may not contain ".."');
+
 const ModelEntrySchema = z
   .object({
     id: z.string().regex(/^[a-z0-9][a-z0-9.:-]{1,80}$/),
@@ -38,7 +49,7 @@ const ModelEntrySchema = z
         revision: z.string().regex(/^[0-9a-f]{40}$/),
         baseModel: z.string().min(1),
         baseRevision: z.string().regex(/^[0-9a-f]{40}$/),
-        artifact: z.string().min(1),
+        artifact: ArtifactFileName,
         sha256: z.string().regex(/^[0-9a-f]{64}$/),
         sizeBytes: z.number().int().positive(),
         quantization: z.string().min(1),

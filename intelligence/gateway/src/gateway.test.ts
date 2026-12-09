@@ -63,6 +63,32 @@ describe('model registry', () => {
     expect(() => parseRegistry({ schemaVersion: 1, models: [{ ...blocked, trust_remote_code: true }] })).toThrow();
   });
 
+  it('accepts only plain artifact file names: no path separators, no "..", no leading dot (review F-13)', () => {
+    const pinned = repoRegistry.models.find((m) => m.upstream !== null);
+    if (!pinned?.upstream) throw new Error('the repository registry has no pinned model');
+    const withArtifact = (artifact: string) => ({
+      schemaVersion: 1,
+      models: [{ ...pinned, upstream: { ...pinned.upstream, artifact } }],
+    });
+    expect(parseRegistry(withArtifact('Model-0.8B-Q4_K_M.gguf')).models[0]?.upstream?.artifact).toBe(
+      'Model-0.8B-Q4_K_M.gguf',
+    );
+    for (const bad of [
+      '../../.ssh/authorized_keys',
+      'dir/model.gguf',
+      'dir\\model.gguf',
+      '/etc/passwd',
+      '..',
+      'a..b.gguf',
+      '.hidden.gguf',
+      'model.gguf\n',
+      'model name.gguf',
+      `${'a'.repeat(201)}.gguf`,
+    ]) {
+      expect(() => parseRegistry(withArtifact(bad)), bad).toThrow();
+    }
+  });
+
   it('orders processing scopes from strict to loose', () => {
     expect(scopeAllows('local', 'local')).toBe(true);
     expect(scopeAllows('local', 'eu_hosted')).toBe(false);
