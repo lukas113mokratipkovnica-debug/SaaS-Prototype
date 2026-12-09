@@ -65,10 +65,13 @@ jobs:
         env:
           APP_ENV: ci
           NODE_ENV: test
+        # The throwaway container listens on loopback only and has no TLS. dbmate (Go lib/pq)
+        # defaults to sslmode=require, so the mode is stated explicitly. Deployed environments
+        # must use require/verify-* (enforced by packages/config).
         run: |
-          export DATABASE_ADMIN_URL="postgres://postgres:${PW_ADMIN}@127.0.0.1:5432/postgres"
-          export DATABASE_MIGRATION_URL="postgres://app_migrator:${PW_MIGRATOR}@127.0.0.1:5432/saas_ci"
-          export DATABASE_URL="postgres://app_runtime:${PW_RUNTIME}@127.0.0.1:5432/saas_ci"
+          export DATABASE_ADMIN_URL="postgres://postgres:${PW_ADMIN}@127.0.0.1:5432/postgres?sslmode=disable"
+          export DATABASE_MIGRATION_URL="postgres://app_migrator:${PW_MIGRATOR}@127.0.0.1:5432/saas_ci?sslmode=disable"
+          export DATABASE_URL="postgres://app_runtime:${PW_RUNTIME}@127.0.0.1:5432/saas_ci?sslmode=disable"
           pnpm run db:bootstrap
           pnpm run db:migrate
           pnpm run db:status
