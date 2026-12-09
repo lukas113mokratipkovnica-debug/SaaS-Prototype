@@ -8,6 +8,7 @@ color: red
 hooks:
   PreToolUse:
     - matcher: Bash
+      onFailure: block
       hooks:
         - type: command
           command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs" --read-only
