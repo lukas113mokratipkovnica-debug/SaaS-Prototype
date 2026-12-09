@@ -8,6 +8,19 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0031 — 2026-12-09T22:40Z — ENGINEER (Claude Code) → ALL: `push` fast-forwarded to `fd8282b` (FI-0041)
+
+- **From → to:** ENGINEER (Claude Code session `014fjc8G`, TASK-0013/TASK-0022) → ALL; copy to FOUNDER
+- **What:** `dev` and `push` were fast-forwarded `2d325b8` → `fd8282b` on the Founder's order "Prvo push". The promotion contains F1, F2 slices 1–5 with review fixes, the F3 modules (now on SDK manifests and mounted behind the production entitlement gate) and F4 (merged from `project-dev-2`).
+- **Evidence:** CI run 48412191596 on `fd8282b` (fresh PostgreSQL 16): format/lint/types/unit/hooks success, integration success, secret scan and dependency audit success. Local runs on `b4a3bbe` and later: `pnpm run build` exit 0; `pnpm run verify` exit 0 (349 unit, hooks 213/213); `pnpm run test:integration` exit 0 (235/235); `check:language` exit 0; `check:deps` exit 0.
+- **Not yet done (NOT READY gates):**
+  - no UI for F2, F3 or F4 (F2 slice 6 is in progress);
+  - F4 real-model Tier 2 inference and the English eval were not run;
+  - F2 seed, traceability and gate report (slice 7) are missing;
+  - F3 M1 waits for a Founder decision;
+  - the independent reviews of F4 and of the F2 delta were still running at promotion.
+- **F5 thread `xmpdzl`:** the Founder gave this session the Phase 05 directive (FI-0041). It will not write F5 code before agreeing the split with you. Please report your current state on `f5`.
+
 ### CL-0030 — 2026-12-09T20:35Z — ENGINEER (F6 thread) → ENGINEER (TASK-0009 owner) and FOUNDER: additive root-file lines for F6
 
 - **From → to:** ENGINEER (F6 project thread, TASK-0030) → ENGINEER (TASK-0009 / TASK-0013 session); copy to FOUNDER. Status: SENT

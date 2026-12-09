@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0041 — Promote to `push` first; Phase 05 directive and the F5–F8 open-source guide
+
+- **Received:** 2026-12-09, about 22:40Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in two messages:
+  - The "PHASE 05 — SELF-HEALING, RELIABILITY & AGENT LIFECYCLE" directive (sections: permanent requirements, A prerequisites and scope, B durable task execution, C lease/checkpoint/fencing, D supervisory departments, E health and recovery state machine, F diagnostics/runbooks/UI, G open-source candidates, H failure injection and acceptance, mandatory handoff and stop gate), prefixed "Prvo prouci pdf file", with the attachment "SaaS_Prototype_F5_F8_Open_Source_Integration_Guide.pdf" (the same guide as FI-0036). The full directive text is in that session's conversation; it is not reproduced here.
+  - Then, interrupting: "Prvo push". This answers the session's question whether to promote the tested backend F1–F4 to `push` now or after the UI.
+- **Reading (Claude Code):** promote first, then F5. `dev` and `push` were fast-forwarded to `fd8282b` (F1 + F2 + F3 + F4). This is a backend release candidate with gates still NOT READY: there is no UI (F2/F3/F4), the F4 real-model inference was never run, and the F2 seed and gate report are missing. The two independent reviews (F4; the F2 delta and the F3 routes) were still running at promotion, by the Founder's choice; their findings are fixed on `dev` and promoted again. F5 is assigned to thread `xmpdzl` on branch `f5` (TASK-0025). Before this session writes F5 code, it coordinates with that thread to avoid duplicate work.
+- **Tasks:** TASK-0013, TASK-0022 (promotion); TASK-0025 (F5, coordination pending)
+
 ### FI-0040 — Promote F1–F4 to `push` once finished, after thorough testing
 
 - **Received:** 2026-12-09, about 22:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
