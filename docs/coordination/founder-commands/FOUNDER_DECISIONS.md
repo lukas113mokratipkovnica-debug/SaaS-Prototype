@@ -9,6 +9,17 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0012 — `dev` and `push` branches
+
+- **Date:** 2026-12-09T17:40Z
+- **Source:** FI-0019 (verbatim there)
+- **Decision:** `dev` is for coding. `push` is the branch the Founder may integrate into `main`.
+- **Interpretation (Claude Code), for the Founder to correct:**
+  - "Preimenuj" (rename) is done as new branches; the old ones are not deleted. Deleting a branch needs the Founder's explicit approval, and the guard hook refuses it (TASK-0018).
+  - `push` starts equal to `main`, because the F1 API and the review fixes are still under independent re-review (BL-SEC-10).
+  - Claude Code advances `push` from `dev` only by fast-forward, after green gates, green CI and an independent review of security-critical changes (PROTOCOL.md §2a).
+  - Parallel sessions keep their own branches; their work reaches `push` only through `dev`.
+
 ### FD-0011 — No fixed catalog-size ceiling (Founder scope amendment)
 
 - **Date:** 2026-12-09T17:21Z

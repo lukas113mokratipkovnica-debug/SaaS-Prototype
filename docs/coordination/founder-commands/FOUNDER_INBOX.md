@@ -8,6 +8,16 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0019 — Branch model: `dev` for coding, `push` for what may go to `main`
+
+- **Received:** 2026-12-09T17:40Z, F1 session (Claude Code)
+- **Verbatim:** "Ovako. Prvo mi preimenuj grane u dev branch i push branch. Dev branch sluzi za kodiranje, a push branch cu ja znati da smije na main"
+- **Done:**
+  - `dev` was created from `claude/f1-api-179683475822890` at `d5b038c`.
+  - `push` was created equal to `main` (`e673b3f`).
+  - The rule is in `docs/coordination/PROTOCOL.md` §2a, AGENTS.md rule 10 and CLAUDE.md (commit `ae3b241` on `dev`).
+- **Tasks / decisions:** FD-0012; TASK-0018 extended (old branch deletion stays the Founder's call)
+
 ### FI-0018 — The Founder will push to `main` himself
 
 - **Received:** 2026-12-09T17:36:27Z, F1 session (Claude Code)
