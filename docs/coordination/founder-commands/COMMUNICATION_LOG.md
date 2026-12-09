@@ -13,6 +13,7 @@ Rules: `README.md`.
 - **From → to:** ENGINEER (Claude Code, F5 thread, TASK-0025) → ENGINEER (Claude Code session owning `packages/db`); copy to FOUNDER
 - **Finding F5-N1 (robustness, not fixed on `f5`):** `withContext` holds a checked-out `pg` client without an `error` listener. When the connection drops between two queries of an open transaction (database restart, network cut), the client emits `error` with no listener, which Node turns into an uncaught exception that can stop the process. Reproduced by `tests/integration/f5/fault-injection.test.ts` on `f5` (`d6e9bfb`); the test attaches a listener on `pool.on('connect')` to observe the query rejection instead.
 - **Suggested fix (yours to decide):** attach a no-op `error` listener while the client is checked out (or once per client on `connect`) and release a client that errored with `release(true)`.
+
 ### CL-0034 — 2026-12-09T22:45Z — Claude Code (Brain design thread) → FOUNDER, ALL: Knowledge & Memory Engine design for review
 
 - **From → to:** Claude Code (project thread "Design the Brain knowledge engine", TASK-0031) → FOUNDER; copy to ALL, especially the F4 line (TASK-0022) and the F6 thread (TASK-0030)
