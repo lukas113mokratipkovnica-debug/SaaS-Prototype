@@ -15,12 +15,32 @@ Before editing a shared path, add or extend a row here, push it to `claude/coord
 | `packages/module-sdk/**`, `core/modules/**`, `core/provisioning/**`, `apps/web/**`, `docs/product/**`, `docs/requirements/**`, `docs/guides/**`                                                                                                                                                        | TASK-0013 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T17:21Z |
 | `modules/**`, `tests/integration/f3/**`, `docs/coordination/threads/fgto52.md`                                                                                                                                                                                                                         | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
 | `database/migrations/` with timestamps `20261220000000`–`20261229235959`                                                                                                                                                                                                                               | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
+| `docs/plans/f4/**` (planning only; F4 migrations later reserve `20261230000000`–`20270108235959`, ADR proposals `ADR-0040`–`ADR-0049`)                                                                                                                                                                 | TASK-0021 (Claude Project, thread `rnzj5f`)       | `claude/project-thread-rnzj5f`  | 2026-12-09T17:40Z |
 
 Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 
 - migration timestamps from `20261220000000` onwards;
 - ADR numbers from `ADR-0030`;
 - its own status file `docs/coordination/threads/<thread>.md` instead of editing `PROJECT_STATUS.md` or `HANDOFF.md`.
+
+---
+
+### TASK-0021 — Phase 04 / F4: digital workforce and model-agnostic execution
+
+- **Created:** 2026-12-09T17:25:24Z (re-scoped 2026-12-09T17:27:34Z)
+- **Founder instruction:** FI-0016 ("Mozes li fazu 4…"), FI-0017 (Phase 04 directive, "Ovo je plan.")
+- **Assigned agent:** Shared. Implementation: Phase 04 session (project thread `rnzj5f`), a Founder-approved exception to the Project/Code split like FD-0010. Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Phase:** F4 / Amendment Phase 04, started in parallel before the F1–F3 gates
+- **Priority:** P2 behind F1 (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019); P1 for its own thread
+- **Dependencies:** TASK-0019 (F3 domain actions; base branch `claude/project-thread-fgto52`); TASK-0009/0020 (`apps/api`, sessions, for HTTP ingress and UI); TASK-0013 (manifest, registry, entitlements); OD-5 (model providers, AI budget); OD-8 (legal review)
+- **Acceptance criteria:** the F4 exit gate of FI-0017 (verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`).
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T17:25Z: started as a planning task; stopped at 17:27:25Z on the Founder's word; re-scoped to implementation at 2026-12-09T17:27:34Z.
+  - 2026-12-09T17:45Z: branch `claude/project-thread-rnzj5f` created from `claude/project-thread-fgto52` at `9fe4901`. Machine inventory: 4 CPU, 15 GB RAM, no GPU; huggingface.co and pypi reachable, ollama.com blocked by the egress proxy. Model download awaits the Founder's answer.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `docs/coordination/threads/rnzj5f.md`, `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`, `models/**`, `evals/**`; migrations `20261230000000`–`20270108235959`; ADRs `ADR-0040`–`ADR-0049`. Root config: additive `intelligence/*` lines only, requested in CL-0015 on the CL-0013 pattern.
 
 ---
 
@@ -73,8 +93,9 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - **Progress updates:**
   - 2026-12-09T17:10Z: domain modules and DB done and tested at library level: `modules/{kernel,customers,catalog,inventory,orders,booking}`, migrations `20261220090000`–`092000` (16 tables, forced RLS, no DELETE grants). Workflow A (order → confirm → start → complete, stock at confirmation, compensating reversal) and Workflow B (availability → booking → reschedule/cancel → reminders) run against PostgreSQL 16 as `app_runtime` / `app_worker`. No HTTP API and no UI yet (BLOCKED on TASK-0009 for routes and sessions).
   - 2026-12-09T17:20Z: remaining Phase A domains without F2 dependency built: `modules/{staff,tasks,webchat,overview}` (Employees #31 with basic roster, Task Management #33, Web Chat #01 structured intake and handoff, staff operational overview), migration `20261220093000` (5 tables, forced RLS). CRM beyond profiles (#07) not started. Still no HTTP API or UI (BLOCKED on TASK-0009).
+  - 2026-12-09T17:32Z: Founder's plan (thread `fgto52`, 17:29:45Z, verbatim): "Ti to zapocni pa ces poslje i fazu 3 i 4 prepustiti claudu" — this thread starts F3, the Founder's Claude Code session finishes F3 and does F4. Handoff section written in `docs/coordination/threads/fgto52.md` (`872b84c`).
 - **Verified results:** 2026-12-09 on `b601b19`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (121/121, of which F3 58: orders 11, bookings 14, isolation 13, team 20). Earlier on `e8c318b`: `pnpm run verify` exit 0 (unit 243/243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101, of which F3 38: orders 11, bookings 14, isolation 13). Browser E2E: NOT RUN (no UI). CI: NOT RUN for this branch.
-- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b`, `0953941`, `b601b19`, `9fe4901` on `claude/project-thread-fgto52` (no PR)
+- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b`, `0953941`, `b601b19`, `9fe4901`, `872b84c` on `claude/project-thread-fgto52` (no PR)
 - **Claimed paths:** see the file-claim table (TASK-0019)
 
 ### TASK-0014 — Coordinate the parallel Phase 03 session with F1/F2

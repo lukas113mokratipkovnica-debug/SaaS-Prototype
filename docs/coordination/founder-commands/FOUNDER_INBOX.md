@@ -8,6 +8,30 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0018 — The Founder will push to `main` himself
+
+- **Received:** 2026-12-09T17:36:27Z, F1 session (Claude Code)
+- **Verbatim:** Founder: "Moze push na main?" Claude Code: no, agents never push to `main` (ADR-0012); it offered to open a PR after the re-review and CI. Founder: "Ne. Ja cu pushati na main."
+- **Reading:** no PR from Claude Code. The Founder integrates `claude/f1-api-179683475822890` into `main` himself. Claude Code keeps working on the development branch and reports state before he integrates.
+- **State at that moment:** branch head `7ca85b0` (fixes for review findings M1, L1–L5, I3; local gates PASSED). The independent re-review of those fixes (BL-SEC-10) is still running; CI for `7ca85b0` has not been checked. F1 verdict: NOT READY until the re-review reports.
+- **Tasks:** TASK-0020 (progress note); no new task
+
+### FI-0017 — Phase 04 directive (Digital Workforce & Model-Agnostic Execution) and assignment to thread `rnzj5f`
+
+- **Received:** 2026-12-09T17:27:34Z, project thread `rnzj5f` (relayed verbatim by the project coordinator). Preceded at 17:27:25Z by "Stani pa plan imam ja" (stop the planning-only task).
+- **Verbatim opening:** "Ovo je plan." followed by the Common Execution Protocol and "PHASE 04 — DIGITAL WORKFORCE & MODEL-AGNOSTIC EXECUTION" (entry gate; 1. digital workforce registry; 2. model gateway and router; 3. tool registry and Policy Guard; 4. memory and knowledge; 5. UI and observability; upstream candidates; exit gate F4).
+- **Verbatim exit gate excerpt:** "Tier 1 deterministic task executes actual domain behavior; Tier 2 real inference tested separately from mocked provider; all five profiles with explicit scopes and documented real-execution status." … "If real inference is unavailable, clearly report that the real-model gate is blocked; do not claim a fully working AI workforce." … "Report READY/NOT READY for F5 with actual evidence."
+- **Full text:** stored verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt` on `claude/project-thread-rnzj5f`.
+- **Assignment:** the coordinator reports (**reported, unverified**) that Luka wants thread `rnzj5f` to execute it in parallel with the F2 and F3 sessions. Recorded as a Founder-approved exception to the Project/Code split, like FD-0010 for F3.
+- **Tasks:** TASK-0021 (re-scoped from planning to implementation)
+
+### FI-0016 — Phase 04 request
+
+- **Received:** 2026-12-09T17:25:24Z, project thread `rnzj5f` (Claude Project side, via the project coordinator)
+- **Verbatim:** "Mozes li fazu 4…"
+- **Context:** the coordinator had offered three options (independent F1/F3 security review, first-industry analysis, or a Phase 04 plan prepared in advance) and recorded the reading "prepare Phase 04 as a plan, not code", because F1 fixes (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019) are unfinished. That reading is the coordinator's, **reported, unverified** until the Founder confirms it.
+- **Tasks:** TASK-0021
+
 ### FI-0015 — Phase 02 V2.1: Universal Workspace & Extensible Module Engine (with Founder scope amendment)
 
 - **Received:** 2026-12-09T17:21Z, F1 session (Claude Code)
