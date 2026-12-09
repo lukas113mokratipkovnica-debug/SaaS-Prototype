@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, Tx } from '@saas/db';
 import { withContext } from '@saas/db';
+import type { EventHandler, OutboxEvent } from '@saas/events';
 
 /**
  * Reminder delivery (#15), run by the worker process as role app_worker, after the booking
@@ -213,4 +214,31 @@ export async function reminderStatusFor(
         lastError: r.last_error,
       }
     : null;
+}
+
+/**
+ * Outbox handler for `customer.updated.v1`: when a customer withdraws reminder consent, cancel
+ * their reminders that are still scheduled (security review L1). Runs as app_worker from the
+ * outbox dispatcher (core/events `dispatchBatch`), after the profile change committed.
+ *
+ * - Scoped explicitly to the event's tenant and workspace (the worker policy on booking_reminders
+ *   is cross-workspace by design) and to the customer's own login.
+ * - Idempotent: only `scheduled` rows change, so a redelivered event changes nothing.
+ * - Clearing the claim token fences a worker that is delivering the reminder right now.
+ * - Giving consent back does not resurrect cancelled reminders; new bookings schedule new ones.
+ */
+export function cancelRemindersOnConsentWithdrawn(pool: Pool): EventHandler {
+  return async (event: OutboxEvent) => {
+    if (event.type !== 'customer.updated.v1') return;
+    const userId = event.payload.userId;
+    if (event.payload.reminderConsent !== false || typeof userId !== 'string') return;
+    await withContext(pool, { tenantId: event.tenantId, workspaceId: event.workspaceId }, (tx) =>
+      tx.query(
+        `UPDATE app.booking_reminders
+            SET status = 'cancelled', claim_token = NULL, claimed_until = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND workspace_id = $2 AND recipient_user_id = $3 AND status = 'scheduled'`,
+        [event.tenantId, event.workspaceId, userId],
+      ),
+    );
+  };
 }

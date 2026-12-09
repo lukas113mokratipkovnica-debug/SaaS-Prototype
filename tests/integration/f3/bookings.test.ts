@@ -1,11 +1,13 @@
 // Workflow B — appointment to confirmation, reminders and DST, against the real database.
 // SYNTHETIC TEST DATA ONLY.
+import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { DueReminder, ReminderChannel } from '@saas/mod-booking';
 import {
   addBookingNote,
   book,
   cancelBooking,
+  cancelRemindersOnConsentWithdrawn,
   claimDueReminders,
   closeBooking,
   createResource,
@@ -20,7 +22,8 @@ import {
   reschedule,
 } from '@saas/mod-booking';
 import { createCatalogItem } from '@saas/mod-catalog';
-import { createCustomer, ensureMyProfile } from '@saas/mod-customer-profiles';
+import { createCustomer, ensureMyProfile, getMyProfile, updateCustomer } from '@saas/mod-customer-profiles';
+import type { OutboxEvent } from '@saas/events';
 import type { ModuleDeps } from '@saas/module-kernel';
 import { configureOperations, DomainError, listMyNotifications, setOpeningHours } from '@saas/module-kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -660,5 +663,71 @@ describe('Reminder delivery (worker role)', () => {
     await expect(workerPool.query(`UPDATE app.booking_reminders SET due_at = now()`)).rejects.toThrow(
       /permission denied/,
     );
+  });
+
+  it('cancels scheduled reminders when the customer withdraws consent (outbox handler)', async () => {
+    const slot = (
+      await getAvailability(s.deps, s.alice, {
+        resourceId: s.resourceId,
+        serviceId: s.serviceId,
+        localDate: localDate(ZONE, 6),
+      })
+    )[2];
+    if (!slot) throw new Error('no slot');
+    const booked = await book(
+      s.deps,
+      s.alice,
+      { resourceId: s.resourceId, serviceId: s.serviceId, startsAt: slot.startsAt },
+      meta('consent'),
+    );
+    const statusOf = async () =>
+      (
+        await readAs<{ status: string }>(s.org, `SELECT status FROM app.booking_reminders WHERE booking_id = $1`, [
+          booked.body.id,
+        ])
+      )[0]?.status;
+    expect(await statusOf()).toBe('scheduled');
+
+    const profile = await getMyProfile(s.deps, s.alice);
+    if (!profile) throw new Error('no profile');
+    await updateCustomer(
+      s.deps,
+      s.owner,
+      {
+        customerId: profile.id,
+        expectedVersion: profile.version,
+        displayName: profile.displayName,
+        reminderConsent: false,
+      },
+      meta('consent'),
+    );
+    const { rows } = await workerPool.query<{ id: string; payload: Record<string, unknown> }>(
+      `SELECT id, payload FROM app.outbox_events
+        WHERE workspace_id = $1 AND aggregate_id = $2 AND type = 'customer.updated.v1'
+        ORDER BY occurred_at DESC LIMIT 1`,
+      [s.org.workspaceId, profile.id],
+    );
+    const stored = rows[0];
+    if (!stored) throw new Error('no customer.updated.v1 event');
+    expect(stored.payload).toMatchObject({ userId: s.alice.userId, reminderConsent: false });
+    const event = {
+      id: stored.id,
+      tenantId: s.org.tenantId,
+      workspaceId: s.org.workspaceId,
+      type: 'customer.updated.v1',
+      payload: stored.payload,
+    } as OutboxEvent;
+    const handler = cancelRemindersOnConsentWithdrawn(workerPool);
+
+    // The same payload for another workspace changes nothing here.
+    await handler({ ...event, workspaceId: randomUUID(), tenantId: randomUUID() });
+    expect(await statusOf()).toBe('scheduled');
+
+    await handler(event);
+    expect(await statusOf()).toBe('cancelled');
+    await handler(event); // redelivery is harmless
+    expect(await statusOf()).toBe('cancelled');
+    const run = await deliverDueReminders(workerPool, inAppReminderChannel, { policy: fast, limit: 500 });
+    expect(run.sent).toBe(0);
   });
 });
