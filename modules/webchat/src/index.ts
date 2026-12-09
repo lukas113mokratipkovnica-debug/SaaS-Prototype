@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   hasModulePermission,
@@ -27,26 +27,8 @@ import { findProfileForUser, getProfileById } from '@saas/mod-customer-profiles'
  */
 export const MODULE_ID = 'mod.web-chat';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Web Chat',
-  kind: 'horizontal',
-  dependsOn: ['mod.customer-profiles'],
-  permissions: ['conversations.handle', 'conversations.start_own', 'conversations.read_own'],
-  ownsTables: ['app.conversations', 'app.conversation_messages'],
-  emits: [
-    'conversation.started.v1',
-    'conversation.message_added.v1',
-    'conversation.assigned.v1',
-    'conversation.closed.v1',
-  ],
-  blockedOn: [
-    'F2 module registry/entitlements (EntitlementGate adapter)',
-    'F1 apps/api routes',
-    'F4 AI gateway for assistant answers',
-  ],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export const CHAT_LIMITS = {
   /** Messages one sender may post per rolling minute (all conversations of the workspace). */

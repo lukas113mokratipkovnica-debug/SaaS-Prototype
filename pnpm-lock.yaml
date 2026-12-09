@@ -331,6 +331,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/catalog:
     dependencies:
@@ -352,6 +355,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/customers:
     dependencies:
@@ -373,6 +379,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/inventory:
     dependencies:
@@ -394,6 +403,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/kernel:
     dependencies:
@@ -445,6 +457,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/overview:
     dependencies:
@@ -487,6 +502,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/tasks:
     dependencies:
@@ -502,6 +520,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   modules/webchat:
     dependencies:
@@ -517,6 +538,9 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
 
   packages/config:
     dependencies:
@@ -552,6 +576,36 @@ importers:
 
   packages/module-catalog:
     dependencies:
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:../../modules/booking
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../../modules/catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../../modules/customers
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:../../modules/inventory
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:../../modules/orders
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:../../modules/staff
+      '@saas/mod-tasks':
+        specifier: workspace:*
+        version: link:../../modules/tasks
+      '@saas/mod-webchat':
+        specifier: workspace:*
+        version: link:../../modules/webchat
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../module-sdk
       '@saas/modules':
         specifier: workspace:*
         version: link:../../core/modules

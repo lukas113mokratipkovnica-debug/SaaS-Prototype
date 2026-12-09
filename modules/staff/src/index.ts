@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   notFound,
@@ -22,17 +22,8 @@ import {
  */
 export const MODULE_ID = 'mod.employees';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Employees',
-  kind: 'horizontal',
-  dependsOn: [],
-  permissions: ['staff.read', 'staff.manage'],
-  ownsTables: ['app.employees', 'app.shifts'],
-  emits: ['employee.created.v1', 'employee.updated.v1', 'shift.planned.v1', 'shift.changed.v1', 'shift.cancelled.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 const MAX_SHIFT_MS = 16 * 60 * 60 * 1000;
 const MAX_ROSTER_DAYS = 62;

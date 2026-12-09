@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   forbidden,
@@ -27,17 +27,8 @@ export * from './state.js';
 /** Task Management (#33): operational to-dos for the team, optionally linked to a business object. */
 export const MODULE_ID = 'mod.task-management';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Task Management',
-  kind: 'horizontal',
-  dependsOn: ['mod.employees'],
-  permissions: ['tasks.read', 'tasks.manage', 'tasks.work'],
-  ownsTables: ['app.tasks'],
-  emits: ['task.created.v1', 'task.assigned.v1', 'task.status_changed.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 const PRIORITIES = ['low', 'normal', 'high'] as const;
 const SUBJECT_TYPES = ['order', 'booking', 'customer', 'stock_item', 'conversation'] as const;

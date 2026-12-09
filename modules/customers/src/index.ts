@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   forbidden,
@@ -19,17 +19,8 @@ import {
 /** Customer Profiles (#08): the single source of truth for who a customer is in a workspace. */
 export const MODULE_ID = 'mod.customer-profiles';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Customer Profiles',
-  kind: 'horizontal',
-  dependsOn: [],
-  permissions: ['customers.read', 'customers.manage', 'customers.notes'],
-  ownsTables: ['app.customer_profiles', 'app.customer_notes'],
-  emits: ['customer.created.v1', 'customer.updated.v1', 'customer.note_added.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export interface CustomerProfile {
   id: string;

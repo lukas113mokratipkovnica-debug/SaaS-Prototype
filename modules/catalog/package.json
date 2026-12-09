@@ -24,6 +24,7 @@
     "@saas/db": "workspace:*",
     "@saas/events": "workspace:*",
     "@saas/execution": "workspace:*",
-    "@saas/module-kernel": "workspace:*"
+    "@saas/module-kernel": "workspace:*",
+    "@saas/module-sdk": "workspace:*"
   }
 }

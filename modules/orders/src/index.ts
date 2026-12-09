@@ -4,7 +4,7 @@ import type { Tx } from '@saas/db';
 import { lockItemsForSale } from '@saas/mod-catalog';
 import { findProfileForUser, getProfileById, resolveCustomerFor } from '@saas/mod-customer-profiles';
 import { consumeForOrder, InsufficientStockError, onHandFor, reverseForOrder } from '@saas/mod-inventory';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   forbidden,
@@ -31,21 +31,8 @@ export * from './state.js';
 /** Orders (#19): Workflow A, order to fulfilment. Single source of truth for orders. */
 export const MODULE_ID = 'mod.orders';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Orders',
-  kind: 'horizontal',
-  dependsOn: ['mod.digital-catalogue', 'mod.customer-profiles', 'mod.stock-management'],
-  permissions: ['orders.read', 'orders.manage', 'orders.place_own', 'orders.read_own'],
-  ownsTables: ['app.orders', 'app.order_items', 'app.order_status_changes', 'app.order_counters'],
-  emits: ['order.submitted.v1', 'order.status_changed.v1'],
-  blockedOn: [
-    'F2 module registry/entitlements (EntitlementGate adapter)',
-    'F1 apps/api routes and session-based actor resolution',
-    'Payments (#24, phase C): orders are not paid online; no money moves',
-  ],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export interface OrderLineView {
   lineNo: number;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   fromBigint,
@@ -22,17 +22,8 @@ import {
  */
 export const MODULE_ID = 'mod.stock-management';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Stock Management',
-  kind: 'horizontal',
-  dependsOn: [],
-  permissions: ['inventory.read', 'inventory.manage'],
-  ownsTables: ['app.stock_items', 'app.stock_movements'],
-  emits: ['stock_item.created.v1', 'stock.moved.v1', 'stock.below_threshold.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export type Unit = 'pcs' | 'g' | 'ml';
 export type MovementReason = 'receipt' | 'order_consumption' | 'order_reversal' | 'adjustment' | 'correction';

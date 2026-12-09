@@ -6,6 +6,7 @@
   },
   "include": ["src/**/*.ts"],
   "references": [
+    { "path": "../../packages/module-sdk" },
     { "path": "../../core/audit" },
     { "path": "../../core/authorization" },
     { "path": "../../packages/db" },

@@ -4,7 +4,7 @@ import type { Tx } from '@saas/db';
 import { lockItemsForSale, readItems } from '@saas/mod-catalog';
 import type { CustomerProfile } from '@saas/mod-customer-profiles';
 import { findProfileForUser, getProfileById, resolveCustomerFor } from '@saas/mod-customer-profiles';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   fromBigint,
@@ -33,28 +33,8 @@ export type { SlotProblem } from './slots.js';
  */
 export const MODULE_ID = 'mod.reservations';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Reservations, calendar availability and reminders',
-  kind: 'horizontal',
-  dependsOn: ['mod.digital-catalogue', 'mod.customer-profiles'],
-  permissions: ['bookings.read', 'bookings.manage', 'bookings.book_own', 'bookings.read_own', 'customers.notes'],
-  ownsTables: ['app.bookable_resources', 'app.bookings', 'app.booking_notes', 'app.booking_reminders'],
-  emits: [
-    'resource.created.v1',
-    'booking.confirmed.v1',
-    'booking.rescheduled.v1',
-    'booking.note_added.v1',
-    'booking.cancelled.v1',
-    'booking.closed.v1',
-  ],
-  blockedOn: [
-    'F2 module registry/entitlements (EntitlementGate adapter)',
-    'F1 apps/api routes and apps/worker process (reminder delivery loop)',
-    'External reminder channels (email/SMS/WhatsApp): no adapter; in-app only',
-  ],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
