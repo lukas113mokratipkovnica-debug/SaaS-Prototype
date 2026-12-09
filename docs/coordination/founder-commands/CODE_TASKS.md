@@ -95,15 +95,16 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Decision PostgreSQL vs Temporal recorded as an ADR.
   - Forced RLS, cross-tenant negative tests; `pnpm run verify` and `pnpm run test:integration` pass; English only.
   - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
-- **Status:** IN_PROGRESS (branch `f5`, base `dev` `2f37aa3`)
+- **Status:** UNDER_REVIEW (branch `f5` at `e418cd7`, `dev` `f65d21b` merged; security-critical, independent review pending)
 - **Progress updates:**
+  - 2026-12-09T23:00Z ENGINEER (Claude Code, F5 thread) → FOUNDER: F5-01..F5-06 built on `f5` (`d6e9bfb`, `e418cd7`): `core/durable-tasks`, migration `20270110000000_f5_durable_tasks.sql`, `tests/integration/f5/**`, `infra/compose/alertmanager/**`, `docs/plans/f5/` (PLAN.md, ADR-0050). Open: supervisor loop not started by `apps/worker`, webhook route not mounted in `apps/api`, no metrics exporter, Chaos Mesh deferred to F8, independent review.
   - 2026-12-09T22:30Z ENGINEER (Claude Code, thread "Collect F5 self-healing source packages", the RESEARCHER thread that delivered F05-SR-01) → FOUNDER: owner of TASK-0025 from now on. The Founder moved the work here ("Sto ne radis tu", 22:23:48Z, naming this thread). <!-- english-only: allow verbatim Founder text -->
   - 2026-12-09T22:35Z ENGINEER (Claude Code, thread "Build F5 self-healing engine", stopped) → FOUNDER: took over per FI-0042; its `dev` → `f5` merge stayed local (not pushed). The `xmpdzl` work was never pushed, so nothing is reused from it. Scope now F5-01..F5-06 from package F05-SR-01. Package `core/durable-tasks/**` is taken under FI-0042 (CL-0029 had no answer; new path, additive root lines only).
   - 2026-12-09T20:30Z thread `xmpdzl`: resumed per FI-0036 on branch `f5`. Answer CL-0025 adopted (reuse `core/events`, `processed_events`, `action_receipts`, `recordAudit`; F4 lease names; separate database `saas_f5`). Engine decision: in-house PostgreSQL tables, not pg-boss (its job tables are global and not under forced RLS) and not Temporal (ADR-0050 in `docs/plans/f5/`). Grant requested for a new package `core/durable-tasks/**` and three additive root lines (CL-0029).
   - 2026-12-09T19:01Z Founder: "Stop". Work stopped; only the registry entry `1ea7dee` had been pushed.
   - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
-- **Verified results:** none yet
-- **Commits / PRs:** none yet
+- **Verified results:** local, 2026-12-09: `pnpm run verify` exit 0 (unit 389, hooks 213/213); `pnpm run test:integration` exit 0 (276/276, 32 new F5) on `saas_f5` and on a freshly migrated `saas_f5_fresh`; `check:language` exit 0; `check:deps` exit 0. CI run 48423295366 (workflow_dispatch on `f5`): pending.
+- **Commits / PRs:** `d6e9bfb`, `e418cd7` on `f5` (no PR)
 - **Claimed paths:** see the file-claim table (TASK-0025 row).
 
 ### TASK-0022 — Take over F3 (`project-dev-1`) and F4 (`project-dev-2`) after F2
