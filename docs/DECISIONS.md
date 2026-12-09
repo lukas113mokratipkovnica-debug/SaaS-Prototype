@@ -125,6 +125,54 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 
 **Consequences:** ADR-0010 and FD-0014 are refined by this decision. The template "locale" setting covers date, number and currency formats and the time zone, not the language.
 
+## ADR-0020 — Universal Module Engine: SDK, registry, installations, entitlements, provisioning (Accepted)
+
+**Context:** Phase 02 V2.1 directive (FI-0015, FI-0029), started by FI-0028. F3 already built ten modules against draft contracts in `modules/kernel` (`ModuleManifestDraft`, a test-only `EntitlementGate`, a static permission table). The directive says to audit and integrate work that is ahead of the phase, not rebuild it. Plan: `docs/plans/f2/PLAN.md`.
+
+**Decision:**
+
+1. **Baseline.** F2 is built on `dev` after merging F3 (`a455202`). The F3 modules are the representative modules. F2 replaces the kernel drafts in place: one manifest schema, one registry, one entitlement gate.
+2. **Packages.**
+   - `packages/module-sdk`: the versioned manifest schema, configuration schema language, semantic versions and ranges, JSON Schema export and conformance helpers. It depends only on zod.
+   - `core/modules`: registry reads, the dependency resolver, installation lifecycle, entitlements and quotas, and the production `EntitlementGate`.
+   - `core/provisioning`: the provisioning saga.
+3. **The registry is platform data.**
+   - Taxonomy, module definitions and versions, templates and plans hold no tenant data. Like the F1 role catalog, these tables have no row-level security. `app_runtime` gets `SELECT` only.
+   - Only the registration pipeline writes them (`registry:sync`, run as `app_migrator` by the release pipeline, CI or locally). It validates every manifest of the first-party module packages in this repository and records a release row.
+   - A registered version is immutable: re-registering it with a different manifest digest is refused.
+   - Adding a module means a package plus one entry in the composition root. No core registry logic changes.
+4. **Catalog status.**
+   - ADR-0011 vocabulary: `proposed`, `in_development`, `tested`, `available`, `deprecated`, `retired`, plus a separate `blocked` flag with a reason. Directive names map as planned = proposed and testing = tested.
+   - Catalog status and per-workspace installation status are separate state machines.
+   - Tenants can activate `available` modules. `tested` modules activate only under a plan with the pre-release entitlement, which is the directive's "beta" (`docs/product/module-catalog.md`). Nothing else ever activates.
+5. **Installation lifecycle.**
+   - States: `installing`, `active`, `disabled`, `failed`, `retired`.
+   - Per-workspace installation runs no DDL. Schema migrations are platform-wide, additive dbmate migrations.
+   - Installing applies the configuration defaults with tenant overrides, the approved permission grants and the module's idempotent install hook, then the health check.
+   - Activation is idempotent under the installation row lock, with history rows, an action receipt, audit and outbox in the same transaction.
+   - An update is additive and keeps tenant overrides. Disabling stops execution and keeps data. Retirement keeps data.
+6. **Permissions.**
+   - A manifest declares permission keys, requested default grants per role and the roles a permission may ever be assigned to. It never grants anything itself.
+   - The pipeline rejects requests above a role's ceiling: customers get only own-data scopes, `support_readonly` only read scopes, and sensitive scopes are never defaulted below manager.
+   - Grants exist only per active installation and are enforced server-side at API and tool boundaries.
+7. **Entitlements and quotas.**
+   - Plans are platform data. A tenant holds one subscription to a plan; overrides are per tenant. No live billing (F9).
+   - Count quotas (workspaces, active modules, staff profiles) are checked under the tenant subscription row lock. Usage quotas use a conditional atomic update.
+   - No catalog-size constant exists anywhere (ADR-0011).
+8. **Provisioning.**
+   - One run per (owner, registration key). Tenant and workspace identifiers are allocated once at run creation.
+   - Each step runs in its own transaction under the run row lock and records its completion with its effects, so retries and concurrent requests never duplicate rows.
+   - A retry budget applies. A failed or incomplete workspace is not `active`, so F1's `resolveActor` refuses it.
+   - Assistant profiles (F4) and the memory namespace (F6) are ports. Without their adapter the step is recorded as not available with a reason, never faked.
+9. **UI.** Next.js shell after dependency verification (`docs/INTEGRATIONS.md`). English only (ADR-0019): no localization layer.
+10. **Numbering.** F2 ADRs use ADR-0020–ADR-0029. F2 migrations use timestamps `20261210000000`–`20261219235959`.
+
+**Consequences:**
+
+- F3 modules change from draft manifests to SDK manifests, and from the fixture gate to the production gate.
+- `dev` can promote to `push` only after F2 and the F3 HTTP adapters are independently reviewed.
+- F4 (`project-dev-2`) adopts the assistant-profile port when it merges `dev`.
+
 ## Open decisions for the human owner
 
 Nothing below was invented; each needs an owner answer before the phase that depends on it.
