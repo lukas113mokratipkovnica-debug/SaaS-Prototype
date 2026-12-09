@@ -42,6 +42,9 @@
     { "path": "./modules/staff" },
     { "path": "./modules/tasks" },
     { "path": "./modules/webchat" },
-    { "path": "./modules/overview" }
+    { "path": "./modules/overview" },
+    { "path": "./intelligence/gateway" },
+    { "path": "./intelligence/tools" },
+    { "path": "./intelligence/workforce" }
   ]
 }

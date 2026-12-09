@@ -20,6 +20,9 @@
     { "path": "./modules/tasks" },
     { "path": "./modules/webchat" },
     { "path": "./modules/overview" },
+    { "path": "./intelligence/gateway" },
+    { "path": "./intelligence/tools" },
+    { "path": "./intelligence/workforce" },
     { "path": "./tsconfig.tooling.json" }
   ]
 }
