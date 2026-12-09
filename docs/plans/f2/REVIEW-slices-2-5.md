@@ -29,6 +29,24 @@ Each fix has a regression test in `tests/integration/module-lifecycle-rules.test
 
 One suspected defect was checked and rejected. The owner check of the provisioning routes reads only one role binding, but the database allows exactly one active role per member (`role_bindings_one_active_idx`), so the read is correct. No change was made.
 
+## Independent review of the fixes (security-auditor, read-only)
+
+The review confirmed D1–D6. It also found the issues below in the F2 code around them. They are numbered N1–N7; these are finding numbers, not phases.
+
+| #   | Severity | Finding                                                                                                                                                   | State                                                                                                                                   |
+| --- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| N1  | Medium   | Any owner in a tenant could resume another workspace's provisioning run through `POST /v1/provisioning/workspaces`, and run its remaining steps as owner. | Fixed in `35260ca`: resume, retry and status require an active owner of that workspace (`workspace_conflict` or `not_found` otherwise). |
+| N2  | Low      | D5 blocked pilot tenants from provisioning another workspace. A plan mismatch was found only after the workspace was written.                             | Fixed in `35260ca`: the plan rules run before any write, and a pilot tenant keeps its own plan.                                         |
+| N3  | Low      | `install` could re-activate a disabled installation whose version had since been deprecated or retired.                                                   | Fixed in `35260ca`: it follows the enable rule (`not_entitled`).                                                                        |
+| N4  | Low      | The modules step held a pooled connection while the engine opened a second one, which can exhaust the pool under load.                                    | Fixed in `35260ca`: two short transactions around the per-run idempotent install.                                                       |
+| N5  | Info     | The first provisioning lets the tenant pick any public plan, and nothing binds that choice to billing.                                                    | Open until billing exists (server-side offer or checkout).                                                                              |
+| N6  | Info     | Workspace ids are chosen by the client, so `workspace_conflict` reveals that a UUID is in use. The old answer was an equal oracle.                        | Open: generate ids on the server in a later contract version.                                                                           |
+| N7  | Info     | The provisioning owner check ignored the status of the owner's workspace and of the tenant.                                                               | Fixed in `35260ca`: it requires an active owner workspace in an active tenant.                                                          |
+
+Four regression tests cover N1, N2, N3 and N7. They fail on `f390252` and pass on `35260ca`; both runs were made in this session. N4 is a structural change and is covered by the existing concurrent and repeated provisioning tests.
+
+`820345f` mounts the F3 routes in `server.ts` behind the production entitlement gate. This is deny by default: with no installation, every route answers `module_not_enabled`.
+
 ## Gaps: planned scope that is not done (continuation work, not defects)
 
 | Gap                                                                                                                                                                                                 | Plan slice | State                                                                                                                |
