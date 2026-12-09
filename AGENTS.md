@@ -6,7 +6,7 @@ Instructions for any AI coding agent working in this repository. Claude Code als
 
 A multi-tenant B2B2C business operating system: organizations (tenants) get isolated workspaces, industry templates, modular business services, and a governed digital workforce (AI assistants that act only through the business API). Specification: `docs/specifications/` (Croatian; summarised in English in `docs/ARCHITECTURE.md`).
 
-**Current phase: F0 bootstrap complete — engineering foundation only. No product features exist yet.** Do not start platform construction until the human owner issues the Master Construction Directive. Check `docs/PROJECT_STATUS.md` first.
+**Current phase: F1 Core Foundation (Amendment Phase 01) in progress on a development branch.** The owner issued the Phase 01 directive; later phases start only after the Phase 01 exit gate passes and the Founder approves. Check `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` on the newest branch first (see rule 11).
 
 ## Commands
 
@@ -31,7 +31,7 @@ database/migrations/ dbmate SQL migrations (schema app, RLS helper)
 tests/               unit (hooks), integration (database security foundation)
 scripts/             db tooling, upstream research collector
 infra/compose/       local PostgreSQL via Docker Compose
-docs/                project knowledge (start with PROJECT_STATUS.md and HANDOFF.md); docs/product/module-catalog.md
+docs/                project knowledge (start with PROJECT_STATUS.md and HANDOFF.md); docs/product/module-catalog.md; docs/coordination/PROTOCOL.md
 .claude/             Claude Code agents, skills, rules, hooks, settings
 ```
 
@@ -49,6 +49,7 @@ Planned structure (create directories only when they get real code): `apps/{web,
 8. **Language**: code, identifiers, comments, technical docs and commit messages in English; user-facing UI localized (hr, sl, en).
 9. **Module ecosystem (Architecture Amendment V2.1, ADR-0011, controlling)**: the module catalog is open-ended. Never hard-code a module, industry or template count, and never treat the directive's 60 modules as a maximum or completion criterion. Every module is a genuine domain (own rules, data model, workflows, permissions, tests) built on the Module SDK and shared core services; no renamed generic modules. Workspaces compose modules from several industries. Never present an unimplemented module as available; catalog status lives in `docs/product/module-catalog.md`. Rules: `.claude/rules/module-ecosystem.md`.
 10. **Git governance (ADR-0012)**: `main` belongs to the Founder. Agents push only to development branches, open pull requests, and never merge into `main` or use the Founder's identity.
+11. **Synchronization (permanent, ADR-0017, `docs/coordination/PROTOCOL.md`)**: GitHub is the single source of truth between Claude Project and Claude Code. Before any new task, fetch and compare the active development branch with `main` (unmerged work vs approved releases) and read the status docs from the repository, not from memory. After every phase and significant milestone, update `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` (completed tasks, branch, commit references, verified test results, blockers, next priorities) and push them to the active development branch. Never merge or push into `main`; final integration is the Founder's alone. Report any synchronization limit explicitly; uncommitted changes and inactive sessions are never assumed synchronized.
 
 ## Definition of done for any change
 

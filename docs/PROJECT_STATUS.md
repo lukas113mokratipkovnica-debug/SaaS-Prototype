@@ -1,40 +1,101 @@
 # Project status
 
-**Phase:** F0 Discovery / bootstrap — complete except BL-F0-01 (traceability matrix) and BL-F0-02 (full risk register).
-**Product features:** none. **Production readiness:** not claimed; no environment beyond local development exists.
-**Waiting for:** the owner's Master Construction Directive, a decision on the default branch and branch protection (OD-9), and open decisions OD-1…OD-5 (`docs/DECISIONS.md`).
-**Controlling amendment:** Architecture Amendment V2.1 (universal, open-ended module ecosystem) was integrated on 2026-12-09 (ADR-0011). The fixed 60-module catalog is superseded; the 60 modules are seed entries with status `proposed` in `docs/product/module-catalog.md`. **No module is implemented.**
-**Branches:** `main` exists on the remote and belongs to the Founder (ADR-0012); the repository's default branch is still `claude/model-opus-70bb9x` until the owner switches it. Amendment work is on `claude/project-thread-d5tggk`.
+Updated: 2026-12-09, Claude Code cloud session, per the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`, ADR-0017).
+
+**Phase:** Amendment **Phase 01** = F0 + F1.
+
+- F0 is complete except BL-F0-01 (traceability matrix) and BL-F0-02 (full risk register).
+- **F1 Core Foundation is in progress.** The database layer and core libraries exist. The API, worker, login flow and exit-gate tests do not. **The F1 exit gate is NOT met.**
+- Phase 02 (F2: Universal Module Engine) has not started. It starts only after the F1 exit gate passes and the Founder approves.
+
+**Product features:** none usable by a person yet.
+**Production readiness:** not claimed. No environment beyond local development exists.
+**Controlling requirements:** Architecture Amendment V2.1 (ADR-0011), Git governance (ADR-0012), Project Synchronization Protocol (ADR-0017).
+
+## Branches (checked with `git fetch` and `gh api` on 2026-12-09)
+
+| Branch                          | Role                                                                                                                                      | Head                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `main` (default)                | approved releases, Founder only                                                                                                           | `9895897` merge of PR #2 (F0 hardening); includes PR #1 (Amendment V2.1) |
+| `claude/f1-core-17968332289400` | **active development branch** (F1), unmerged                                                                                              | based on `9895897`; commits listed below                                 |
+| `claude/model-opus-70bb9x`      | superseded. Its PR #2 is merged. It still holds an older copy of the F1 WIP. Do not continue work on it. Deleting it needs owner approval | `1613462`                                                                |
+| `claude/project-thread-d5tggk`  | amendment branch, merged via PR #1                                                                                                        | —                                                                        |
+
+Unmerged F1 commits on the active branch, on top of `main`:
+
+- `7c2009c` guard probe for reviewers
+- `19e1f51` F1 core schema migration and integration tests
+- `630ac6e` WIP: db package and core modules
+- the synchronization-protocol commit that carries this file
 
 ## What exists
 
-| Area                                                                                                      | State                  | Evidence                                                                                                          |
-| --------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Specifications preserved, checksummed, analysed                                                           | done                   | `docs/specifications/` (+ `README.md` with inconsistencies I-1…I-8)                                               |
-| Capability inventory                                                                                      | done                   | `docs/CAPABILITIES.md`                                                                                            |
-| Claude Code configuration: `CLAUDE.md`, `AGENTS.md`, settings, 9 agents, 6 skills, 6 rules, 2 guard hooks | done, verified loading | `docs/TEST_REPORT.md`                                                                                             |
-| Toolchain: pnpm workspace, TS 6.0.3, ESLint 10, Prettier, Vitest 5                                        | done                   | `pnpm run verify` PASSED                                                                                          |
-| `packages/config`: fail-fast typed config                                                                 | done                   | 15 unit tests                                                                                                     |
-| Database foundation: role model, bootstrap, first migration (`app` schema, workspace-context function)    | done                   | 10 integration tests + mutation test                                                                              |
-| CI: quality, integration, security jobs; Dependabot; CODEOWNERS                                           | running on GitHub      | first run FAILED (TLS default), fixed; run 48325517501 PASSED all 3 jobs                                          |
-| OSS and model registry (102 repos, 23 models)                                                             | done, with stated gaps | `docs/INTEGRATIONS.md`, `docs/research/`                                                                          |
-| Architecture summary, ADRs, backlog, security, handoff                                                    | done                   | `docs/`                                                                                                           |
-| Amendment V2.1 + Git Identity Update preserved and integrated (ADR-0011, ADR-0012)                        | done (docs only)       | `docs/specifications/` (checksums), `docs/product/module-catalog.md`, `docs/ARCHITECTURE.md` §8/§10, BL-MOD-01…13 |
-| Universal Module Engine, Module SDK, any business module                                                  | not started            | planned for Phase 02 / F2 (BL-MOD-\*)                                                                             |
+| Area                                                                                                                                                                                                                                                                | State                     | Evidence                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Specifications preserved, checksummed and analysed (incl. Amendment V2.1, Git update, Sync Protocol)                                                                                                                                                                | done                      | `docs/specifications/` (`sha256sum -c SHA256SUMS`: 6/6 OK)                                                 |
+| Claude Code configuration: `CLAUDE.md`, `AGENTS.md`, settings, 9 agents, 6 skills, 7 rules, 2 guard hooks                                                                                                                                                           | done                      | hook self-test 190/190                                                                                     |
+| F0 security-audit fixes (H1, H2, M1–M5, L1–L9, I2, I4, I5)                                                                                                                                                                                                          | done, merged in PR #2     | `7fec562`, `89e56cd`. Independent re-review still missing (blocker B1)                                     |
+| Toolchain: pnpm workspace, TS 6.0.3, ESLint 10, Prettier, Vitest 5                                                                                                                                                                                                  | done                      | `pnpm run verify` PASSED                                                                                   |
+| `packages/config`: fail-fast typed config, role-bound database URLs                                                                                                                                                                                                 | done                      | unit tests                                                                                                 |
+| Database roles `app_migrator`, `app_runtime`, `app_worker`; bootstrap                                                                                                                                                                                               | done                      | integration tests (worker-role, foundation)                                                                |
+| F1 schema: tenants, workspaces, users, identities, memberships, invitations, sessions, roles/permissions catalog, support access grants, append-only audit and security events, outbox, processed events, action receipts. Forced RLS everywhere except the catalog | done, unmerged            | `database/migrations/20261209150000_core_foundation.sql`; `tests/integration/core-schema.test.ts` 25 tests |
+| `packages/db` (pool, transaction-local context, error helpers)                                                                                                                                                                                                      | written, unmerged         | exercised indirectly; dedicated tests pending                                                              |
+| `core/authorization` (role catalog, deny by default, no-escalation rules)                                                                                                                                                                                           | written, unit-tested      | `core/authorization/src/authorization.test.ts`                                                             |
+| `core/execution` (idempotent commands, request hash)                                                                                                                                                                                                                | written, unit-tested      | `core/execution/src/execution.test.ts`                                                                     |
+| `core/identity`, `core/audit`, `core/events`                                                                                                                                                                                                                        | written, **no tests yet** | —                                                                                                          |
+| `core/tenancy`, `packages/contracts`                                                                                                                                                                                                                                | placeholders only         | `export {};`                                                                                               |
+| `apps/api` (Fastify, OIDC login, CSRF, rate limits), `apps/worker`, dev IdP, two-org fixtures                                                                                                                                                                       | not started               | —                                                                                                          |
+| Threat model, traceability matrix, full risk register                                                                                                                                                                                                               | not started               | BL-F0-01/02                                                                                                |
+| Universal Module Engine, Module SDK, any business module                                                                                                                                                                                                            | not started               | Phase 02 / F2 (BL-MOD-\*)                                                                                  |
 
-## Gate summary (2026-12-09)
+## Verified gates on the active branch (2026-12-09, this session)
 
-PASSED: install, format, lint, typecheck, unit (82), hook self-test (74), migrations, integration (10), gitleaks, pnpm audit, actionlint (without shellcheck), spec checksums, config loading. GitHub CI: PASSED after one fix (run 48325517501). NOT RUN: browser E2E, SAST, SBOM. BLOCKED: Docker Compose (no daemon), image digest pin (Docker Hub unreachable). Details in `docs/TEST_REPORT.md`.
+| Gate                                                                                                 | Command                                             | Result                                                       | Status           |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------ | ---------------- |
+| Install                                                                                              | `pnpm install --frozen-lockfile`                    | exit 0                                                       | PASSED           |
+| Fast gates                                                                                           | `pnpm run verify`                                   | exit 0; format, lint, typecheck, unit 229/229, hooks 190/190 | PASSED           |
+| Migrations                                                                                           | `pnpm run db:status`                                | Applied 2, Pending 0                                         | PASSED           |
+| Integration                                                                                          | `pnpm run test:integration`                         | 3 files, 39/39; exit 0                                       | PASSED           |
+| Secret scan                                                                                          | `gitleaks dir . --redact --exit-code 1`             | no leaks found; exit 0                                       | PASSED           |
+| Dependency advisories                                                                                | `pnpm audit --audit-level=high`                     | no known vulnerabilities; exit 0                             | PASSED           |
+| Workflow lint                                                                                        | `actionlint`                                        | exit 0 (shellcheck not installed)                            | PASSED (partial) |
+| Spec integrity                                                                                       | `sha256sum -c SHA256SUMS` in `docs/specifications/` | 6/6 OK                                                       | PASSED           |
+| F1 exit-gate suite (API cross-tenant, IDOR, auth, pooling, outbox end to end, idempotency over HTTP) | —                                                   | not written yet                                              | NOT RUN          |
+| GitHub CI on the active branch                                                                       | —                                                   | runs on pull requests; no PR is open for this branch yet     | NOT RUN          |
+| Browser E2E, SAST, SBOM                                                                              | —                                                   | no UI; tools not installed (BL-SEC-03/04)                    | NOT RUN          |
+| Docker Compose                                                                                       | —                                                   | no Docker daemon in the cloud session                        | BLOCKED          |
 
-## Known limitations
+## Blockers
 
-- GitHub REST metadata (archived flags, releases, advisories) for third-party repositories could not be collected (403 outside session scope).
-- gitleaks and actionlint live in this session's `~/go/bin` only (BL-INF-05).
-- The guard hooks and settings are defense in depth. Branch protection is the real control and is not configured: no `main` branch exists yet, and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403). Until the owner resolves OD-9, nothing server-side prevents a direct or force push.
-- The security-critical F0 config (hooks, settings, DB roles, CI) was written by one session and has **not** had an independent review yet (BL-SEC-02).
+| #   | Blocker                                                                                                            | Owner   | Unblocks with                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------ |
+| B1  | The independent re-review of the F0 security fixes and the F1 schema was not completed: the run was interrupted    | Claude  | a `security-auditor` run on the active branch, then Founder review |
+| B2  | Real MFA: there is no production IdP, so privileged routes fail closed (ADR-0014)                                  | Founder | OD-3 (identity provider)                                           |
+| B3  | Branch protection on `main` is unavailable on the current GitHub plan (HTTP 403)                                   | Founder | OD-9                                                               |
+| B4  | Any local `.env` written before the F0 fixes is stale: role passwords changed and `DATABASE_WORKER_URL` is missing | Founder | refill it from `.env.example` on each machine                      |
+| B5  | Docker daemon unavailable in cloud sessions                                                                        | env     | local PostgreSQL cluster used instead (HANDOFF option B)           |
 
-## Next milestone
+## Next priorities (in order)
 
-Amendment Phase 01 = F0 + F1. F1 Foundation, after the directive: query-layer spike → tenancy + identity + authorization + audit → receipts/outbox/worker → Fastify API skeleton. Exit gate (directive §27): isolation and authorization pass negative tests.
+1. **F1 core libraries:**
+   - `core/tenancy` (membership resolution);
+   - `packages/contracts` (Zod schemas);
+   - tests for `core/identity`, `core/audit`, `core/events` and `packages/db`;
+   - a test that keeps the authorization catalog equal to `app.role_permissions`.
+2. **F1 API and worker:**
+   - `apps/api`: Fastify `/v1` with OIDC code flow + PKCE against a loopback dev IdP, sessions, CSRF, rate limits, the error shape and correlation IDs;
+   - `apps/worker`: outbox delivery as `app_worker`;
+   - two-organization fixtures.
 
-Then Phase 02 / F2: Universal Module Engine, Module SDK, composable templates, proven with representative modules (BL-MOD-01…10; choice tied to OD-1).
+   Verify each new dependency and record it in `docs/INTEGRATIONS.md` first.
+
+3. **F1 exit-gate tests over HTTP:**
+   - cross-tenant, IDOR, unauthenticated and unauthorized access;
+   - RLS, and context leakage through pooled connections;
+   - outbox atomicity and dedup;
+   - idempotency replay and conflict.
+
+   Then the CI job, and the build and start checks.
+
+4. Threat model, the independent security review (B1), and a Croatian report with READY / NOT READY for Phase 02.
+5. Phase 02 / F2 only after the Founder approves the F1 gate.

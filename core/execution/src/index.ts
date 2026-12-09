@@ -3,7 +3,7 @@ import type { DbContext, Pool, Tx } from '@saas/db';
 import { PG_UNIQUE_VIOLATION, pgConstraint, pgErrorCode, withContext } from '@saas/db';
 
 /**
- * Idempotent command execution (ADR-0014). The business write and its receipt commit in one
+ * Idempotent command execution (ADR-0016). The business write and its receipt commit in one
  * transaction. A retry with the same key and the same request returns the stored response; the
  * same key with a different request is a conflict. Receipts are per (workspace, actor, key).
  */

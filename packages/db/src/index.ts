@@ -1,7 +1,7 @@
 import pg from 'pg';
 
 /**
- * Database access for SaaS Prototype (ADR-0004, ADR-0011).
+ * Database access for SaaS Prototype (ADR-0004, ADR-0013).
  *
  * Every query runs inside `withContext`: one transaction whose tenant context is set with
  * transaction-local `set_config(..., true)`. Every context key is set on every transaction

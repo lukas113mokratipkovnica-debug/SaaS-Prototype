@@ -4,7 +4,7 @@ import type { Pool } from '@saas/db';
 import { withContext } from '@saas/db';
 
 /**
- * Identity (ADR-0012): users linked to verified OIDC (issuer, subject) pairs, never by e-mail, and
+ * Identity (ADR-0014): users linked to verified OIDC (issuer, subject) pairs, never by e-mail, and
  * server-side sessions. The browser holds an opaque random token; the database stores only its
  * SHA-256. CSRF tokens are derived from the session token, so they need no extra secret and die
  * with the session.
@@ -283,7 +283,7 @@ const MFA_METHODS = new Set(['mfa', 'otp', 'hwk', 'swk', 'sms', 'fpt', 'face', '
 
 /**
  * Step-up check for privileged actions: the session's authentication used a second factor and is
- * recent. With the dev IdP this never passes, which is the intended fail-closed state (ADR-0012).
+ * recent. With the dev IdP this never passes, which is the intended fail-closed state (ADR-0014).
  */
 export function hasRecentMfa(
   session: Pick<ActiveSession, 'amr' | 'authTime'>,

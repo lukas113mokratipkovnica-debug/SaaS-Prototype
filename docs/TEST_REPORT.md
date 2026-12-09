@@ -48,3 +48,22 @@ No application code exists, so there is no coverage of APIs, authorization, outb
 | Spec checksums      | `sha256sum -c docs/specifications/SHA256SUMS` | 5/5 OK (incl. the two new files)           | PASSED  |
 | Integration tests   | `pnpm run test:integration`                   | not run: no database change in this commit | NOT RUN |
 | Module engine tests | —                                             | no module engine exists yet (BL-MOD-*)     | NOT RUN |
+
+## F1 work in progress, rebased onto `main` (2026-12-09, branch `claude/f1-core-17968332289400`)
+
+Run in this cloud session on the tree that contains the F0 security fixes, the F1 core schema, the F1 core libraries and the synchronization-protocol docs.
+
+| Gate                    | Command                                               | Result                                                                                                | Status           |
+| ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------- |
+| Install                 | `pnpm install --frozen-lockfile`                      | exit 0                                                                                                | PASSED           |
+| Combined fast gates     | `pnpm run verify`                                     | exit 0; format, lint (0 warnings), typecheck (`tsc -b`), unit 5 files 229/229, hook self-test 190/190 | PASSED           |
+| Migrations              | `pnpm run db:status`                                  | Applied 2, Pending 0                                                                                  | PASSED           |
+| Integration             | `pnpm run test:integration`                           | 3 files, 39/39; exit 0                                                                                | PASSED           |
+| Secret scan             | `gitleaks dir . --redact --exit-code 1`               | "no leaks found"; exit 0                                                                              | PASSED           |
+| Dependency advisories   | `pnpm audit --audit-level=high`                       | "No known vulnerabilities found"; exit 0                                                              | PASSED           |
+| Workflow lint           | `actionlint`                                          | exit 0; shellcheck not installed                                                                      | PASSED (partial) |
+| Specification integrity | `sha256sum -c SHA256SUMS` (in `docs/specifications/`) | 6/6 OK, including the Synchronization Protocol                                                        | PASSED           |
+| F1 exit-gate suite      | —                                                     | API, worker and HTTP-level tests do not exist yet                                                     | NOT RUN          |
+| CI on this branch       | —                                                     | CI runs on pull requests; none is open for this branch                                                | NOT RUN          |
+
+These results cover the schema (RLS isolation, composite-key integrity, append-only triggers, outbox claiming as `app_worker`, idempotency receipts, sessions) and the unit-tested libraries. They do not cover login, HTTP authorization, or end-to-end outbox delivery. **The F1 exit gate is not met.**

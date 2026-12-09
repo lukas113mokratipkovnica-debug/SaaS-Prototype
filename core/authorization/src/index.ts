@@ -1,5 +1,5 @@
 /**
- * Authorization catalog and decisions (ADR-0013). Pure code, no I/O.
+ * Authorization catalog and decisions (ADR-0015). Pure code, no I/O.
  *
  * The catalog here is the source of truth. The database copy (app.roles, app.permissions,
  * app.role_permissions) must be equal; tests/integration/catalog.test.ts enforces it.

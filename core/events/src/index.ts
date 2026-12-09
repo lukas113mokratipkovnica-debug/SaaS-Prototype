@@ -3,7 +3,7 @@ import type { Pool, Tx } from '@saas/db';
 import { withContext } from '@saas/db';
 
 /**
- * Transactional outbox (ADR-0014). `enqueue` runs inside the business transaction. The worker
+ * Transactional outbox (ADR-0016). `enqueue` runs inside the business transaction. The worker
  * (role app_worker) claims due events with a lease, hands them to handlers and marks them
  * published, or reschedules them with capped exponential backoff and finally marks them dead.
  * Delivery is at least once; consumers deduplicate with `processOnce`.

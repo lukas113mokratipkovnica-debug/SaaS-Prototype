@@ -9,8 +9,9 @@ Primary technical specification of the platform, preserved verbatim. Integrity: 
 | `Autonomous_Business_OS_Master_Development_Prompt_v2.md` | Markdown, 629 lines | 107 KB | Croatian (headings partly English) | Normative execution directive: 31 sections, the 60-module catalog (now illustrative, see Amendment V2.1), the model registry, and phase gates F0–F10. |
 | `SaaS_Prototype_Architecture_Amendment_V2_1.txt` | Text, 10 sections | 6.4 KB | English | **Controlling amendment (approved 2026-12-09):** universal, continuously extensible module ecosystem; supersedes every fixed 60-module requirement. Recorded as ADR-0011. |
 | `SaaS_Prototype_Git_Identity_Update.txt` | Text | 0.9 KB | English | Git governance: `main` is the protected default branch; Claude works only on development branches; the Founder integrates into `main` with his own identity. Recorded as ADR-0012. |
+| `SaaS_Prototype_Project_Synchronization_Protocol.txt` | Text | 1.3 KB | English | **Permanent synchronization protocol (owner instruction, 2026-12-09):** GitHub is the single source of truth between Claude Project and Claude Code; status and handoff docs are updated and pushed to the development branch after every phase and milestone; `main` stays under the Founder's exclusive control. Recorded as ADR-0017; operating procedure in `docs/coordination/PROTOCOL.md`. |
 
-Verified on 2026-12-09: all three files open and parse. PDF text was extracted with `pdftotext` (poppler) and read in full.
+Verified on 2026-12-09: all files open and parse (`sha256sum -c SHA256SUMS` passes). PDF text was extracted with `pdftotext` (poppler) and read in full.
 
 ## Precedence (from the directive §01)
 
