@@ -34,6 +34,7 @@ import {
   listMembers,
   listMyWorkspaces,
   openSupportAccess,
+  resolveActor,
   revokeSupportAccess,
   withWorkspace,
 } from '@saas/tenancy';
@@ -497,6 +498,13 @@ describe('support access (founder/platform)', () => {
     await expect(withWorkspace(runtime, three.access, () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
       WorkspaceAccessDeniedError,
     );
+    // A refused support lookup leaves the transaction context as it found it (finding N4).
+    const after = await withContext(runtime, { userId: three.admin.userId }, async (tx) => {
+      const actor = await resolveActor(tx, three.admin.userId, org.workspaceId, three.session.sessionId);
+      return { actor, context: { ...tx.context } };
+    });
+    expect(after.actor).toBeNull();
+    expect(after.context).toEqual({ userId: three.admin.userId });
   });
 });
 

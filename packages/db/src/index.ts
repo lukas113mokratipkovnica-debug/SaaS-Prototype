@@ -69,6 +69,8 @@ export interface Tx {
    * from data it already read in this transaction (for example the user of a session).
    */
   setContext(ctx: DbContext): Promise<void>;
+  /** Replace the whole context (keys not given are cleared), for example to undo a widening. */
+  resetContext(ctx: DbContext): Promise<void>;
   readonly context: Readonly<DbContext>;
 }
 
@@ -131,6 +133,11 @@ export async function withContext<T>(
       async setContext(next) {
         validate(next);
         current = { ...current, ...next };
+        await applyContext(client, current);
+      },
+      async resetContext(next) {
+        validate(next);
+        current = { ...next };
         await applyContext(client, current);
       },
       get context() {

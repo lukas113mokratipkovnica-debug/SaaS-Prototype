@@ -111,12 +111,19 @@ async function claim(pool: Pool, options: ClaimOptions): Promise<{ events: Outbo
   const token = randomUUID();
   const maxAttempts = options.maxAttempts ?? DEFAULT_RETRY.maxAttempts;
   return withContext(pool, {}, async (tx) => {
+    // Bounded and SKIP LOCKED, like the claim itself, so concurrent workers never wait on each other
+    // here (re-review finding N7). Every worker must use the same `maxAttempts` (DEFAULT_RETRY).
     const exhausted = await tx.query(
-      `UPDATE app.outbox_events
+      `UPDATE app.outbox_events o
           SET status = 'dead', claimed_until = NULL, claim_token = NULL,
-              last_error = coalesce(last_error, 'attempt limit reached: lease expired without a result')
-        WHERE status = 'pending' AND attempts >= $1 AND (claimed_until IS NULL OR claimed_until < now())`,
-      [maxAttempts],
+              last_error = coalesce(o.last_error, 'attempt limit reached: lease expired without a result')
+        WHERE (o.workspace_id, o.id) IN (
+              SELECT workspace_id, id FROM app.outbox_events
+               WHERE status = 'pending' AND attempts >= $1 AND (claimed_until IS NULL OR claimed_until < now())
+               ORDER BY available_at, id
+               LIMIT $2
+               FOR UPDATE SKIP LOCKED)`,
+      [maxAttempts, options.limit],
     );
     const { rows } = await tx.query<OutboxRow>(
       `UPDATE app.outbox_events o

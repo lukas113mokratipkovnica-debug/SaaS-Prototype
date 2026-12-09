@@ -45,6 +45,7 @@ import type { WorkspaceActor } from '@saas/authorization';
 import {
   acceptInvitation,
   changeMemberRole,
+  closeSupportGrantsForSessions,
   createInvitation,
   createOrganization,
   deactivateMember,
@@ -62,7 +63,8 @@ import {
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import type { ApiConfig } from './config.js';
-import { HttpError, toPublicError } from './errors.js';
+import { createDenialLimiter, type DenialLimiter } from './denials.js';
+import { HttpError, loggableError, toPublicError } from './errors.js';
 import { MODULE_NAME, type ModuleRegistration } from './module-host.js';
 import { decodeTransaction, encodeTransaction, type OidcLogin } from './oidc.js';
 import {
@@ -81,26 +83,13 @@ export interface AppDependencies {
   logger?: boolean;
   /** Business modules' routes, mounted under /v1/workspaces/:workspaceId/<name>. */
   modules?: readonly ModuleRegistration[];
+  /** Bounds denial security events per user and route; tests pass their own. */
+  denialLimiter?: DenialLimiter;
 }
 
 const CORRELATION_ID = /^[A-Za-z0-9._-]{8,64}$/;
 const LOGIN_TTL_SECONDS = 600;
 /** Rate-limit classes (per client IP, per process; see docs/SECURITY.md for the shared-store gap). */
-/**
- * Server log view of an unexpected error: name, code, message and stack only. PostgreSQL errors also
- * carry `detail`, `where` and parameter values that can contain row data (review finding I3).
- */
-function loggableError(error: unknown): Record<string, unknown> {
-  if (!(error instanceof Error)) return { type: typeof error };
-  const code = (error as { code?: unknown }).code;
-  return {
-    type: error.name,
-    message: error.message.slice(0, 500),
-    ...(typeof code === 'string' ? { code } : {}),
-    ...(error.stack === undefined ? {} : { stack: error.stack }),
-  };
-}
-
 const RATE = {
   default: { max: 600, timeWindow: '1 minute' },
   auth: { max: 20, timeWindow: '1 minute' },
@@ -183,15 +172,19 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   /** Session user per request, so the error handler can attribute denials (review finding L4). */
   const requestUser = new WeakMap<FastifyRequest, string>();
+  const denialLimiter = deps.denialLimiter ?? createDenialLimiter();
 
   /**
    * Persist an authorization denial as a security event in its own transaction: the request's
-   * transaction rolled back with the error. Bounded by the per-client rate limit; a failure to
-   * record is logged and never changes the response.
+   * transaction rolled back with the error. At most a few per user and route per minute
+   * (`denials.ts`); a failure to record is logged and never changes the response.
    */
   const recordDenial = async (request: FastifyRequest, statusCode: number, reason?: string): Promise<void> => {
     const userId = requestUser.get(request);
     if (userId === undefined) return;
+    const route = request.routeOptions.url ?? 'unknown';
+    const admitted = denialLimiter.admit(`${userId} ${route}`);
+    if (admitted === null) return;
     const workspaceId = WorkspaceParams.loose().safeParse(request.params).data?.workspaceId;
     try {
       await withContext(pool, { userId }, (tx) =>
@@ -203,20 +196,22 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
           metadata: {
             status: statusCode,
             method: request.method,
-            route: request.routeOptions.url ?? 'unknown',
+            route,
+            ...(admitted.suppressedBefore > 0 ? { suppressedBefore: admitted.suppressedBefore } : {}),
             ...(workspaceId === undefined ? {} : { workspaceId }),
             ...(reason === undefined ? {} : { reason: reason.slice(0, 200) }),
           },
         }),
       );
     } catch (recordError) {
-      request.log.error({ err: recordError }, 'could not record denial');
+      request.log.error({ err: loggableError(recordError) }, 'could not record denial');
     }
   };
 
   app.setErrorHandler(async (error, request, reply) => {
     const mapped = toPublicError(error);
-    if (error instanceof ForbiddenError) await recordDenial(request, mapped.statusCode, error.reason);
+    if (error instanceof ForbiddenError && !error.recorded)
+      await recordDenial(request, mapped.statusCode, error.reason);
     else if (error instanceof WorkspaceAccessDeniedError) await recordDenial(request, mapped.statusCode);
     if (mapped.statusCode >= 500) request.log.error({ err: loggableError(error) }, 'request failed');
     else if (mapped.logReason !== undefined) request.log.info({ reason: mapped.logReason }, mapped.code);
@@ -327,6 +322,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.post('/v1/auth/logout', async (request, reply) => {
     const a = await auth(request);
     await revokeSession(pool, a.token, request.id);
+    await closeSupportGrantsForSessions(pool, { userId: a.session.userId, sessionId: a.session.sessionId }, request.id);
     clearSessionCookie(reply, secure);
     return reply.code(204).send();
   });
@@ -334,6 +330,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.post('/v1/auth/sessions/revoke-all', async (request, reply) => {
     const a = await auth(request);
     const revoked = await revokeAllSessions(pool, a.session.userId, 'revoke_all', request.id);
+    await closeSupportGrantsForSessions(pool, { userId: a.session.userId }, request.id);
     clearSessionCookie(reply, secure);
     return send(reply, 200, LogoutResponse, { revoked });
   });

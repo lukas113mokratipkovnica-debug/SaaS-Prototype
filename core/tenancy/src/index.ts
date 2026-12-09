@@ -27,7 +27,11 @@ export class WorkspaceAccessDeniedError extends Error {
 }
 
 export class ForbiddenError extends Error {
-  constructor(readonly reason: string) {
+  /** `recorded`: the service already stored this denial as a security event; the API need not. */
+  constructor(
+    readonly reason: string,
+    readonly recorded = false,
+  ) {
     super('forbidden');
     this.name = 'ForbiddenError';
   }
@@ -136,14 +140,19 @@ export async function resolveActor(
   );
   const g = grant.rows[0];
   if (!g) return null;
-  // The workspace row is visible to a non-member only under its own context.
+  // The workspace row is visible to a non-member only under its own context. The widening is undone
+  // when access is refused, so no caller can continue with it (re-review finding N4).
+  const before = { ...tx.context };
   await tx.setContext({ tenantId: g.tenant_id, workspaceId });
   const live = await tx.query(
     `SELECT 1 FROM app.workspaces w JOIN app.tenants t ON t.id = w.tenant_id AND t.status = 'active'
       WHERE w.id = $1 AND w.tenant_id = $2 AND w.status = 'active'`,
     [workspaceId, g.tenant_id],
   );
-  if (live.rowCount !== 1) return null;
+  if (live.rowCount !== 1) {
+    await tx.resetContext(before);
+    return null;
+  }
   return { kind: 'support', userId, tenantId: g.tenant_id, workspaceId, role: 'support_readonly', grantId: g.id };
 }
 
@@ -187,10 +196,13 @@ export function withWorkspace<T>(
           targetId: actor.grantId,
           correlationId: access.correlationId,
         });
+        // From here on the transaction cannot write, whatever `fn` does: support access is
+        // read-only by construction, not only by each service's checks (re-review finding N1).
+        await tx.query('SET TRANSACTION READ ONLY');
       }
       return fn(tx, actor);
     },
-    // Support use is audited, so even read-only requests need a read-write transaction.
+    // Support use is audited first, so the transaction starts read-write and is switched above.
     { ...options, readOnly: false },
   );
 }
@@ -697,7 +709,14 @@ export async function acceptInvitation(
     await tx.setContext({ tenantId: inv.tenant_id, workspaceId: inv.workspace_id });
     // Same lock as every administrative change, so a concurrent deactivation or demotion of the
     // inviter either commits first (and is seen below) or waits for this acceptance.
-    await tx.query(`SELECT 1 FROM app.workspaces WHERE id = $1 FOR NO KEY UPDATE`, [inv.workspace_id]);
+    const workspace = await tx.query(
+      `SELECT 1 FROM app.workspaces w JOIN app.tenants t ON t.id = w.tenant_id AND t.status = 'active'
+        WHERE w.id = $1 AND w.status = 'active'
+        FOR NO KEY UPDATE OF w`,
+      [inv.workspace_id],
+    );
+    // Nobody joins a suspended or deleted workspace; the invitation stays as it is.
+    if (workspace.rowCount !== 1) throw new ConflictError('invitation_closed');
     if (!(await inviterMayStillGrant(tx, inv.tenant_id, inv.workspace_id, inv.id, role))) {
       await tx.query(
         `UPDATE app.invitations SET revoked_at = now(), version = version + 1
@@ -1086,7 +1105,7 @@ export async function openSupportAccess(
     });
     return { grantId, expiresAt };
   });
-  if ('denied' in result) throw new ForbiddenError(result.denied);
+  if ('denied' in result) throw new ForbiddenError(result.denied, true);
   return result;
 }
 
@@ -1133,5 +1152,48 @@ export async function revokeSupportAccess(
       correlationId,
       metadata: { workspaceId: g.workspace_id, grantId: request.grantId },
     });
+  });
+}
+
+/**
+ * Close the open support grants of `userId` (of one session, or all sessions) when the session ends,
+ * so the grant records match reality (re-review finding N8). The grants are already unusable once
+ * their session is gone; this only records the end. At most 50 per call (four-hour grants).
+ */
+export async function closeSupportGrantsForSessions(
+  pool: Pool,
+  request: { userId: string; sessionId?: string },
+  correlationId: string,
+): Promise<number> {
+  return withContext(pool, { userId: request.userId }, async (tx) => {
+    const { rows } = await tx.query<{ tenant_id: string; workspace_id: string; id: string }>(
+      `SELECT tenant_id, workspace_id, id FROM app.support_access_grants
+        WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
+          AND ($2::uuid IS NULL OR session_id = $2::uuid)
+        ORDER BY expires_at
+        LIMIT 50`,
+      [request.userId, request.sessionId ?? null],
+    );
+    for (const g of rows) {
+      await tx.setContext({ tenantId: g.tenant_id, workspaceId: g.workspace_id });
+      await tx.query(
+        `UPDATE app.support_access_grants SET revoked_at = now()
+          WHERE workspace_id = $1 AND id = $2 AND revoked_at IS NULL`,
+        [g.workspace_id, g.id],
+      );
+      await recordAudit(tx, {
+        tenantId: g.tenant_id,
+        workspaceId: g.workspace_id,
+        actorType: 'support',
+        actorId: request.userId,
+        action: 'support.access_revoked',
+        outcome: 'success',
+        targetType: 'support_access_grant',
+        targetId: g.id,
+        correlationId,
+        metadata: { reason: 'session_ended' },
+      });
+    }
+    return rows.length;
   });
 }

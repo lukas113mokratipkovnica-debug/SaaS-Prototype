@@ -61,6 +61,21 @@ const probeModule: ModuleRegistration = {
       const actor = await host.read(request, (_tx, actor) => Promise.resolve(actor));
       return reply.send({ workspaceId: actor.workspaceId, role: actor.role });
     });
+    // A buggy module that writes inside a read: support access must still not write (finding N1).
+    scope.get('/write-in-read', async (request, reply) => {
+      await host.read(request, (tx, actor) =>
+        recordAudit(tx, {
+          tenantId: actor.tenantId,
+          workspaceId: actor.workspaceId,
+          actorType: actor.kind === 'support' ? 'support' : 'user',
+          actorId: actor.userId,
+          action: 'probe.wrote_in_read',
+          outcome: 'success',
+          correlationId: request.id,
+        }),
+      );
+      return reply.send({ wrote: true });
+    });
     scope.post('/ping', async (request, reply) => {
       const result = await host.command(request, 'ping', request.body, async (tx, actor) => {
         await recordAudit(tx, {
@@ -690,6 +705,17 @@ describe('members and invitations', () => {
     expect(errorOf(cust)).toMatchObject({ details: { reason: 'invitation_closed' } });
   });
 
+  it('nobody joins a suspended workspace through an open invitation', async () => {
+    const org = await newOrg('susp-inv');
+    const invitee = await newUser('susp-invitee');
+    const token = await invite(org, org.owner, invitee.email, 'operator');
+    await asWorkspace(org, (tx) =>
+      tx.query(`UPDATE app.workspaces SET status = 'suspended' WHERE id = $1`, [org.workspaceId]),
+    );
+    const accept = await call('POST', '/v1/invitations/accept', invitee, { body: { token } });
+    expect(errorOf(accept)).toMatchObject({ details: { reason: 'invitation_closed' } });
+  });
+
   it('accept re-checks the inviter even when the invitation row was left open', async () => {
     const org = await newOrg('m1b');
     const inviter = await addMember(org, 'inviter', 'manager');
@@ -788,6 +814,12 @@ describe('audit and support access', () => {
     const body = { workspaceId: a.workspaceId, reason: 'Ticket 4711: owner cannot see the member list', minutes: 30 };
     const nonAdmin = await call('POST', '/v1/support/access', a.owner, { body });
     expect(errorOf(nonAdmin).code).toBe('forbidden');
+    // The service already recorded this denial; the API does not add a second event (finding N6).
+    const events = await migrator.query<{ event_type: string }>(
+      `SELECT event_type FROM app.security_events WHERE correlation_id = $1 ORDER BY event_type`,
+      [errorOf(nonAdmin).correlationId],
+    );
+    expect(events.rows.map((r) => r.event_type)).toEqual(['support_access.open_denied']);
 
     const admin = await newUser('admin');
     await migrator.query(
@@ -828,11 +860,16 @@ describe('audit and support access', () => {
     });
     expect(moduleWrite.statusCode).toBe(403);
     expect((await call('GET', `/v1/workspaces/${b.workspaceId}`, stepped)).statusCode).toBe(404);
+    // A module that writes inside a read cannot write as support (finding N1); as a member it can.
+    const sneaky = await call('GET', `/v1/workspaces/${a.workspaceId}/probe/write-in-read`, stepped);
+    expect(sneaky.statusCode).toBe(500);
+    expect((await call('GET', `/v1/workspaces/${a.workspaceId}/probe/write-in-read`, a.owner)).statusCode).toBe(200);
     const audit = (await call('GET', `/v1/workspaces/${a.workspaceId}/audit?limit=100`, a.owner)).json<{
       items: { action: string; actorId: string | null }[];
     }>();
     expect(audit.items.some((i) => i.action === 'support.access_used' && i.actorId === admin.userId)).toBe(true);
     expect(audit.items.some((i) => i.action === 'probe.pinged' && i.actorId === admin.userId)).toBe(false);
+    expect(audit.items.some((i) => i.action === 'probe.wrote_in_read' && i.actorId === admin.userId)).toBe(false);
 
     // Only the holder can revoke; afterwards the grant is gone.
     const strangerRevoke = await call('POST', `/v1/support/access/${grantId}/revoke`, a.owner);
@@ -840,6 +877,20 @@ describe('audit and support access', () => {
     expect((await call('POST', `/v1/support/access/not-a-uuid/revoke`, stepped)).statusCode).toBe(400);
     expect((await call('POST', `/v1/support/access/${grantId}/revoke`, stepped)).statusCode).toBe(204);
     expect((await call('GET', `/v1/workspaces/${a.workspaceId}`, stepped)).statusCode).toBe(404);
+
+    // Logout closes the grants of that session in the record, too (finding N8).
+    const again = { ...admin, ...(await sessionFor(admin.userId, mfaLogin)) };
+    const second = await call('POST', '/v1/support/access', again, { body });
+    expect(second.statusCode).toBe(201);
+    const secondId = second.json<{ grantId: string }>().grantId;
+    expect((await call('POST', '/v1/auth/logout', again)).statusCode).toBe(204);
+    const closed = await asWorkspace(a, (tx) =>
+      tx.query<{ revoked_at: Date | null }>(
+        `SELECT revoked_at FROM app.support_access_grants WHERE workspace_id = $1 AND id = $2`,
+        [a.workspaceId, secondId],
+      ),
+    );
+    expect(closed.rows[0]?.revoked_at).not.toBeNull();
   });
 
   it('records in-workspace and cross-tenant denials as security events (review finding L4)', async () => {
@@ -862,6 +913,16 @@ describe('audit and support access', () => {
       correlation_id: errorOf(foreign).correlationId,
       metadata: { status: 404, route: '/v1/workspaces/:workspaceId/members', workspaceId: b.workspaceId },
     });
+    // At most ten denial events per user and route per minute; the rest are counted (finding N5).
+    const noisy = await addMember(a, 'noisy-op', 'operator');
+    for (let i = 0; i < 15; i += 1) {
+      expect((await call('GET', `/v1/workspaces/${a.workspaceId}/audit`, noisy)).statusCode).toBe(403);
+    }
+    const noisyRows = await migrator.query(
+      `SELECT 1 FROM app.security_events WHERE user_id = $1 AND event_type = 'authz.denied'`,
+      [noisy.userId],
+    );
+    expect(noisyRows.rowCount).toBe(10);
     // The API role still cannot read security events.
     await expect(
       withContext(runtime, { userId: op.userId }, (tx) => tx.query('SELECT 1 FROM app.security_events')),

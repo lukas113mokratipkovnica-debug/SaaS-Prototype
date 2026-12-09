@@ -105,6 +105,22 @@ A read-only `security-auditor` subagent reviewed the F1 code at `06825a9`; it di
 | I6  | Info     | `action_receipts` are never purged.                                                             | Accepted for F1. A retention job is in the backlog.                                                                                                                                                      |
 | I7  | Info     | RLS shows the caller's own memberships in other tenants inside a workspace transaction.         | Accepted. This is the caller's own data. Module queries must always filter by `workspace_id` (module SDK rule, F2).                                                                                      |
 
+### Re-review of the fixes (BL-SEC-10, 2026-12-09)
+
+A second read-only `security-auditor` run checked `7ca85b0` and verified M1, L1–L5 and I3. It found no Critical, High or Medium issues. Its new items were fixed on `dev` with tests:
+
+| ID  | Severity | Finding                                                                              | Resolution                                                                                                                                                             |
+| --- | -------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N1  | Low      | A module `read` gave support actors a writable transaction.                          | `withWorkspace` switches support transactions to `READ ONLY` after the access audit. Test: probe module writing inside a read gets 500 for support and writes nothing. |
+| N2  | Info     | The denial-recording path logged raw pg errors.                                      | Uses `loggableError`.                                                                                                                                                  |
+| N3  | Info     | The stack's first line repeated the full message.                                    | The stack is logged without its first line. Unit test in `apps/api/src/errors.test.ts`.                                                                                |
+| N4  | Info     | `resolveActor` left a widened context when it refused.                               | New `Tx.resetContext` restores it. Test asserts the context afterwards.                                                                                                |
+| N5  | Low      | Every denial wrote one row, without bound.                                           | `denials.ts` records at most 10 per user and route per minute per process and counts the rest (`suppressedBefore`). Unit and HTTP tests. Retention: BL-SEC-08.         |
+| N6  | Info     | Support-open denials were recorded twice.                                            | `ForbiddenError(reason, recorded)`. The API skips denials the service already stored. Test.                                                                            |
+| N7  | Info     | The dead-letter update was unbounded and took locks.                                 | Bounded by the batch limit, with `SKIP LOCKED`. Workers must share `DEFAULT_RETRY.maxAttempts`.                                                                        |
+| N8  | Info     | Grants ended by their session kept `revoked_at` NULL; the FK blocks a session purge. | Logout and revoke-all close the grants (`closeSupportGrantsForSessions`). Test. A session purge must handle the FK first (BL-SEC-08).                                  |
+| —   | —        | Not introduced by the fixes: accept did not check workspace or tenant status.        | Accept now requires both to be active. Test.                                                                                                                           |
+
 ## Not yet in place (tracked in `docs/BACKLOG.md`)
 
 Branch protection and required checks; SAST (Semgrep) and OSV scanning; SBOM (syft) and signing (cosign); container image digest pinning (compose uses a tag); shellcheck in actionlint; real MFA (OD-3, ADR-0014: MFA-gated actions fail closed); a shared rate-limit store before more than one API replica; STRIDE models for later planes (AI gateway F4, connectors F5).

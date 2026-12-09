@@ -121,3 +121,19 @@ export function toPublicError(error: unknown): PublicError {
   }
   return { statusCode: 500, code: 'internal', message: 'An unexpected error occurred.' };
 }
+
+/**
+ * Server log view of an unexpected error: name, code, message and stack only. PostgreSQL errors also
+ * carry `detail`, `where` and parameter values that can contain row data (review finding I3).
+ */
+export function loggableError(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { type: typeof error };
+  const code = (error as { code?: unknown }).code;
+  return {
+    type: error.name,
+    message: error.message.slice(0, 500),
+    ...(typeof code === 'string' ? { code } : {}),
+    // The first stack line repeats the full message, which may echo input values.
+    ...(error.stack === undefined ? {} : { stack: error.stack.split('\n').slice(1).join('\n') }),
+  };
+}
