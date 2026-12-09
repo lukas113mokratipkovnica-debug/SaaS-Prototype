@@ -4,28 +4,6 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
-### TASK-0008 — Founder Command & Task Management Protocol
-
-- **Created:** 2026-12-09T16:38:38Z
-- **Founder instruction:** FI-0008 (verbatim in `README.md`); order set by FI-0009 ("Prvo napravi permanent founder command i task manager protocol …")
-- **Assigned agent:** Claude Code (F1 session)
-- **Phase:** cross-phase (process); done before the rest of F1, per FD-0006
-- **Priority:** P0
-- **Dependencies:** TASK-0007 (Synchronization Protocol)
-- **Acceptance criteria:**
-  - The eight registry files plus `README.md` exist under `docs/coordination/founder-commands/` on the coordination branch `claude/coordination`.
-  - Every existing Founder instruction is in `FOUNDER_INBOX.md`, verbatim or as a marked verbatim excerpt.
-  - All open work is registered with all twelve fields.
-  - The file-claim table is in place.
-  - The protocol is integrated into `CLAUDE.md`, `AGENTS.md` and `docs/coordination/PROTOCOL.md` on the development branch, with existing instructions preserved, and recorded as an ADR.
-  - Pushed. Nothing goes to `main`.
-- **Status:** IN_PROGRESS
-- **Progress updates:**
-  - 2026-12-09T16:38Z Claude Code: synchronized (fetch; `main` = `9895897`; PR #3 open with CI green on `763db40`). Created `claude/coordination` from `main` and wrote the registry.
-- **Verified results:** none yet
-- **Commits / PRs:** none yet
-- **Claimed paths:** `docs/coordination/**`, `CLAUDE.md`, `AGENTS.md`, `docs/specifications/README.md`, `docs/specifications/SHA256SUMS`
-
 ### TASK-0009 — F1 remainder: contracts, API, worker, dev IdP, fixtures
 
 - **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)
@@ -45,11 +23,12 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
     - Every new dependency is verified and recorded in `docs/INTEGRATIONS.md` before it is added.
     - Every route has a positive test and a negative test (unauthenticated, unauthorized, cross-tenant).
     - `pnpm run verify` and `pnpm run test:integration` pass.
-- **Status:** ASSIGNED
+- **Status:** IN_PROGRESS
 - **Progress updates:**
   - 2026-12-09T16:38Z Claude Code: waiting for TASK-0008. Libraries it builds on are done (TASK-0004).
+  - 2026-12-09T16:47Z Claude Code: TASK-0008 is done; started. Branch `claude/f1-api-179683475822890`.
 - **Verified results:** none yet
-- **Commits / PRs:** will land on `claude/f1-core-17968332289400` (PR #3)
+- **Commits / PRs:** will land on `claude/f1-api-179683475822890` (no PR yet)
 - **Claimed paths:** see `SHARED_TASKS.md` → file claims (TASK-0009)
 
 ### TASK-0011 — F1 exit gate: HTTP-level tests, build/start, threat model, READY / NOT READY report
@@ -107,6 +86,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 - **Status:** UNDER_REVIEW
 - **Progress updates:**
   - 2026-12-09 Claude Code: complete, with 63/63 integration tests. Found and fixed a stale-build test setup and an idempotency race. Waiting for independent review.
+  - 2026-12-09T16:42:41Z: merged into `main` by the Founder (PR #3, `95ed049`). It stays UNDER_REVIEW until TASK-0010 reports.
 - **Verified results:** `pnpm run verify` exit 0 (unit 229/229, hooks 190/190); `pnpm run test:integration` exit 0 (63/63); GitHub CI on `763db40`: 3/3 jobs success
-- **Commits / PRs:** `19e1f51`, `630ac6e`, `763db40` on `claude/f1-core-17968332289400` (PR #3, open)
-- **Claimed paths:** `core/**`, `packages/db/**`, `database/migrations/20261209150000_core_foundation.sql` (held by TASK-0009 while F1 continues)
+- **Commits / PRs:** `19e1f51`, `630ac6e`, `763db40`, merged in PR #3 (`95ed049`)
+- **Claimed paths:** none of its own. `core/**` and `packages/**` are held by TASK-0009 while F1 continues

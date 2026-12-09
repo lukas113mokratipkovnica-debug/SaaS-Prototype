@@ -9,6 +9,19 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0008 — Registry integrated into `main` (PR #4)
+
+- **Date:** 2026-12-09T16:44:47Z
+- **Source:** the Founder merged PR #4 on GitHub (CL-0008)
+- **Decision:** the Founder Command Center registry is part of `main`. This accepts proposal P-1.
+
+### FD-0007 — F1 schema and core libraries integrated into `main` (PR #3)
+
+- **Date:** 2026-12-09T16:42:41Z
+- **Source:** the Founder merged PR #3 on GitHub (CL-0007)
+- **Decision:** the work through `763db40` is in `main`: the F1 schema, the core libraries and the Synchronization Protocol.
+- **Note (Claude Code):** the merge is the Founder's call. The author-independent security review (TASK-0010) is still open, and its findings, if any, will be fixed on a development branch.
+
 ### FD-0006 — Order of work: protocol → F1 → Phase 2
 
 - **Date:** 2026-12-09, shortly before 16:38 UTC
@@ -62,17 +75,18 @@ Rules: `README.md`.
 
 ## Open questions for the Founder
 
-| #   | Question                                                                                                                                  | Needed by                      | Related            |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
-| Q-1 | Does the Phase 03 session (`fgto52`) work in parallel now, before the F2 module engine exists? If so, on which base and with which paths? | now                            | TASK-0014, FD-0001 |
-| Q-2 | Who does the independent review of F0/F1: Claude Project, or a separate `security-auditor` session?                                       | before merging PR #3           | TASK-0010          |
-| Q-3 | Identity provider (OD-3). It unblocks real MFA                                                                                            | before the first external user | TASK-0015          |
-| Q-4 | Branch protection on `main` (OD-9): upgrade the plan, make the repository public, or accept review by convention?                         | now                            | TASK-0016          |
-| Q-5 | First vertical and the representative modules that prove the module engine (OD-1)                                                         | start of Phase 02              | TASK-0013          |
-| Q-6 | OD-2 (hosting and region), OD-5 (model providers and budget), OD-6 (pricing), OD-7 (RPO/RTO), OD-8 (legal review)                         | see `docs/DECISIONS.md`        | —                  |
+| #   | Question                                                                                                                                                  | Needed by                      | Related            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
+| Q-1 | Does the Phase 03 session (`fgto52`) work in parallel now, before the F2 module engine exists? If so, on which base and with which paths?                 | now                            | TASK-0014, FD-0001 |
+| Q-2 | Who does the independent review of F0/F1: Claude Project, or a separate `security-auditor` session?                                                       | before merging PR #3           | TASK-0010          |
+| Q-3 | Identity provider (OD-3). It unblocks real MFA                                                                                                            | before the first external user | TASK-0015          |
+| Q-4 | Branch protection on `main` (OD-9): upgrade the plan, make the repository public, or accept review by convention?                                         | now                            | TASK-0016          |
+| Q-5 | First vertical and the representative modules that prove the module engine (OD-1)                                                                         | start of Phase 02              | TASK-0013          |
+| Q-7 | May the superseded branches `claude/f1-core-17968332289400` and `claude/model-opus-70bb9x` be deleted? Their content is in `main` or on the active branch | any time                       | CL-0009            |
+| Q-6 | OD-2 (hosting and region), OD-5 (model providers and budget), OD-6 (pricing), OD-7 (RPO/RTO), OD-8 (legal review)                                         | see `docs/DECISIONS.md`        | —                  |
 
 ## Proposals (agent-generated, not decisions)
 
-- **P-1 (Claude Code):**
+- **P-1 (Claude Code), accepted by the Founder in FD-0008:**
   - Merge `claude/coordination` into `main` whenever convenient. It holds documentation only, so `main` carries the registry too.
   - Development branches keep merging `claude/coordination` to stay current.

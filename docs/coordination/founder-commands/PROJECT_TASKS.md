@@ -12,7 +12,7 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
   - FI-0008: "Claude Project is responsible for strategic planning, research, supervision and independent reviews."
 - **Assigned agent:** Claude Project. It is the author-independent reviewer; Claude Code wrote the code. Fallback, if the Founder prefers: the read-only `security-auditor` agent in a separate Claude Code session, followed by Founder review.
 - **Phase:** F1 / Amendment Phase 01
-- **Priority:** P0. It blocks a READY verdict for F1, and it blocks merging PR #3.
+- **Priority:** P0. It blocks a READY verdict for F1. PR #3 was merged by the Founder before the review (FD-0007).
 - **Dependencies:** TASK-0003, TASK-0004. Later also TASK-0009.
 - **Acceptance criteria:**
   - Findings are traced to file:line with severity (method: `.claude/skills/security-audit`). They cover:
@@ -28,7 +28,7 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
 - **Progress updates:**
   - 2026-12-09 Claude Code: an earlier re-review by a subagent was interrupted before it produced a result. Nothing is reviewed yet.
 - **Verified results:** none yet
-- **Commits / PRs:** to review: `7fec562`, `89e56cd` (merged); `19e1f51`, `630ac6e`, `763db40` (PR #3)
+- **Commits / PRs:** to review, all now in `main`: `7fec562`, `89e56cd` (PR #2); `19e1f51`, `630ac6e`, `763db40` (PR #3)
 - **Claimed paths:** none (read-only)
 
 ### TASK-0012 — F0 remainder: specification traceability matrix and full risk register
