@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0039 — All work on `dev`; promote to `push` once F1–F4 are done on `dev`
+
+- **Received:** 2026-12-09, about 22:05Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
+- **Verbatim:** "Sve sta se treba pushat ide na push granu sve sto se radi je u dev grani. U dev grani ako imas gotove od f1-f4 onda se pusha u push granu."
+- **Reading (Claude Code):** confirms the branch model (FI-0019, PROTOCOL §2a). Work in progress lands on `dev`, not on a session branch alone. `push` is advanced from `dev` (fast-forward) only when F1–F4 are finished on `dev`, with all gates green and an independent review. F2 is not finished yet (slices 6–7), and F3/F4 are not yet merged into `dev`, so `push` stays at `2d325b8` for now. ENGINEER (Claude Code) → FOUNDER: `dev` was fast-forwarded to `f6bb4b9` (the reviewed F2 fixes and the F3 module manifests).
+- **Tasks:** TASK-0013 (F2), TASK-0022 (F3/F4)
+
 ### FI-0038 — Do not touch F5–F8: another session prepares their code
 
 - **Received:** 2026-12-09, about 21:50Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
