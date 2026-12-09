@@ -1164,8 +1164,10 @@ export async function revokeSupportAccess(
 }
 
 /**
- * Close the open support grants of `userId` (of one session, or all sessions) when the session ends,
- * so the grant records match reality (re-review finding N8). The grants are already unusable once
+ * Close open support grants of `userId` so the grant records match reality (re-review findings N8,
+ * I-4). With `sessionId`, the grants of that session; without it, every open grant whose session is
+ * no longer live (revoked, idle or past its absolute expiry), so a new login, logout or revoke-all
+ * also closes grants of sessions that ended some other way. The grants are already unusable once
  * their session is gone; this only records the end. At most 50 per call (four-hour grants).
  */
 export async function closeSupportGrantsForSessions(
@@ -1175,20 +1177,35 @@ export async function closeSupportGrantsForSessions(
 ): Promise<number> {
   return withContext(pool, { userId: request.userId }, async (tx) => {
     const { rows } = await tx.query<{ tenant_id: string; workspace_id: string; id: string }>(
-      `SELECT tenant_id, workspace_id, id FROM app.support_access_grants
-        WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
-          AND ($2::uuid IS NULL OR session_id = $2::uuid)
-        ORDER BY expires_at
+      `SELECT g.tenant_id, g.workspace_id, g.id FROM app.support_access_grants g
+        WHERE g.user_id = $1 AND g.revoked_at IS NULL AND g.expires_at > now()
+          AND CASE WHEN $2::uuid IS NOT NULL THEN g.session_id = $2::uuid
+                   ELSE NOT EXISTS (SELECT 1 FROM app.sessions s
+                                     WHERE s.id = g.session_id AND s.revoked_at IS NULL
+                                       AND s.idle_expires_at > now() AND s.absolute_expires_at > now())
+              END
+        ORDER BY g.expires_at
         LIMIT 50`,
       [request.userId, request.sessionId ?? null],
     );
+    let closed = 0;
     for (const g of rows) {
       await tx.setContext({ tenantId: g.tenant_id, workspaceId: g.workspace_id });
-      await tx.query(
+      const updated = await tx.query(
         `UPDATE app.support_access_grants SET revoked_at = now()
           WHERE workspace_id = $1 AND id = $2 AND revoked_at IS NULL`,
         [g.workspace_id, g.id],
       );
+      // A concurrent revoke already recorded the end (I-4b): no second audit row.
+      if (updated.rowCount !== 1) continue;
+      closed += 1;
+      await recordSecurityEvent(tx, {
+        userId: request.userId,
+        eventType: 'support_access.revoked',
+        outcome: 'success',
+        correlationId,
+        metadata: { workspaceId: g.workspace_id, grantId: g.id, reason: 'session_ended' },
+      });
       await recordAudit(tx, {
         tenantId: g.tenant_id,
         workspaceId: g.workspace_id,
@@ -1202,6 +1219,6 @@ export async function closeSupportGrantsForSessions(
         metadata: { reason: 'session_ended' },
       });
     }
-    return rows.length;
+    return closed;
   });
 }

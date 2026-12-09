@@ -66,6 +66,7 @@ Prioritized. Phases follow directive §27, aligned with Architecture Amendment V
 | BL-SEC-08 | P2  | Retention for `action_receipts` (purge after the idempotency window) and for `security_events` (review I6)                                                                                                                                                                                         | before first production data |
 | BL-SEC-09 | P2  | Server-minted correlation id; keep the client's `x-correlation-id` as a separate field in audit (review I1)                                                                                                                                                                                        | observability work (F2+)     |
 | BL-SEC-10 | P1  | Independent re-review of the TASK-0020 fixes (M1, L1–L5, I3)                                                                                                                                                                                                                                       | before F1 is called reviewed |
+| BL-SEC-11 | P2  | Module SDK hardening (third review I-5, I-6): read transactions `READ ONLY` for every actor, no raw pool for modules, refuse transaction control in `Tx.query`; tenant suspension locks the tenant's workspace rows first                                                                          | F2 Module SDK                |
 
 ## Infrastructure and environment
 

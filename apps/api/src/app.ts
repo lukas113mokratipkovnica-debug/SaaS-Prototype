@@ -183,7 +183,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     const userId = requestUser.get(request);
     if (userId === undefined) return;
     const route = request.routeOptions.url ?? 'unknown';
-    const admitted = denialLimiter.admit(`${userId} ${route}`);
+    const admitted = denialLimiter.admit(userId, route);
     if (admitted === null) return;
     const workspaceId = WorkspaceParams.loose().safeParse(request.params).data?.workspaceId;
     try {
@@ -205,6 +205,50 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       );
     } catch (recordError) {
       request.log.error({ err: loggableError(recordError) }, 'could not record denial');
+    }
+  };
+
+  /**
+   * Write the counts of denials that were suppressed and that no later recorded denial will carry
+   * (re-review finding L-1): once a minute, and for every pending count when the server closes.
+   */
+  const flushSuppressedDenials = async (all: boolean): Promise<void> => {
+    for (const o of denialLimiter.takeOverflow({ all })) {
+      try {
+        await withContext(pool, { userId: o.userId }, (tx) =>
+          recordSecurityEvent(tx, {
+            userId: o.userId,
+            eventType: 'authz.denied_suppressed',
+            outcome: 'denied',
+            correlationId: randomUUID(),
+            metadata: { route: o.route, suppressed: o.suppressed },
+          }),
+        );
+      } catch (flushError) {
+        app.log.error({ err: loggableError(flushError) }, 'could not record suppressed denials');
+      }
+    }
+  };
+  const denialFlushTimer = setInterval(() => void flushSuppressedDenials(false), 60_000);
+  denialFlushTimer.unref();
+  app.addHook('onClose', async () => {
+    clearInterval(denialFlushTimer);
+    await flushSuppressedDenials(true);
+  });
+
+  /**
+   * Record the end of support grants whose session ended (findings N8, I-4). The session itself is
+   * already revoked and the grants are unusable without it, so a failure here is logged and never
+   * turns a completed logout or login into an error.
+   */
+  const closeEndedSupportGrants = async (
+    request: FastifyRequest,
+    target: { userId: string; sessionId?: string },
+  ): Promise<void> => {
+    try {
+      await closeSupportGrantsForSessions(pool, target, request.id);
+    } catch (closeError) {
+      request.log.error({ err: loggableError(closeError) }, 'could not close support grants');
     }
   };
 
@@ -315,6 +359,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     const previous = request.cookies[names.session];
     if (previous !== undefined && previous !== '') await revokeSession(pool, previous, request.id);
     const session = await createSession(pool, { userId: result.userId, login });
+    await closeEndedSupportGrants(request, { userId: result.userId });
     setSessionCookie(reply, secure, session.token, session.absoluteExpiresAt);
     return reply.redirect(new URL('/', config.WEB_ORIGIN).toString(), 303);
   });
@@ -322,7 +367,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.post('/v1/auth/logout', async (request, reply) => {
     const a = await auth(request);
     await revokeSession(pool, a.token, request.id);
-    await closeSupportGrantsForSessions(pool, { userId: a.session.userId, sessionId: a.session.sessionId }, request.id);
+    await closeEndedSupportGrants(request, { userId: a.session.userId, sessionId: a.session.sessionId });
     clearSessionCookie(reply, secure);
     return reply.code(204).send();
   });
@@ -330,7 +375,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.post('/v1/auth/sessions/revoke-all', async (request, reply) => {
     const a = await auth(request);
     const revoked = await revokeAllSessions(pool, a.session.userId, 'revoke_all', request.id);
-    await closeSupportGrantsForSessions(pool, { userId: a.session.userId }, request.id);
+    await closeEndedSupportGrants(request, { userId: a.session.userId });
     clearSessionCookie(reply, secure);
     return send(reply, 200, LogoutResponse, { revoked });
   });

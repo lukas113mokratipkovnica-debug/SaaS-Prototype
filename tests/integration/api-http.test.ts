@@ -923,6 +923,22 @@ describe('audit and support access', () => {
       [noisy.userId],
     );
     expect(noisyRows.rowCount).toBe(10);
+    // A burst that goes quiet is still reported in full: the server writes the pending count when it
+    // closes (finding L-1); a second instance so the shared one stays open.
+    const quiet = await addMember(a, 'quiet-op', 'operator');
+    const second = await newApp();
+    for (let i = 0; i < 13; i += 1) {
+      const res = await call('GET', `/v1/workspaces/${a.workspaceId}/audit`, quiet, { target: second });
+      expect(res.statusCode).toBe(403);
+    }
+    await second.close();
+    const summary = await migrator.query<{ metadata: Record<string, unknown> }>(
+      `SELECT metadata FROM app.security_events WHERE user_id = $1 AND event_type = 'authz.denied_suppressed'`,
+      [quiet.userId],
+    );
+    expect(summary.rows.map((r) => r.metadata)).toEqual([
+      { route: '/v1/workspaces/:workspaceId/audit', suppressed: 3 },
+    ]);
     // The API role still cannot read security events.
     await expect(
       withContext(runtime, { userId: op.userId }, (tx) => tx.query('SELECT 1 FROM app.security_events')),

@@ -3,7 +3,7 @@
 // through the libraries themselves; every positive test has a cross-tenant or unauthorized twin.
 // Requires a bootstrapped and migrated PostgreSQL (see docs/HANDOFF.md). Fails, never skips, without it.
 import { randomUUID } from 'node:crypto';
-import { listAudit } from '@saas/audit';
+import { listAudit, recordAudit } from '@saas/audit';
 import type { WorkspaceActor } from '@saas/authorization';
 import { PERMISSIONS, ROLES } from '@saas/authorization';
 import { createPool, withContext } from '@saas/db';
@@ -27,6 +27,7 @@ import {
   WorkspaceAccessDeniedError,
   acceptInvitation,
   changeMemberRole,
+  closeSupportGrantsForSessions,
   createInvitation,
   createOrganization,
   deactivateMember,
@@ -421,6 +422,21 @@ describe('support access (founder/platform)', () => {
         createInvitation(tx, actor, { email: `s-${suffix()}@example.test`, role: 'customer' }, cid()),
       ),
     ).rejects.toBeInstanceOf(ForbiddenError);
+    // Read-only is enforced by the database, not only by permissions (N1, I-7): even a granted insert
+    // fails with SQLSTATE 25006 (read_only_sql_transaction).
+    await expect(
+      withWorkspace(runtime, viaSession(a), (tx, actor) =>
+        recordAudit(tx, {
+          tenantId: a.tenantId,
+          workspaceId: a.workspaceId,
+          actorType: 'support',
+          actorId: actor.userId,
+          action: 'support.probe_write',
+          outcome: 'success',
+          correlationId: cid(),
+        }),
+      ),
+    ).rejects.toMatchObject({ code: '25006' });
     // The grant is for A only.
     await expect(withWorkspace(runtime, viaSession(b), () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
       WorkspaceAccessDeniedError,
@@ -485,6 +501,44 @@ describe('support access (founder/platform)', () => {
     expect(audit.items.some((e) => e.action === 'support.access_revoked' && e.targetId === two.grant.grantId)).toBe(
       true,
     );
+  });
+
+  it('closes the grants of sessions that ended in any way, and only those, once', async () => {
+    const one = await adminWithGrant(a);
+    // The same admin, a second live session with a grant for B.
+    const live = await createSession(runtime, { userId: one.admin.userId, login: one.admin.login });
+    const liveGrant = await openSupportAccess(
+      runtime,
+      {
+        userId: one.admin.userId,
+        sessionId: live.sessionId,
+        hasRecentMfa: true,
+        workspaceId: b.workspaceId,
+        reason: 'Customer ticket 9012: second session stays open',
+        minutes: 60,
+      },
+      cid(),
+    );
+    // The first session went idle: not revoked, just expired.
+    await withContext(runtime, { userId: one.admin.userId }, (tx) =>
+      tx.query(`UPDATE app.sessions SET idle_expires_at = now() - interval '1 second' WHERE id = $1`, [
+        one.session.sessionId,
+      ]),
+    );
+    await expect(closeSupportGrantsForSessions(runtime, { userId: one.admin.userId }, cid())).resolves.toBe(1);
+    await expect(closeSupportGrantsForSessions(runtime, { userId: one.admin.userId }, cid())).resolves.toBe(0);
+    const liveAccess = { ...as(b, one.admin.userId), sessionId: live.sessionId };
+    await expect(withWorkspace(runtime, liveAccess, () => Promise.resolve('reached'))).resolves.toBe('reached');
+    const audit = await withWorkspace(runtime, as(a, a.ownerId), (tx) => listAudit(tx, { limit: 100 }));
+    expect(
+      audit.items.filter((e) => e.action === 'support.access_revoked' && e.targetId === one.grant.grantId),
+    ).toHaveLength(1);
+    const open = await withContext(runtime, { userId: one.admin.userId }, (tx) =>
+      tx.query<{ id: string }>(`SELECT id FROM app.support_access_grants WHERE user_id = $1 AND revoked_at IS NULL`, [
+        one.admin.userId,
+      ]),
+    );
+    expect(open.rows.map((r) => r.id)).toEqual([liveGrant.grantId]);
   });
 
   it('refuses support access to a suspended workspace', async () => {
@@ -626,6 +680,32 @@ describe('outbox delivery as app_worker', () => {
       ),
     );
     expect(state.rows.every((r) => r.status === 'dead' && r.last_error?.startsWith('attempt limit'))).toBe(true);
+  });
+
+  it('dead-letters at most `limit` exhausted events per claim (finding I-7)', async () => {
+    const org = await newOrg('poison-limit');
+    await withWorkspace(runtime, as(org, org.ownerId), (tx, actor) =>
+      createInvitation(tx, actor, { email: `p-${suffix()}@example.test`, role: 'customer' }, cid()),
+    );
+    const poisoned = await withContext(worker, {}, (tx) =>
+      tx.query<{ id: string }>(
+        `UPDATE app.outbox_events SET attempts = $2, claim_token = gen_random_uuid(),
+                claimed_until = now() - interval '1 second'
+          WHERE workspace_id = $1 AND status = 'pending' RETURNING id`,
+        [org.workspaceId, DEFAULT_RETRY.maxAttempts],
+      ),
+    );
+    expect(poisoned.rowCount).toBeGreaterThanOrEqual(2);
+    const deadCount = async () =>
+      (
+        await withContext(worker, {}, (tx) =>
+          tx.query(`SELECT 1 FROM app.outbox_events WHERE workspace_id = $1 AND status = 'dead'`, [org.workspaceId]),
+        )
+      ).rowCount;
+    for (const e of await claimBatch(worker, { limit: 1, leaseMs: 1_000 })) await markPublished(worker, e);
+    expect(await deadCount()).toBe(1);
+    for (const e of await claimBatch(worker, { limit: 100, leaseMs: 1_000 })) await markPublished(worker, e);
+    expect(await deadCount()).toBe(poisoned.rowCount);
   });
 
   it('a runtime transaction without workspace context cannot write outbox events', async () => {
