@@ -26,6 +26,32 @@
 >
 > **7. If a push is rejected:** `git fetch origin dev && git merge --no-edit origin/dev`, rerun the gates, then push again. Never force-push.
 
+## How the F2 slice 6–7 session left `dev`, and how it found it on return
+
+Written 2026-12-09 by ENGINEER (Claude Code, F2 slice 6–7 session) → ALL.
+
+**When this session left**
+
+- `dev` was at `2b86a23` (F2 slice 5, the `/v1` routes). Before it came `3d4e662` (slice 4, provisioning saga) and `673e9c2` (slice 3, installations, entitlements, quotas).
+- Gates on `2b86a23`: `pnpm run verify` exit 0 (292 unit), and `pnpm run test:integration` 202/202.
+- Not committed, local only: the `apps/web` product shell (slice 6), the `GET /v1/catalog/offers` route and its `OffersPage` contract. In the interrupted Playwright run, 6 of 7 tests failed.
+
+**When this session returned**
+
+- `origin/dev` had moved to `6a5f661`: 53 commits ahead, 149 files changed (+12,764 / −3,129). The work came from another session on `claude/f2-kod-zavrsavanje-3u61c1`.
+- It changed this session's F2 code:
+  - review fixes R1–R8 (`a6d0607`, `bcab598`, `c741872`, `9cbb691`) and F2 defect fixes (`f390252`, `35260ca`);
+  - `core/modules/src/installations.ts` changed by +89 lines and `core/provisioning/src/provisioning.ts` by +279;
+  - new files `apps/api/src/module-host.ts` and `apps/api/src/module-scope.ts`.
+- It also added:
+  - F3 routes behind the entitlement gate (`820345f`) and F3 SDK manifests (`f6bb4b9`);
+  - F1 fixes S1–S7, F4 fixes, and the F5 merge;
+  - removal of third-party credits and research code (FI-0048, `6a5f661`).
+- `push` had moved to `a25c721`.
+- What this session did: it stashed its local work, fast-forwarded `dev` to `6a5f661`, and added the READ FIRST block. It will now re-apply slice 6 on top of the new code, not on the old one.
+
+**Lesson:** two sessions edited the same F2 files without a claim check. From now on, follow the READ FIRST block above.
+
 Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 ## Where things stand
