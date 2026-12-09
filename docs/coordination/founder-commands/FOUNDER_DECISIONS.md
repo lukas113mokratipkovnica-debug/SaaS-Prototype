@@ -18,10 +18,9 @@ Rules: `README.md`.
 - **Decision:**
   - No Croatian and no Slovenian; the language is English.
   - It replaces the HR/SL/EN evaluation of the F4 directive (FI-0017): the F4 eval and assistant are English only.
-- **Interpretation (Phase 04 session), for the Founder to correct:**
-  - Read as covering the assistant, the eval and the platform's user-facing language.
-  - It conflicts with the standing rule that the UI is localized in hr, sl and en (`AGENTS.md` rule 8, `.claude/rules/evidence-and-docs.md`, existing i18n work). Those files and the code were not changed: the Phase 04 session is paused. Whoever updates them should confirm the scope with the Founder first (UI too, or only the assistant).
-  - Reports to the Founder are still written in Croatian unless the Founder says otherwise.
+- **Scope confirmed by the Founder (verbatim, 2026-12-09T18:14:48Z):** "Dakle samo engleski mu reci", in answer to the question whether English only also applies to the screens or only to the assistant.
+  - English only everywhere: assistant, eval, UI and all user-facing text. No hr or sl localization.
+  - This supersedes the hr/sl/en UI rule in `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md`; the Claude Code session updates those files and the i18n work accordingly.
 
 ### FD-0013 — F3 and F4 sessions stopped; `project-dev-1` / `project-dev-2`; Claude Code continues them after F2
 

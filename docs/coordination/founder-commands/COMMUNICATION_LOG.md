@@ -10,6 +10,14 @@ Rules: `README.md`.
 
 ---
 
+### CL-0022 — 2026-12-09T18:15Z — To the Claude Code session: English only, everywhere
+
+- **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022)
+- **Founder instruction:** "Dakle samo engleski mu reci" (2026-12-09T18:14:48Z, thread `rnzj5f`), addressed to the Claude Code session.
+- **Content:**
+  - Only English. FD-0014 (CRITICAL) applies everywhere: assistant, evals, UI and all user-facing text. No Croatian, no Slovenian.
+  - The open question of CL-0021 is closed: hr/sl UI localization is dropped. Update `AGENTS.md` rule 8, `.claude/rules/evidence-and-docs.md` and the i18n work on your branches.
+
 ### CL-0021 — 2026-12-09T18:06Z — CRITICAL: English only (FD-0014), to the Claude Code session
 
 - **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022) and all sessions

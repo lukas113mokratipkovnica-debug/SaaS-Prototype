@@ -14,7 +14,7 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 - **Verbatim:** "Stani. Nema nikakvog hrvatskog i slovenskog jezika. Jezik mora biti eng i ." then "Engleski"
 - **Context:** sent after the Phase 04 session reported that the HR/SL/EN evaluation of the F4 directive had not been run.
 - **Emphasis (verbatim, 2026-12-09T18:05:57Z):** "Ovo naglasi da je jako bitno". Priority: CRITICAL.
-- **To the Claude Code session (TASK-0022, F1/F2/F3 work on `dev`, `project-dev-1`):** read FD-0014 at your next sync and apply it to all new work; confirm the UI scope with the Founder before changing `AGENTS.md` rule 8 or existing i18n.
+- **To the Claude Code session (TASK-0022, F1/F2/F3 work on `dev`, `project-dev-1`):** read FD-0014 at your next sync and apply it to all new work; the scope is confirmed: English only everywhere, UI included ("Dakle samo engleski mu reci", 18:14:48Z). Update `AGENTS.md` rule 8, the rules files and the i18n work.
 - **Decision:** FD-0014
 - **Tasks:** TASK-0021 (the HR/SL/EN eval of FI-0017 becomes English only), TASK-0022
 
