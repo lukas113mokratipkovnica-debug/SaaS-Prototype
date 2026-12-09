@@ -1,0 +1,53 @@
+# AGENTS.md — SaaS Prototype (Autonomous Business OS)
+
+Instructions for any AI coding agent working in this repository. Claude Code also reads `CLAUDE.md`, which imports this file.
+
+## What this is
+
+A multi-tenant B2B2C business operating system: organizations (tenants) get isolated workspaces, industry templates, modular business services, and a governed digital workforce (AI assistants that act only through the business API). Specification: `docs/specifications/` (Croatian; summarised in English in `docs/ARCHITECTURE.md`).
+
+**Current phase: F0 bootstrap complete — engineering foundation only. No product features exist yet.** Do not start platform construction until the human owner issues the Master Construction Directive. Check `docs/PROJECT_STATUS.md` first.
+
+## Commands
+
+| Purpose                                                     | Command                                                                 |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Install (exact lockfile, no dependency build scripts)       | `pnpm install --frozen-lockfile`                                        |
+| All fast gates (format, lint, types, unit, hook tests)      | `pnpm run verify`                                                       |
+| Unit tests                                                  | `pnpm run test`                                                         |
+| Integration tests (needs PostgreSQL, see `docs/HANDOFF.md`) | `pnpm run test:integration`                                             |
+| Create DB roles + database (local/CI only)                  | `pnpm run db:bootstrap`                                                 |
+| Apply migrations / show status / new migration              | `pnpm run db:migrate` · `pnpm run db:status` · `pnpm run db:new <name>` |
+| Dependency audit                                            | `pnpm run audit:deps`                                                   |
+
+Toolchain: Node 22 (`.node-version`), pnpm 10.28.0 (`packageManager`), TypeScript 6.0, ESLint 10 + typescript-eslint, Prettier, Vitest 5, PostgreSQL 16, dbmate (plain-SQL migrations).
+
+## Layout (only what exists)
+
+```
+packages/config/     typed fail-fast runtime configuration (zod)
+database/bootstrap/  role model documentation (roles are created by scripts/db-bootstrap.mjs)
+database/migrations/ dbmate SQL migrations (schema app, RLS helper)
+tests/               unit (hooks), integration (database security foundation)
+scripts/             db tooling, upstream research collector
+infra/compose/       local PostgreSQL via Docker Compose
+docs/                project knowledge (start with PROJECT_STATUS.md and HANDOFF.md)
+.claude/             Claude Code agents, skills, rules, hooks, settings
+```
+
+Planned structure (create directories only when they get real code): `apps/{web,founder,customer,api,worker}`, `packages/{contracts,ui,observability,testing}`, `core/*`, `modules/*`, `intelligence/*`. See `docs/ARCHITECTURE.md`.
+
+## Non-negotiable rules
+
+1. **Tenant isolation**: workspace context comes from the verified session + server-side membership check — never from headers, bodies or model output. Tenant tables use `workspace_id NOT NULL`, `(workspace_id, id)` keys, composite FKs, RLS enabled **and forced**. The runtime role `app_runtime` has no BYPASSRLS and owns nothing.
+2. **Effects**: business write + action receipt (idempotency key) + outbox event in one transaction; no external side effect inside it; never promise exactly-once to external systems.
+3. **AI**: models propose, server code decides. Model output never carries authority. No generic SQL/shell/URL tools.
+4. **Secrets**: never read, write, print or commit `.env` (only `.env.example`, names only), keys or tokens. No production credentials in development.
+5. **Git**: `main` is protected. Work on the assigned branch; no force push, history rewrite, or `--no-verify`.
+6. **Evidence**: never fabricate results. Report every gate as PASSED / FAILED / NOT RUN / BLOCKED with the command and exit code. Never claim production readiness.
+7. **Dependencies**: reuse first, but verify upstream, license, maintenance and advisories before adding anything (`docs/INTEGRATIONS.md`). Exact version pins; pnpm blocks dependency build scripts and versions younger than one day.
+8. **Language**: code, identifiers, comments, technical docs and commit messages in English; user-facing UI localized (hr, sl, en).
+
+## Definition of done for any change
+
+`pnpm run verify` passes; integration tests pass when the change touches the database; new behavior has positive and negative (cross-tenant/unauthorized) tests; docs updated (`PROJECT_STATUS`, `TEST_REPORT`, `DECISIONS` when relevant); security-critical changes reviewed by someone other than the author.
