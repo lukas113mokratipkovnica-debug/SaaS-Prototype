@@ -23,12 +23,18 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
     - Every new dependency is verified and recorded in `docs/INTEGRATIONS.md` before it is added.
     - Every route has a positive test and a negative test (unauthenticated, unauthorized, cross-tenant).
     - `pnpm run verify` and `pnpm run test:integration` pass.
-- **Status:** IN_PROGRESS
+- **Status:** UNDER_REVIEW
 - **Progress updates:**
   - 2026-12-09T16:38Z Claude Code: waiting for TASK-0008. Libraries it builds on are done (TASK-0004).
   - 2026-12-09T16:47Z Claude Code: TASK-0008 is done; started. Branch `claude/f1-api-179683475822890`.
-- **Verified results:** none yet
-- **Commits / PRs:** will land on `claude/f1-api-179683475822890` (no PR yet)
+  - 2026-12-09T17:40Z Claude Code: implementation complete. Contracts, API (OIDC + PKCE against the loopback dev IdP, sessions, logout, revoke-all, CSRF token + Origin + Fetch Metadata, rate limits, correlation ids, error shape, all F1 routes), worker, dev IdP, fixtures (two orgs, every workspace role), module host for `modules/*`. Dependencies recorded in `docs/INTEGRATIONS.md`. The HTTP suite found and fixed a cursor-precision defect in `core/tenancy` and `core/audit` pagination. Security-critical, so UNDER_REVIEW until TASK-0010.
+- **Verified results:**
+  - `pnpm run verify` exit 0 (unit 235/235, hooks 190/190)
+  - `pnpm run test:integration` exit 0 (91/91; `api-http` 27 tests, each route with a negative twin)
+  - `pnpm run db:fixtures` exit 0 twice; build and start of API, worker and dev IdP PASSED
+  - GitHub CI run 48358784903 on `adc7cc4`: quality, integration (with build + start smoke), security all success
+  - gitleaks clean; `pnpm audit` no known vulnerabilities
+- **Commits / PRs:** `21a4c8c`, `adc7cc4`, `1e4941d`, `4aed48a` on `claude/f1-api-179683475822890` (no PR yet; opening one is the Founder's call)
 - **Claimed paths:** see `SHARED_TASKS.md` → file claims (TASK-0009)
 
 ### TASK-0011 — F1 exit gate: HTTP-level tests, build/start, threat model, READY / NOT READY report
@@ -44,11 +50,12 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Lint, typecheck, unit, integration and build pass locally and in CI. The API and worker start.
   - A threat model is in `docs/SECURITY.md`.
   - A report in Croatian to the Founder states READY or NOT READY for Phase 02 / F2, with each gate as PASSED / FAILED / NOT RUN / BLOCKED.
-- **Status:** PENDING
+- **Status:** UNDER_REVIEW
 - **Progress updates:**
   - 2026-12-09 Claude Code: library-level versions of the isolation, IDOR, pooling, outbox and idempotency tests exist (63/63 integration). The HTTP-level ones do not.
-- **Verified results:** none yet for the exit gate
-- **Commits / PRs:** none yet
+  - 2026-12-09T17:40Z Claude Code: HTTP exit-gate suite, CI build/start smoke step and the STRIDE threat model (`docs/SECURITY.md`) are done; report delivered to the Founder in Croatian. **Verdict: NOT READY** for Phase 02, only because the independent review (TASK-0010) has not run.
+- **Verified results:** see TASK-0009; exit-gate checklist in `docs/PROJECT_STATUS.md` → "F1 exit gate"
+- **Commits / PRs:** `21a4c8c`, `adc7cc4`, `1e4941d` on `claude/f1-api-179683475822890`
 - **Claimed paths:** see TASK-0009
 
 ### TASK-0003 — Fix the confirmed F0 security-audit findings
