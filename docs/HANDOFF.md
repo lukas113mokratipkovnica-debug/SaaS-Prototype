@@ -9,12 +9,9 @@ Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coor
 - **Task registry (read first):** `docs/coordination/founder-commands/` on branch `claude/coordination` (ADR-0018, `docs/coordination/PROTOCOL.md` §9). Registry edits happen only on that branch; merge it into the development branch.
 - **Active development branch:** `claude/f1-api-179683475822890`, based on `main` at `95ed049`. It is unmerged. Push only to it, never to `main`.
 - **Approved state (`main`):** F0 foundation and fixes (PR #2), Amendment V2.1 and Git governance (PR #1), and the F1 schema, core libraries and Synchronization Protocol (PR #3, merged 2026-12-09T16:42:41Z). The independent security review of that work is still open (TASK-0010).
-- **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 is in progress and its exit gate is NOT met.**
-  - Done:
-    - the F1 schema (migration `20261209150000_core_foundation.sql`, applied locally);
-    - `packages/db`;
-    - `core/authorization`, `core/identity`, `core/audit`, `core/events`, `core/execution`, `core/tenancy`, all tested against the real roles (`tests/integration/core-libraries.test.ts`).
-  - Missing: `packages/contracts`, `apps/api`, `apps/worker`, the dev IdP, fixtures, HTTP-level exit-gate tests, a CI run on this branch, and the threat model.
+- **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 implementation is complete; verdict NOT READY** only because the independent security review (TASK-0010) has not run.
+  - Done: F1 schema; `packages/db`, `packages/contracts`; all `core/*`; `apps/api` (OIDC login, sessions, CSRF, rate limits, F1 routes, module host); `apps/worker`; `apps/dev-idp`; `scripts/db-fixtures.mjs`; F1 threat model (`docs/SECURITY.md`); CI with a build and start smoke step (run 48358784903 green).
+  - Missing: independent review; traceability matrix and full risk register (TASK-0012).
 - **Test setup:** Vitest's node environment needs the `source` export condition in `ssr.resolve.conditions` (see `vitest.config.ts`). Without it, tests silently import a stale `dist/` build. Fixed 2026-12-09.
 - **ADR numbering:** main's ADR-0011 (modules) and ADR-0012 (Git) are kept. The F1 ADRs are **ADR-0013** (tenancy context), **ADR-0014** (identity/OIDC/MFA), **ADR-0015** (authorization) and **ADR-0016** (outbox/receipts/worker). **ADR-0017** is the synchronization protocol.
 - **Superseded branches:** `claude/model-opus-70bb9x` (PR #2 merged) and `claude/f1-core-17968332289400` (PR #3 merged; deleted by the Founder, then re-created by a Claude Code push with content that is now on the active branch). Force-pushing is forbidden, so work moved to a new branch. Do not continue on the old ones. Deleting them is the Founder's call.
@@ -61,7 +58,16 @@ pnpm run db:bootstrap      # creates app_migrator / app_runtime / app_worker and
 pnpm run db:migrate        # applies database/migrations as app_migrator
 pnpm run db:status         # expect: Applied 2, Pending 0
 pnpm run verify            # format, lint, typecheck, unit tests, hook self-test
-pnpm run test:integration  # database security foundation and F1 core schema (39 tests)
+pnpm run test:integration  # database, core libraries, HTTP API, OIDC flow, worker (91 tests)
+pnpm run build && pnpm run db:fixtures   # two synthetic orgs (local/test only, idempotent)
+```
+
+Run the stack locally (three terminals; values in `.env`, see `.env.example`: `API_PUBLIC_ORIGIN=http://127.0.0.1:3000`, `WEB_ORIGIN`, `OIDC_ISSUER=http://127.0.0.1:4000`, `OIDC_CLIENT_ID=saas-local`):
+
+```bash
+node apps/dev-idp/dist/main.js   # loopback dev IdP; sign in as alpha-owner, alpha-operator, beta-owner or platform-admin
+node apps/api/dist/server.js     # then open http://127.0.0.1:3000/v1/auth/login
+node apps/worker/dist/main.js    # outbox dispatcher as app_worker
 ```
 
 The scripts and the integration test load `.env` themselves (`process.loadEnvFile`). Agents must not `source`, `cat`, or print `.env`; the guard hook blocks it. A cloud session without access to the owner's `.env` generates throwaway local URLs in its scratchpad and exports them for the command (variables already set are not overridden by `.env`). Re-running `db:bootstrap` with them changes the local role passwords, so an older local `.env` must be refilled from `.env.example`.
@@ -81,21 +87,17 @@ Reset local data only: stop the database and remove the local volume or cluster.
    - review the F1 work on the active branch when the exit gate is reported;
    - answer OD-1, OD-2, OD-3 and OD-5…OD-9 in `docs/DECISIONS.md`; OD-3 (identity provider) unblocks real MFA, and OD-9 is branch protection;
    - refill any local `.env` from `.env.example`.
-2. **Claude, F1 (Phase 01):** follow the priorities in `docs/PROJECT_STATUS.md`:
-   - tenancy and contracts;
-   - tests for identity, audit, events and db;
-   - API and worker with the dev IdP and fixtures;
-   - exit-gate tests and CI;
-   - threat model and independent review;
-   - then the READY / NOT READY report.
-3. **F0 remainder:** the traceability matrix (BL-F0-01) and the full risk register (BL-F0-02).
-4. **Phase 02 / F2,** only after the Founder approves the F1 gate: the Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module. Run `/architecture-review` before starting and `/security-audit` before each slice is merged.
+2. **Independent review (TASK-0010):** Claude Project or a separate `security-auditor` run on `claude/f1-api-179683475822890`; Claude Code fixes confirmed findings and re-runs the gates.
+3. **Phase 03 thread (fgto52):** mount module routes through `apps/api/src/module-host.ts` (`ModuleRegistration`); do not create `apps/*`.
+4. **F0 remainder:** the traceability matrix (BL-F0-01) and the full risk register (BL-F0-02).
+5. **Phase 02 / F2,** only after the Founder approves the F1 gate: the Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module. Run `/architecture-review` before starting and `/security-audit` before each slice is merged.
 
 ## Synchronization log
 
-| Date       | Branch                                                 | Commits                                                        | Gates (this session)                                                                       | Note                                                                                       |
-| ---------- | ------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| 2026-12-09 | `claude/f1-core-17968332289400`                        | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit               | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED                              | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017) |
-| 2026-12-09 | `claude/f1-core-17968332289400`                        | tenancy milestone commit                                       | verify PASSED (unit 229, hooks 190); integration 63/63 PASSED; gitleaks, pnpm audit PASSED | `core/tenancy`; idempotency serialized per key; Vitest source-condition fix                |
-| 2026-12-09 | `claude/coordination`, `claude/f1-core-17968332289400` | `bbdb9fd`, `d5f4ba9`, protocol commit                          | verify PASSED; spec checksums 7/7 OK; gitleaks clean                                       | Founder Command Center registry (ADR-0018)                                                 |
-| 2026-12-09 | `claude/f1-api-179683475822890`                        | registry merge, protocol commit (cherry-picked), status update | verify PASSED                                                                              | PR #3 merged by the Founder; work moved to a fresh branch from `95ed049`                   |
+| Date       | Branch                                                 | Commits                                                        | Gates (this session)                                                                                                    | Note                                                                                             |
+| ---------- | ------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 2026-12-09 | `claude/f1-core-17968332289400`                        | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit               | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED                                                           | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017)       |
+| 2026-12-09 | `claude/f1-core-17968332289400`                        | tenancy milestone commit                                       | verify PASSED (unit 229, hooks 190); integration 63/63 PASSED; gitleaks, pnpm audit PASSED                              | `core/tenancy`; idempotency serialized per key; Vitest source-condition fix                      |
+| 2026-12-09 | `claude/coordination`, `claude/f1-core-17968332289400` | `bbdb9fd`, `d5f4ba9`, protocol commit                          | verify PASSED; spec checksums 7/7 OK; gitleaks clean                                                                    | Founder Command Center registry (ADR-0018)                                                       |
+| 2026-12-09 | `claude/f1-api-179683475822890`                        | registry merge, protocol commit (cherry-picked), status update | verify PASSED                                                                                                           | PR #3 merged by the Founder; work moved to a fresh branch from `95ed049`                         |
+| 2026-12-09 | `claude/f1-api-179683475822890`                        | `21a4c8c`, `adc7cc4`, docs commit                              | verify PASSED (unit 235, hooks 190); integration 91/91 PASSED; build, fixtures, start PASSED; CI run 48358784903 PASSED | F1 API, dev IdP, worker, fixtures, module host, threat model; verdict NOT READY (review pending) |

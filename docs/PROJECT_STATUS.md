@@ -5,7 +5,7 @@ Updated: 2026-12-09, Claude Code cloud session, per the Project Synchronization 
 **Phase:** Amendment **Phase 01** = F0 + F1.
 
 - F0 is complete except BL-F0-01 (traceability matrix) and BL-F0-02 (full risk register).
-- **F1 Core Foundation is in progress.** The database layer and core libraries exist. The API, worker, login flow and exit-gate tests do not. **The F1 exit gate is NOT met.**
+- **F1 Core Foundation: implementation complete, independent review pending.** The database layer, core libraries, HTTP API with OIDC login, worker, dev IdP, two-org fixtures, exit-gate tests and threat model exist and pass locally. **F1 exit-gate verdict: NOT READY** until the independent security review (TASK-0010) is done; see "F1 exit gate" below.
 - Phase 02 (F2: Universal Module Engine) has not started. It starts only after the F1 exit gate passes and the Founder approves.
 
 **Product features:** none usable by a person yet.
@@ -18,16 +18,18 @@ Updated: 2026-12-09, Claude Code cloud session, per the Project Synchronization 
 | Branch                          | Role                                                                                                                                                                                                                                                    | Head                                                                                                                                                                         |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `main` (default)                | approved releases, Founder only                                                                                                                                                                                                                         | `95ed049`: merge of **PR #3** (F1 schema, core libraries, Synchronization Protocol, through `763db40`), merged by the Founder 2026-12-09T16:42:41Z; includes PR #1 and PR #2 |
-| `claude/f1-api-179683475822890` | **active development branch** (F1 remainder), unmerged                                                                                                                                                                                                  | based on `95ed049`                                                                                                                                                           |
+| `claude/f1-api-179683475822890` | **active development branch** (F1 remainder), unmerged                                                                                                                                                                                                  | based on `95ed049`; F1 API `21a4c8c`, module host `adc7cc4`                                                                                                                  |
 | `claude/coordination`           | **coordination branch**: Founder Command Center registry only (ADR-0018); development branches merge it                                                                                                                                                 | based on `main`; holds only `docs/coordination/founder-commands/`                                                                                                            |
 | `claude/f1-core-17968332289400` | superseded. Its PR #3 is merged. The Founder deleted it after the merge, then a Claude Code push re-created it at 16:45Z with the same content as the first commits of the active branch. Do not continue work on it. Deleting it is the Founder's call | `d445bbf`                                                                                                                                                                    |
 | `claude/model-opus-70bb9x`      | superseded (PR #2 merged). Do not continue work on it. Deleting it is the Founder's call                                                                                                                                                                | `1613462`                                                                                                                                                                    |
 
 Unmerged commits on the active branch, on top of `main`:
 
-- merge of `claude/coordination` (Founder Command Center registry, `bbdb9fd`)
+- merges of `claude/coordination` (Founder Command Center registry)
 - Founder Command & Task Management Protocol integration (ADR-0018)
-- the commit that carries this update
+- `21a4c8c` F1 HTTP API, dev IdP, outbox worker, two-org fixtures, CI smoke step, cursor precision fix
+- `adc7cc4` module host for business modules
+- the commit that carries this update (threat model, status)
 
 ## What exists
 
@@ -45,55 +47,62 @@ Unmerged commits on the active branch, on top of `main`:
 | `core/execution` (idempotent commands in the caller's transaction, per-key advisory lock, request hash)                                                                                                                                                                  | written, tested             | unit tests; integration: replay, conflict, concurrent duplicates run once, per-workspace scope                                       |
 | `core/identity`, `core/audit`, `core/events`                                                                                                                                                                                                                             | written, integration-tested | provisioning without e-mail linking, sessions, CSRF, revocation; audit isolation; outbox delivery as `app_worker` and consumer dedup |
 | `core/tenancy`: membership-derived workspace context, organizations, invitations (verified e-mail must match), role changes without escalation, last-owner protection, deactivation, scoped support access (platform admin + MFA + reason + ≤ 4 h, audited on every use) | written, integration-tested | `tests/integration/core-libraries.test.ts` (24 tests incl. cross-tenant, IDOR, concurrent owner demotion)                            |
-| `packages/contracts`                                                                                                                                                                                                                                                     | placeholder only            | `export {};`                                                                                                                         |
-| `apps/api` (Fastify, OIDC login, CSRF, rate limits), `apps/worker`, dev IdP, two-org fixtures                                                                                                                                                                            | not started                 | —                                                                                                                                    |
-| Threat model, traceability matrix, full risk register                                                                                                                                                                                                                    | not started                 | BL-F0-01/02                                                                                                                          |
+| `packages/contracts`: Zod `/v1` contracts, one error shape, bounded cursor pagination                                                                                                                                                                                    | written                     | used by every route; strict response filters                                                                                         |
+| `apps/api` (Fastify 5): OIDC code flow + PKCE/state/nonce (openid-client), session cookies, logout, revoke-all, CSRF token + Origin + Fetch Metadata, rate-limit classes, correlation ids, hardening headers, F1 routes, module host                                     | written, integration-tested | `tests/integration/api-http.test.ts` (27 tests, every route with a negative twin); `apps/api/src/config.test.ts` (6)                 |
+| `apps/dev-idp` (loopback-only oidc-provider, never asserts MFA), `apps/worker` (outbox loop as `app_worker`), `scripts/db-fixtures.mjs` (two orgs, idempotent)                                                                                                           | written, tested             | OIDC flow test; `tests/integration/worker-app.test.ts`; fixtures run twice; CI smoke step                                            |
+| F1 threat model (STRIDE, 17 threats with controls and evidence)                                                                                                                                                                                                          | written                     | `docs/SECURITY.md` → "F1 threat model"                                                                                               |
+| Traceability matrix, full risk register                                                                                                                                                                                                                                  | not started                 | BL-F0-01/02, TASK-0012                                                                                                               |
 | Universal Module Engine, Module SDK, any business module                                                                                                                                                                                                                 | not started                 | Phase 02 / F2 (BL-MOD-\*)                                                                                                            |
 
 ## Verified gates on the active branch (2026-12-09, this session)
 
-| Gate                                                                                                 | Command                                             | Result                                                                                 | Status           |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------- |
-| Install                                                                                              | `pnpm install --frozen-lockfile`                    | exit 0                                                                                 | PASSED           |
-| Fast gates                                                                                           | `pnpm run verify`                                   | exit 0; format, lint, typecheck, unit 229/229, hooks 190/190                           | PASSED           |
-| Migrations                                                                                           | `pnpm run db:status`                                | Applied 2, Pending 0                                                                   | PASSED           |
-| Integration                                                                                          | `pnpm run test:integration`                         | 4 files, 63/63; exit 0 (three repeated runs of 62 before the catalog test: all passed) | PASSED           |
-| Secret scan                                                                                          | `gitleaks dir . --redact --exit-code 1`             | no leaks found; exit 0                                                                 | PASSED           |
-| Dependency advisories                                                                                | `pnpm audit --audit-level=high`                     | no known vulnerabilities; exit 0                                                       | PASSED           |
-| Workflow lint                                                                                        | `actionlint`                                        | exit 0 (shellcheck not installed)                                                      | PASSED (partial) |
-| Spec integrity                                                                                       | `sha256sum -c SHA256SUMS` in `docs/specifications/` | 6/6 OK                                                                                 | PASSED           |
-| F1 exit-gate suite (API cross-tenant, IDOR, auth, pooling, outbox end to end, idempotency over HTTP) | —                                                   | not written yet                                                                        | NOT RUN          |
-| GitHub CI on the active branch                                                                       | GitHub Actions on PR #3, commit `763db40`           | all 3 jobs success (quality, integration, security)                                    | PASSED           |
-| Browser E2E, SAST, SBOM                                                                              | —                                                   | no UI; tools not installed (BL-SEC-03/04)                                              | NOT RUN          |
-| Docker Compose                                                                                       | —                                                   | no Docker daemon in the cloud session                                                  | BLOCKED          |
+| Gate                                                                                                 | Command                                             | Result                                                                                               | Status           |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
+| Install                                                                                              | `pnpm install --frozen-lockfile`                    | exit 0                                                                                               | PASSED           |
+| Fast gates                                                                                           | `pnpm run verify`                                   | exit 0; format, lint, typecheck, unit 235/235, hooks 190/190                                         | PASSED           |
+| Migrations                                                                                           | `pnpm run db:status`                                | Applied 2, Pending 0                                                                                 | PASSED           |
+| Integration                                                                                          | `pnpm run test:integration`                         | 6 files, 91/91; exit 0                                                                               | PASSED           |
+| Build and start                                                                                      | `pnpm run build`; CI smoke script run locally       | API, worker and dev IdP start, `/healthz` `/readyz` 200, login 302, `/v1/me` 401, clean SIGTERM stop | PASSED           |
+| Fixtures                                                                                             | `pnpm run db:fixtures` (twice)                      | exit 0; second run idempotent                                                                        | PASSED           |
+| Secret scan                                                                                          | `gitleaks dir . --redact --exit-code 1`             | no leaks found; exit 0                                                                               | PASSED           |
+| Dependency advisories                                                                                | `pnpm audit --audit-level=high`                     | no known vulnerabilities; exit 0                                                                     | PASSED           |
+| Workflow lint                                                                                        | `actionlint`                                        | exit 0 (shellcheck not installed)                                                                    | PASSED (partial) |
+| Spec integrity                                                                                       | `sha256sum -c SHA256SUMS` in `docs/specifications/` | 7/7 OK                                                                                               | PASSED           |
+| F1 exit-gate suite (API cross-tenant, IDOR, auth, pooling, outbox end to end, idempotency over HTTP) | `pnpm run test:integration`                         | included in the 91 tests above                                                                       | PASSED           |
+| GitHub CI on the active branch                                                                       | GitHub Actions on push of `adc7cc4`                 | run 48358784903: quality, integration (incl. build + start smoke), security: all success             | PASSED           |
+| Independent security review of F1                                                                    | `security-auditor` or Claude Project (TASK-0010)    | not done                                                                                             | NOT RUN          |
+| Browser E2E, SAST, SBOM                                                                              | —                                                   | no UI; tools not installed (BL-SEC-03/04)                                                            | NOT RUN          |
+| Docker Compose                                                                                       | —                                                   | no Docker daemon in the cloud session                                                                | BLOCKED          |
 
 ## Blockers
 
 | #   | Blocker                                                                                                            | Owner   | Unblocks with                                                      |
 | --- | ------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------ |
-| B1  | The independent re-review of the F0 security fixes and the F1 schema was not completed: the run was interrupted    | Claude  | a `security-auditor` run on the active branch, then Founder review |
+| B1  | No independent review yet of the F0 security fixes, the F1 schema, core libraries and the F1 HTTP API              | Claude  | a `security-auditor` run on the active branch, then Founder review |
 | B2  | Real MFA: there is no production IdP, so privileged routes fail closed (ADR-0014)                                  | Founder | OD-3 (identity provider)                                           |
 | B3  | Branch protection on `main` is unavailable on the current GitHub plan (HTTP 403)                                   | Founder | OD-9                                                               |
 | B4  | Any local `.env` written before the F0 fixes is stale: role passwords changed and `DATABASE_WORKER_URL` is missing | Founder | refill it from `.env.example` on each machine                      |
 | B5  | Docker daemon unavailable in cloud sessions                                                                        | env     | local PostgreSQL cluster used instead (HANDOFF option B)           |
 
+## F1 exit gate (directive Phase 01)
+
+| Requirement                                                                 | State                                                |
+| --------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Monorepo, config, migrations, roles, transactions, UTC                      | done                                                 |
+| OIDC login, sessions, revocation, CSRF, rate limits                         | done (dev IdP; rate-limit store per process)         |
+| MFA step-up or real MFA BLOCKED with privileged routes restricted           | real MFA BLOCKED (OD-3); support access fails closed |
+| Role model, deny by default; scoped, audited founder access                 | done                                                 |
+| Forced RLS, non-owner app role; append-only audit; atomic outbox with dedup | done                                                 |
+| Minimal authenticated API, fixtures for 2 orgs, threat model                | done                                                 |
+| Tests: cross-tenant, IDOR, auth, RLS, pooling, outbox, idempotency          | PASSED locally                                       |
+| lint, typecheck, unit, integration, build                                   | PASSED locally; CI see above                         |
+| Independent review of security-critical code (AGENTS.md definition of done) | **NOT RUN** (TASK-0010)                              |
+
+**Verdict for Phase 02: NOT READY.** The only open gate is the independent security review; a gate not executed counts as not passed. Ready for human review.
+
 ## Next priorities (in order)
 
-1. **F1 contracts:** `packages/contracts` (Zod schemas for the `/v1` API, error shape, pagination).
-2. **F1 API and worker:**
-   - `apps/api`: Fastify `/v1` with OIDC code flow + PKCE against a loopback dev IdP, sessions, CSRF, rate limits, the error shape and correlation IDs;
-   - `apps/worker`: outbox delivery as `app_worker`;
-   - two-organization fixtures.
-
-   Verify each new dependency and record it in `docs/INTEGRATIONS.md` first.
-
-3. **F1 exit-gate tests over HTTP:**
-   - cross-tenant, IDOR, unauthenticated and unauthorized access;
-   - RLS, and context leakage through pooled connections;
-   - outbox atomicity and dedup;
-   - idempotency replay and conflict.
-
-   Then the CI job, and the build and start checks.
-
-4. Threat model, the independent security review (B1), and a Croatian report with READY / NOT READY for Phase 02.
-5. Phase 02 / F2 only after the Founder approves the F1 gate.
+1. **Independent security review of F1 (TASK-0010, blocker B1):** Claude Project, or a `security-auditor` run started by the Founder, on `claude/f1-api-179683475822890`. Fix confirmed findings, re-run the gates.
+2. **Founder:** review the F1 work and approve (or not) the F1 gate; open a PR from the active branch when ready.
+3. Traceability matrix and full risk register (TASK-0012, BL-F0-01/02).
+4. Phase 02 / F2 only after the Founder approves the F1 gate. Phase 03 modules (thread fgto52) mount routes through the module host (`apps/api/src/module-host.ts`).
