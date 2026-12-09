@@ -1,0 +1,14 @@
+SAAS PROTOTYPE — MANDATORY ENGLISH-ONLY POLICY
+Architecture and Product Specification Amendment V2.2
+
+Effective immediately, English is the sole supported language of SaaS Prototype. This amendment supersedes every previous requirement for Croatian, Slovenian, multilingual support or localized interfaces across the Master Plan, development directives, phase prompts, project instructions and repository documentation.
+
+1. All user-facing interfaces, landing pages, dashboards, menus, forms, notifications, validation messages, emails, reports, onboarding flows and business module interfaces must be in English.
+2. All digital assistants, including Tier 1–5, customer-facing assistants, voice assistants and supervisory agents, must use English for their platform-generated responses, prompts, instructions and operational communication.
+3. All source code, identifiers, comments, API documentation, configuration descriptions, logs, test descriptions, templates, module manifests, seed content and technical documentation must use English.
+4. Set English as the only supported application locale (en). Do not implement Croatian, Slovenian or other locale selectors, translation packs or multilingual features unless explicitly authorized by the Founder in a future amendment.
+5. Audit the existing repository, project specifications and all current and future development phases for conflicting language requirements. Update editable instructions and implementations, and explicitly mark conflicting requirements in historical PDFs as superseded by this amendment. Preserve original historical documents, customer-provided content, legal records, upstream license notices and third-party material where alteration would be inappropriate. Never delete or translate existing business data automatically.
+6. Add automated checks where practical for platform-owned UI strings, assistant configurations and supported locales. Test actual English-only behavior; report failures and unexecuted tests honestly.
+7. Incorporate this policy into CLAUDE.md, AGENTS.md, applicable .claude/rules/ and project specifications. Register the Founder instruction and update docs/PROJECT_STATUS.md and docs/HANDOFF.md. Publish verified changes to the authorized development branch. Never automatically push or merge into main.
+
+This policy applies permanently to all industries, modules, workspaces, digital assistants and development phases, including Self-Healing, Self-Learning, Self-Expanding and AI Model Factory. Preserve all other compatible project requirements. English-only product output does not require retraining base models to remove their underlying multilingual capabilities.

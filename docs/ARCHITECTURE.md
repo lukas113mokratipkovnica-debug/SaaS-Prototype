@@ -101,7 +101,7 @@ Security and isolation first, then correctness of effects, then cost (AI inferen
 
 **Module SDK** (`packages/module-sdk`): the contracts a module implements (manifest, routes and API contracts, domain services, migrations, permissions, tools, events, health, recovery) and test helpers that every module must pass (tenant isolation, permission negatives, lifecycle). Shared services (identity, tenancy, policy, audit, events, billing, gateway) are consumed, never re-implemented.
 
-**Composable workspaces**: a workspace holds any compatible set of modules and versioned templates from several industries. A template is a configuration bundle (modules, roles and grants, assistant profiles, workflows, resource types, locale, onboarding, default dashboard, invariants); it adds no core code. Per-workspace configuration, permissions, tools and assistant assignments; all module tables follow §4 (workspace-scoped, composite keys, forced RLS).
+**Composable workspaces**: a workspace holds any compatible set of modules and versioned templates from several industries. A template is a configuration bundle (modules, roles and grants, assistant profiles, workflows, resource types, regional formats (date, number, currency, time zone; the language is always English, ADR-0019), onboarding, default dashboard, invariants); it adds no core code. Per-workspace configuration, permissions, tools and assistant assignments; all module tables follow §4 (workspace-scoped, composite keys, forced RLS).
 
 **Module intelligence**: a module may expose validated actions, domain knowledge and assistants through the shared gateway, tool registry and Policy Guard. No separate model or process per module; deterministic execution where it suffices.
 

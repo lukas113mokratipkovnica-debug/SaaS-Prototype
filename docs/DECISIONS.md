@@ -40,7 +40,7 @@ TypeScript 7.0 exists, but typescript-eslint 8.75 supports `<6.1`. Upgrade when 
 
 ## ADR-0010 — Reporting language (Accepted)
 
-The directive asks for Croatian communication; the owner's bootstrap instruction is English and has higher precedence (I-7). Code, docs, and commits are English. Superseded for the UI by FD-0014 (2026-12-09): the whole application is English only; reports to the Founder stay in Croatian (FI-0025).
+The directive asks for Croatian communication; the owner's bootstrap instruction is English and has higher precedence (I-7). Code, docs, and commits are English. Superseded for the UI by FD-0014 (2026-12-09): the whole application is English only; reports to the Founder stay in Croatian (FI-0025). Made permanent by ADR-0019 (Amendment V2.2).
 
 ## ADR-0011 — Universal, continuously extensible module ecosystem (Accepted, controlling)
 
@@ -107,6 +107,23 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 - Every Founder instruction leads to a registry commit on `claude/coordination`.
 - Development sessions merge that branch at start and after updates.
 - Claude Project may be read-only, so its updates are transcribed with their source cited.
+
+## ADR-0019 — English is the only application language (Accepted, permanent)
+
+**Context:** the Founder's English-Only Amendment V2.2 (`docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt`, FI-0026, FD-0015) corrects the earlier specifications, which asked for a Croatian/Slovenian/English UI, assistants and evals. It applies permanently to all phases.
+
+**Decision:**
+
+- `en` is the only supported locale. The contract is `SUPPORTED_LOCALES = ['en']`, `DEFAULT_LOCALE` and `LocaleSchema` in `@saas/contracts`. The API sends `Content-Language: en` on every response.
+- User-facing interfaces, digital assistants, notifications, templates, module manifests, seeds, configuration, code and technical documentation are English. No locale selector, translation pack or multilingual feature is added unless the Founder authorizes it.
+- Assistants answer in English. A non-English user message is still processed, and the answer is English.
+- Historical specifications are kept unchanged. Their conflicting passages are listed as superseded in `docs/specifications/README.md` (I-14).
+- Existing business data, customer content, legal records, licenses and third-party material are never deleted or translated automatically. A schema that allowed other locales is narrowed with a constraint that applies to new rows only (`NOT VALID`), so stored rows are preserved.
+- Reports to the Founder stay in Croatian (FI-0025). They are not application content.
+
+**Enforcement:** `pnpm run check:language` (`scripts/check-english-only.mjs`) scans every tracked file for Croatian or Slovenian locale codes, letters and language requirements. `tests/unit/english-only.test.ts` runs the same scan in `pnpm run verify` and pins `SUPPORTED_LOCALES` to `['en']`. `tests/integration/api-http.test.ts` checks the `Content-Language` header. A line that must keep such text on purpose carries `english-only: allow <reason>`.
+
+**Consequences:** ADR-0010 and FD-0014 are refined by this decision. The template "locale" setting covers date, number and currency formats and the time zone, not the language.
 
 ## Open decisions for the human owner
 

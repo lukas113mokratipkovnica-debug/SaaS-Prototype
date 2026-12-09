@@ -10,6 +10,7 @@ import {
   AuditPage,
   ChangeRoleRequest,
   CommandAccepted,
+  DEFAULT_LOCALE,
   CreateInvitationRequest,
   CreateInvitationResponse,
   CreateOrganizationRequest,
@@ -162,6 +163,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   });
   app.addHook('onSend', async (_request, reply, payload) => {
     reply.header('cache-control', 'no-store');
+    // English is the only application language (Amendment V2.2).
+    reply.header('content-language', DEFAULT_LOCALE);
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
     reply.header('x-frame-options', 'DENY');

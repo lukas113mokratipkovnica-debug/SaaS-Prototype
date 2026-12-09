@@ -208,6 +208,18 @@ export const SupportAccessRequest = z.strictObject({
 });
 export const SupportAccessResponse = z.strictObject({ grantId: Uuid, expiresAt: Timestamp });
 
+// Language ----------------------------------------------------------------------------------------
+
+/**
+ * English is the only supported application language (Amendment V2.2, ADR-0019). Every
+ * platform-generated text (UI, assistant replies, notifications, emails, validation messages) is
+ * English. Adding a locale needs a new Founder amendment, not a code change alone.
+ */
+export const SUPPORTED_LOCALES = ['en'] as const;
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = 'en';
+export const LocaleSchema = z.enum(SUPPORTED_LOCALES);
+
 // Health ------------------------------------------------------------------------------------------
 
 export const HealthResponse = z.strictObject({ status: z.enum(['ok', 'unavailable']) });

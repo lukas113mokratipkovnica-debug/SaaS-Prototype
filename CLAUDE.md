@@ -33,6 +33,10 @@ GitHub is the single source of truth between Claude Project and Claude Code. The
 - A push that failed or was not attempted means the work is **not synchronized**. Say so. Never assume another session, Claude Project or the Founder can see uncommitted or unpushed work.
 - Report every synchronization limit explicitly, such as no GitHub access, a refused push, or a branch that diverged from `main`.
 
+### English-only application (permanent, Amendment V2.2, ADR-0019)
+
+English is the only application language; `en` is the only locale (`@saas/contracts`). Rules: `.claude/rules/english-only.md`. Check with `pnpm run check:language`; `pnpm run verify` runs the same scan. Reports to the Founder stay in Croatian (FI-0025).
+
 ### Project agents (`.claude/agents/`)
 
 Use them only when they add value; each spawn re-reads context and costs budget.
