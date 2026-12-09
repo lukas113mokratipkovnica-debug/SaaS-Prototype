@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0040 — Promote F1–F4 to `push` once finished, after thorough testing
+
+- **Received:** 2026-12-09, about 22:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
+- **Verbatim:** "Ovako. Ako si zavrsio. Pushaj f1 f2 f3 i f4 u push ali prije sve kvalitetno testiraj"
+- **Reading (Claude Code):** conditional. `push` is fast-forwarded from `dev` only when F1–F4 are finished on `dev` and every gate is tested (FI-0039, PROTOCOL §2a). Claude Code first integrates F4 (`project-dev-2`) into the F2 line, runs every gate locally and in CI, and asks for an independent review. Then it reports to the Founder which phases meet their exit gates. Where a gate is still open (F2 UI and seed, F4 real inference), it asks before promoting.
+- **Tasks:** TASK-0013 (F2), TASK-0022 (F3/F4)
+
 ### FI-0039 — All work on `dev`; promote to `push` once F1–F4 are done on `dev`
 
 - **Received:** 2026-12-09, about 22:05Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
