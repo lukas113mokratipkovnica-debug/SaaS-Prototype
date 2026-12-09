@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0014 — Run the security-auditor review
+
+- **Received:** 2026-12-09T17:18Z, F1 session (Claude Code), in answer to the question whether to start an independent `security-auditor` review of `claude/f1-api-179683475822890`
+- **Verbatim:** "da, pokreni security-auditor pregled"
+- **English:** "Yes, start the security-auditor review."
+- **Tasks / decisions:** TASK-0010 moved to IN_PROGRESS, carried out by a read-only `security-auditor` subagent (not the author of the code). Confirmed findings become Claude Code fix tasks.
+
 ### FI-0013 — Follow the Founder Command Center and cooperate
 
 - **Received:** 2026-12-09T16:52:20Z, project thread `fgto52` ("Build Phase 03 order and booking workflows"), after the protocol text of FI-0008

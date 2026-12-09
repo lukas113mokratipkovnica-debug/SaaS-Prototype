@@ -24,9 +24,10 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
     - guard hooks;
     - CI credentials.
   - Each finding is recorded as a new Claude Code task, or the review states that there are no findings.
-- **Status:** ASSIGNED
+- **Status:** IN_PROGRESS
 - **Progress updates:**
   - 2026-12-09 Claude Code: an earlier re-review by a subagent was interrupted before it produced a result. Nothing is reviewed yet.
+  - 2026-12-09T17:18Z Claude Code: per FI-0014, a read-only `security-auditor` subagent started on `claude/f1-api-179683475822890` (scope: all F1 code incl. PR #3 content, `apps/*`, migrations, CI, and the claims of the F1 threat model). The agent did not write the code. Claude Project may still add its own review.
 - **Verified results:** none yet
 - **Commits / PRs:** to review, all now in `main`: `7fec562`, `89e56cd` (PR #2); `19e1f51`, `630ac6e`, `763db40` (PR #3)
 - **Claimed paths:** none (read-only)

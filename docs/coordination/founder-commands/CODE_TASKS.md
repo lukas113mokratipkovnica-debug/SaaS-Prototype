@@ -27,7 +27,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 - **Progress updates:**
   - 2026-12-09T16:38Z Claude Code: waiting for TASK-0008. Libraries it builds on are done (TASK-0004).
   - 2026-12-09T16:47Z Claude Code: TASK-0008 is done; started. Branch `claude/f1-api-179683475822890`.
-  - 2026-12-09T17:40Z Claude Code: implementation complete. Contracts, API (OIDC + PKCE against the loopback dev IdP, sessions, logout, revoke-all, CSRF token + Origin + Fetch Metadata, rate limits, correlation ids, error shape, all F1 routes), worker, dev IdP, fixtures (two orgs, every workspace role), module host for `modules/*`. Dependencies recorded in `docs/INTEGRATIONS.md`. The HTTP suite found and fixed a cursor-precision defect in `core/tenancy` and `core/audit` pagination. Security-critical, so UNDER_REVIEW until TASK-0010.
+  - 2026-12-09T17:16Z Claude Code: implementation complete. Contracts, API (OIDC + PKCE against the loopback dev IdP, sessions, logout, revoke-all, CSRF token + Origin + Fetch Metadata, rate limits, correlation ids, error shape, all F1 routes), worker, dev IdP, fixtures (two orgs, every workspace role), module host for `modules/*`. Dependencies recorded in `docs/INTEGRATIONS.md`. The HTTP suite found and fixed a cursor-precision defect in `core/tenancy` and `core/audit` pagination. Security-critical, so UNDER_REVIEW until TASK-0010.
 - **Verified results:**
   - `pnpm run verify` exit 0 (unit 235/235, hooks 190/190)
   - `pnpm run test:integration` exit 0 (91/91; `api-http` 27 tests, each route with a negative twin)
@@ -53,7 +53,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 - **Status:** UNDER_REVIEW
 - **Progress updates:**
   - 2026-12-09 Claude Code: library-level versions of the isolation, IDOR, pooling, outbox and idempotency tests exist (63/63 integration). The HTTP-level ones do not.
-  - 2026-12-09T17:40Z Claude Code: HTTP exit-gate suite, CI build/start smoke step and the STRIDE threat model (`docs/SECURITY.md`) are done; report delivered to the Founder in Croatian. **Verdict: NOT READY** for Phase 02, only because the independent review (TASK-0010) has not run.
+  - 2026-12-09T17:16Z Claude Code: HTTP exit-gate suite, CI build/start smoke step and the STRIDE threat model (`docs/SECURITY.md`) are done; report delivered to the Founder in Croatian. **Verdict: NOT READY** for Phase 02, only because the independent review (TASK-0010) has not run.
 - **Verified results:** see TASK-0009; exit-gate checklist in `docs/PROJECT_STATUS.md` → "F1 exit gate"
 - **Commits / PRs:** `21a4c8c`, `adc7cc4`, `1e4941d` on `claude/f1-api-179683475822890`
 - **Claimed paths:** see TASK-0009
