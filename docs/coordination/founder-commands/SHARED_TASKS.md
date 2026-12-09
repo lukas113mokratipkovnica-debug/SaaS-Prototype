@@ -69,8 +69,9 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - **Status:** IN_PROGRESS
 - **Progress updates:**
   - 2026-12-09T17:10Z: domain modules and DB done and tested at library level: `modules/{kernel,customers,catalog,inventory,orders,booking}`, migrations `20261220090000`–`092000` (16 tables, forced RLS, no DELETE grants). Workflow A (order → confirm → start → complete, stock at confirmation, compensating reversal) and Workflow B (availability → booking → reschedule/cancel → reminders) run against PostgreSQL 16 as `app_runtime` / `app_worker`. No HTTP API and no UI yet (BLOCKED on TASK-0009 for routes and sessions).
-- **Verified results:** 2026-12-09 on `e8c318b`: `pnpm run verify` exit 0 (unit 243/243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101, of which F3 38: orders 11, bookings 14, isolation 13). Browser E2E: NOT RUN (no UI). CI: NOT RUN for this branch.
-- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b` on `claude/project-thread-fgto52` (no PR)
+  - 2026-12-09T17:20Z: remaining Phase A domains without F2 dependency built: `modules/{staff,tasks,webchat,overview}` (Employees #31 with basic roster, Task Management #33, Web Chat #01 structured intake and handoff, staff operational overview), migration `20261220093000` (5 tables, forced RLS). CRM beyond profiles (#07) not started. Still no HTTP API or UI (BLOCKED on TASK-0009).
+- **Verified results:** 2026-12-09 on `b601b19`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (121/121, of which F3 58: orders 11, bookings 14, isolation 13, team 20). Earlier on `e8c318b`: `pnpm run verify` exit 0 (unit 243/243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101, of which F3 38: orders 11, bookings 14, isolation 13). Browser E2E: NOT RUN (no UI). CI: NOT RUN for this branch.
+- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b`, `0953941`, `b601b19`, `9fe4901` on `claude/project-thread-fgto52` (no PR)
 - **Claimed paths:** see the file-claim table (TASK-0019)
 
 ### TASK-0014 — Coordinate the parallel Phase 03 session with F1/F2
