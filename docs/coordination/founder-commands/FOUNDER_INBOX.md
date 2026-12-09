@@ -8,6 +8,16 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0028 — Promote F1 to `push` and start F2 now
+
+- **Received:** 2026-12-09T18:47Z, F1 session (Claude Code), directly from the Founder
+- **Verbatim:** "Pa ako je f1 gotova. Pushaj je u push i moramo odmah poceti sa f2."
+- **Context:** answer to Claude Code's phase summary. F1 was already on `push` at `778220f`; `dev` holds later Info fixes, the effort router and English only.
+- **Decision (interpretation, Claude Code; the Founder can correct it):**
+  - Fast-forward `push` to `dev` once the independent review of the delta (security-critical commit `3b58eae`) has no blocking findings. CI on `dev` `2d325b8` is green.
+  - F2 (TASK-0013) starts in full now. The Founder's word replaces the earlier "after the F1 gate" condition.
+- **Tasks:** TASK-0013, TASK-0020
+
 ### FI-0027 — Start Phase 05 (F5) now, reduced scope; ask the Claude Code session what not to touch
 
 - **Received:** 2026-12-09T18:39:20Z, project thread `xmpdzl` (Claude project session), directly from the Founder
