@@ -240,7 +240,7 @@ export async function acquireLease(
   access: Access,
   taskId: string,
 ): Promise<{ task: TaskRow; profile: AgentProfile; lease: Run['lease']; tenantId: string }> {
-  return withWorkspace(env.pool, access, async (tx, actor) => {
+  const owned = await withWorkspace(env.pool, access, async (tx, actor) => {
     const peek = await loadTask(tx, actor.workspaceId, taskId, false);
     if (!peek || peek.initiator_user_id !== actor.userId) throw notFound('agent_task');
     const profile = await loadProfile(tx, actor.workspaceId, peek.profile_id, true);
@@ -264,13 +264,14 @@ export async function acquireLease(
       [actor.workspaceId, profile.id],
     );
     if (Number(spent[0]?.tokens ?? 0) >= profile.dailyTokenBudget && profile.routeClass !== 'deterministic') {
+      // Commit the refusal, then report it (throwing here would roll the status back).
       await tx.query(
         `UPDATE app.agent_tasks SET status = 'failed', error_code = 'daily_budget_exhausted', finished_at = now(),
                 updated_at = now(), version = version + 1
           WHERE workspace_id = $1 AND id = $2`,
         [actor.workspaceId, taskId],
       );
-      throw conflict('daily_budget_exhausted', 'this assistant used its daily budget');
+      return null;
     }
     const { rows } = await tx.query<TaskRow>(
       `UPDATE app.agent_tasks
@@ -291,6 +292,8 @@ export async function acquireLease(
       tenantId: actor.tenantId,
     };
   });
+  if (owned === null) throw conflict('daily_budget_exhausted', 'this assistant used its daily budget');
+  return owned;
 }
 
 /** Lock the task and check that this run still owns it. Every runtime write goes through here. */
