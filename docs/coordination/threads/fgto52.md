@@ -82,8 +82,8 @@ Read-only review by the `security-auditor` agent (not the authoring session) of 
 
 Open:
 
-- **M1 (medium, needs a Founder decision):** a customer account can fill the booking calendar or, with auto-accept on, drain stock through repeated orders. Proposal: per-workspace settings for maximum future bookings and open orders per customer, enforced under the customer-profile row lock, plus a per-customer rate limit.
-- **L1 (low):** withdrawing reminder consent does not cancel reminders already scheduled; the worker cannot re-check consent. Proposal: booking module cancels scheduled reminders on `customer.updated.v1` with consent off.
+- **M1 (medium) — deferred by the Founder (decision card, 2026-12-09T17:43Z: "Ne sada, ostavi za kasnije"):** a customer account can fill the booking calendar or, with auto-accept on, drain stock through repeated orders. Proposal: per-workspace settings for maximum future bookings and open orders per customer, enforced under the customer-profile row lock, plus a per-customer rate limit.
+- **L1 (low) — fixed in the commit after `21f2e2b`:** outbox handler `cancelRemindersOnConsentWithdrawn` (booking module) cancels scheduled reminders on `customer.updated.v1` with consent off; tested in `bookings.test.ts`. Registering it in the worker process waits for `apps/worker` (F1). Integration 128/128, verify exit 0.
 - **Info:** customer exclusion from internal notes and allowed notification recipients are enforced in code, not RLS (role is not in the DB context); the chat rate limit can be overshot by parallel staff requests.
 
 ## Decisions (ADR range 0030+, recorded here until `docs/DECISIONS.md` is free)
