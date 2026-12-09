@@ -32,6 +32,9 @@
       "path": "./core/execution"
     },
     {
+      "path": "./core/durable-tasks"
+    },
+    {
       "path": "./core/identity"
     },
     {
