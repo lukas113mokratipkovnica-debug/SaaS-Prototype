@@ -19,6 +19,7 @@ Rules: `README.md`.
   - No Croatian and no Slovenian; the language is English.
   - It replaces the HR/SL/EN evaluation of the F4 directive (FI-0017): the F4 eval and assistant are English only.
 - **Scope confirmed by the Founder (verbatim, 2026-12-09T18:14:48Z):** "Dakle samo engleski mu reci", in answer to the question whether English only also applies to the screens or only to the assistant.
+  - Followed by "HRVATSKI I SLOVENSKI SE BRISE" (2026-12-09T18:14:57Z): existing Croatian and Slovenian are deleted.
   - English only everywhere: assistant, eval, UI and all user-facing text. No hr or sl localization.
   - This supersedes the hr/sl/en UI rule in `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md`; the Claude Code session updates those files and the i18n work accordingly.
 
