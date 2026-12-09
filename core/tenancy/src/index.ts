@@ -153,7 +153,15 @@ export async function resolveActor(
     await tx.resetContext(before);
     return null;
   }
-  return { kind: 'support', userId, tenantId: g.tenant_id, workspaceId, role: 'support_readonly', grantId: g.id };
+  return {
+    kind: 'support',
+    userId,
+    tenantId: g.tenant_id,
+    workspaceId,
+    role: 'support_readonly',
+    grantId: g.id,
+    sessionId,
+  };
 }
 
 export interface WorkspaceAccess {
