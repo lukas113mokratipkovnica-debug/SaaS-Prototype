@@ -55,6 +55,7 @@
     "@saas/mod-tasks": "workspace:*",
     "@saas/mod-webchat": "workspace:*",
     "@saas/module-kernel": "workspace:*",
+    "@saas/provisioning": "workspace:*",
     "@saas/tenancy": "workspace:*",
     "@saas/worker": "workspace:*",
     "@types/node": "22.20.7",

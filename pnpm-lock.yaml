@@ -80,6 +80,9 @@ importers:
       '@saas/modules':
         specifier: workspace:*
         version: link:core/modules
+      '@saas/provisioning':
+        specifier: workspace:*
+        version: link:core/provisioning
       '@saas/tenancy':
         specifier: workspace:*
         version: link:core/tenancy
@@ -253,6 +256,30 @@ importers:
       '@saas/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
+
+  core/provisioning:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../execution
+      '@saas/modules':
+        specifier: workspace:*
+        version: link:../modules
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
 
   core/tenancy:
     dependencies:

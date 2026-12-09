@@ -1,0 +1,300 @@
+// F2 slice 4 (ADR-0020 §8) against the real database: the provisioning saga, its repeat and
+// concurrency guarantees, injected failures with the retry budget, and refusals for failed
+// workspaces and other tenants. Requires a bootstrapped and migrated PostgreSQL (docs/HANDOFF.md).
+import { randomBytes } from 'node:crypto';
+import type { WorkspaceActor } from '@saas/authorization';
+import pg from 'pg';
+import { withContext } from '@saas/db';
+import type { Tx } from '@saas/db';
+import { contextScope } from '@saas/execution';
+import { EXAMPLE_MANIFEST, EXAMPLE_TEMPLATE } from '@saas/module-sdk';
+import { installModules, ModuleError, syncRegistry, TAXONOMY_ROOTS } from '@saas/modules';
+import { ProvisioningError, provisionWorkspace, retryProvisioning } from '@saas/provisioning';
+import type { ProvisioningInput, StepName } from '@saas/provisioning';
+import { afterAll, describe, expect, it } from 'vitest';
+import { runtimePool, seedOrg } from './f3/fixtures.js';
+
+try {
+  process.loadEnvFile('.env');
+} catch {
+  // CI provides variables through the job environment.
+}
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value)
+    throw new Error(`${name} is not set: integration tests need a bootstrapped PostgreSQL (docs/HANDOFF.md).`);
+  return value;
+}
+
+const migrator = new pg.Pool({ connectionString: requireEnv('DATABASE_MIGRATION_URL'), max: 2 });
+
+afterAll(async () => {
+  await migrator.end();
+});
+
+const tag = randomBytes(4).toString('hex');
+const capability = `capability.pv${tag}`;
+const industry = `industry.pv${tag}`;
+const taxonomy = [
+  ...TAXONOMY_ROOTS,
+  {
+    key: capability,
+    kind: 'capability' as const,
+    label: 'Test capability',
+    description: 'Provisioning test capability.',
+  },
+  { key: industry, kind: 'industry' as const, label: 'Test industry', description: 'Provisioning test industry.' },
+];
+
+const base = `mod.pv${tag}-base`;
+const dep = `mod.pv${tag}-dep`;
+const planKey = `plan-pv${tag}`;
+const templateId = `tpl.pv${tag}`;
+const TEMPLATE_VERSION = '0.1.0';
+
+function moduleManifest(id: string, requires: { module: string; range: string }[] = []): unknown {
+  const base = structuredClone(EXAMPLE_MANIFEST);
+  return {
+    ...base,
+    identity: { ...base.identity, id, name: id, category: capability, industries: ['*'], status: 'available' },
+    dependencies: {
+      ...base.dependencies,
+      requires,
+      conflicts: [],
+      capabilities: { provides: [capability], requires: [] },
+    },
+    governance: {
+      ...base.governance,
+      securityReview: 'passed',
+      testEvidence: ['tests/integration/provisioning.test.ts'],
+    },
+  };
+}
+
+function templateInput(): unknown {
+  return {
+    ...EXAMPLE_TEMPLATE,
+    id: templateId,
+    version: TEMPLATE_VERSION,
+    name: templateId,
+    industries: [industry],
+    status: 'available',
+    modules: [
+      { module: base, range: '^0.1.0', config: {} },
+      { module: dep, range: '^0.1.0', config: {} },
+    ],
+    roleProfiles: [{ key: 'owner', role: 'owner', label: 'Owner' }],
+    assistantProfiles: [],
+    navigation: [],
+  };
+}
+
+// The template, its modules and the plan are platform data, written only by the registry pipeline.
+await withContext(migrator, {}, (tx) =>
+  syncRegistry(
+    tx,
+    {
+      taxonomy,
+      modules: [moduleManifest(base), moduleManifest(dep, [{ module: base, range: '^0.1.0' }])],
+      templates: [templateInput()],
+      plans: [
+        {
+          key: planKey,
+          name: 'Provisioning',
+          preReleaseAllowed: false,
+          modules: [base, dep],
+          quotas: { active_modules: 5 },
+        },
+      ],
+    },
+    'local',
+  ),
+);
+
+/** A fresh workspace input for the org's owner; `fault` injects a failure at a step. */
+function input(
+  org: { tenantId: string; users: Record<string, { userId: string }> },
+  workspaceId: string,
+  label: string,
+  fault?: (step: StepName, attempt: number) => void,
+): ProvisioningInput {
+  return {
+    tenantId: org.tenantId,
+    workspaceId,
+    ownerUserId: org.users.owner?.userId ?? '',
+    slug: 'ops',
+    name: 'Operations',
+    planKey,
+    templateId,
+    templateVersion: TEMPLATE_VERSION,
+    correlationId: `corr-pv-${label}`,
+    ...(fault ? { fault } : {}),
+  };
+}
+
+const failAt =
+  (step: StepName): ((s: StepName) => void) =>
+  (s) => {
+    if (s === step) throw new Error('injected failure');
+  };
+
+async function asWorkspace<T>(org: { tenantId: string }, workspaceId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return withContext(runtimePool, { tenantId: org.tenantId, workspaceId }, fn);
+}
+
+async function workspaceStatus(org: { tenantId: string }, workspaceId: string): Promise<string | undefined> {
+  const rows = await asWorkspace(org, workspaceId, (tx) =>
+    tx.query<{ status: string }>(`SELECT status FROM app.workspaces WHERE id = $1`, [workspaceId]),
+  );
+  return rows.rows[0]?.status;
+}
+
+async function countRows(org: { tenantId: string }, workspaceId: string, sql: string): Promise<number> {
+  const rows = await asWorkspace(org, workspaceId, (tx) => tx.query<{ n: number }>(sql, [workspaceId]));
+  return rows.rows[0]?.n ?? 0;
+}
+
+describe('workspace provisioning saga', () => {
+  it('provisions a workspace end to end: owner, subscription, template modules, then active', async () => {
+    const org = await seedOrg(`pv-a-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const result = await provisionWorkspace(runtimePool, input(org, ws, 'a'));
+
+    expect(result.status).toBe('succeeded');
+    expect(result.attempts).toBe(1);
+    expect(result.completedSteps).toHaveLength(7);
+    expect(await workspaceStatus(org, ws)).toBe('active');
+    expect(
+      await countRows(
+        org,
+        ws,
+        `SELECT count(*)::int AS n FROM app.module_installations WHERE workspace_id = $1 AND status = 'active'`,
+      ),
+    ).toBe(2);
+    expect(
+      await countRows(
+        org,
+        ws,
+        `SELECT count(*)::int AS n FROM app.role_bindings WHERE workspace_id = $1 AND role_key = 'owner'`,
+      ),
+    ).toBe(1);
+  });
+
+  it('repeated start resumes the same run and repeats no step or installation', async () => {
+    const org = await seedOrg(`pv-b-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    await provisionWorkspace(runtimePool, input(org, ws, 'b1'));
+    const again = await provisionWorkspace(runtimePool, input(org, ws, 'b2'));
+
+    expect(again.status).toBe('succeeded');
+    expect(again.completedSteps).toHaveLength(7);
+    expect(
+      await countRows(org, ws, `SELECT count(*)::int AS n FROM app.provisioning_runs WHERE workspace_id = $1`),
+    ).toBe(1);
+    expect(
+      await countRows(org, ws, `SELECT count(*)::int AS n FROM app.module_installation_events WHERE workspace_id = $1`),
+    ).toBe(2);
+  });
+
+  it('concurrent starts converge on one run with each step recorded once', async () => {
+    const org = await seedOrg(`pv-c-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const results = await Promise.all([
+      provisionWorkspace(runtimePool, input(org, ws, 'c1')),
+      provisionWorkspace(runtimePool, input(org, ws, 'c2')),
+      provisionWorkspace(runtimePool, input(org, ws, 'c3')),
+    ]);
+
+    expect(results.every((r) => r.status === 'succeeded')).toBe(true);
+    expect(
+      await countRows(org, ws, `SELECT count(*)::int AS n FROM app.provisioning_runs WHERE workspace_id = $1`),
+    ).toBe(1);
+    expect(
+      await countRows(org, ws, `SELECT count(*)::int AS n FROM app.provisioning_steps WHERE workspace_id = $1`),
+    ).toBe(7);
+    expect(
+      await countRows(org, ws, `SELECT count(*)::int AS n FROM app.module_installation_events WHERE workspace_id = $1`),
+    ).toBe(2);
+  });
+
+  it('a failed workspace cannot operate: module commands are refused until a retry succeeds', async () => {
+    const org = await seedOrg(`pv-d-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const failed = await provisionWorkspace(runtimePool, input(org, ws, 'd1', failAt('modules')));
+
+    expect(failed.status).toBe('failed');
+    expect(failed.failedStep).toBe('modules');
+    expect(failed.completedSteps).toEqual(['workspace', 'subscription']);
+    expect(await workspaceStatus(org, ws)).toBe('failed');
+
+    const owner: WorkspaceActor = {
+      kind: 'member',
+      userId: org.users.owner?.userId ?? '',
+      tenantId: org.tenantId,
+      workspaceId: ws,
+      role: 'owner',
+    };
+    const scope = contextScope(runtimePool, { tenantId: org.tenantId, workspaceId: ws, userId: owner.userId });
+    const refused = await installModules(scope, owner, {
+      idempotencyKey: `pv-${tag}-d-install`,
+      correlationId: 'corr-d',
+      modules: [{ module: base }],
+    }).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ModuleError);
+    expect((refused as ModuleError).code).toBe('workspace_not_active');
+  });
+
+  it('a retry after an injected failure completes the run and counts the attempt', async () => {
+    const org = await seedOrg(`pv-e-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    await provisionWorkspace(runtimePool, input(org, ws, 'e1', failAt('readiness')));
+    const recovered = await retryProvisioning(runtimePool, input(org, ws, 'e2'));
+
+    expect(recovered.status).toBe('succeeded');
+    expect(recovered.attempts).toBe(2);
+    expect(await workspaceStatus(org, ws)).toBe('active');
+    expect(
+      await countRows(
+        org,
+        ws,
+        `SELECT count(*)::int AS n FROM app.provisioning_steps WHERE workspace_id = $1 AND step = 'modules'`,
+      ),
+    ).toBe(1);
+  });
+
+  it('stops retrying when the attempt budget is used up', async () => {
+    const org = await seedOrg(`pv-f-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const always = input(org, ws, 'f', failAt('subscription'));
+    const first = await provisionWorkspace(runtimePool, always);
+    expect(first.status).toBe('failed');
+    expect((await retryProvisioning(runtimePool, always)).attempts).toBe(2);
+    expect((await retryProvisioning(runtimePool, always)).attempts).toBe(3);
+
+    const exhausted = await retryProvisioning(runtimePool, always).catch((error: unknown) => error);
+    expect(exhausted).toBeInstanceOf(ProvisioningError);
+    expect((exhausted as ProvisioningError).code).toBe('retry_budget_exhausted');
+    expect(await countRows(org, ws, `SELECT attempts AS n FROM app.provisioning_runs WHERE workspace_id = $1`)).toBe(3);
+  });
+
+  it('refuses a retry from another tenant, and a template that is not available', async () => {
+    const owner = await seedOrg(`pv-g1-${tag}`, { owner: 'owner' });
+    const other = await seedOrg(`pv-g2-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    await provisionWorkspace(runtimePool, input(owner, ws, 'g1', failAt('modules')));
+
+    const crossTenant = await retryProvisioning(runtimePool, {
+      ...input(other, ws, 'g2'),
+      tenantId: other.tenantId,
+    }).catch((error: unknown) => error);
+    expect(crossTenant).toBeInstanceOf(ProvisioningError);
+    expect((crossTenant as ProvisioningError).code).toBe('not_found');
+
+    const unavailable = await provisionWorkspace(runtimePool, {
+      ...input(owner, crypto.randomUUID(), 'g3'),
+      templateVersion: '9.9.9',
+    }).catch((error: unknown) => error);
+    expect((unavailable as ProvisioningError).code).toBe('template_not_available');
+  });
+});

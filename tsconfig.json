@@ -78,6 +78,9 @@
     },
     {
       "path": "./tsconfig.tooling.json"
+    },
+    {
+      "path": "./core/provisioning"
     }
   ]
 }

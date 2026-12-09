@@ -45,7 +45,8 @@ export type ModuleErrorCode =
   | 'not_installed'
   | 'invalid_transition'
   | 'invalid_config'
-  | 'upgrade_refused';
+  | 'upgrade_refused'
+  | 'workspace_not_active';
 
 /** A refused command. The API maps `code` to a status and a structured error body. */
 export class ModuleError extends Error {
@@ -98,7 +99,16 @@ function requireAdmin(actor: WorkspaceActor): void {
 }
 
 /** Lock the tenant subscription and read its plan. Every entitlement and quota decision runs after this. */
-async function lockPlan(tx: Tx, tenantId: string): Promise<PlanState> {
+async function lockPlan(tx: Tx, tenantId: string, workspaceId: string): Promise<PlanState> {
+  // Module commands run only for an active or provisioning workspace; a failed one refuses them.
+  const ws = await tx.query<{ status: string }>('SELECT status FROM app.workspaces WHERE tenant_id = $1 AND id = $2', [
+    tenantId,
+    workspaceId,
+  ]);
+  const wsStatus = ws.rows[0]?.status;
+  if (wsStatus !== 'active' && wsStatus !== 'provisioning') {
+    throw new ModuleError('workspace_not_active', `the workspace is ${wsStatus ?? 'missing'}`);
+  }
   const sub = await tx.query<{ plan_key: string; status: string }>(
     'SELECT plan_key, status FROM app.tenant_subscriptions WHERE tenant_id = $1 FOR UPDATE',
     [tenantId],
@@ -246,7 +256,7 @@ export async function installModules(
     scope,
     { idempotencyKey: cmd.idempotencyKey, operation: 'modules.install', request: cmd.modules },
     async (tx) => {
-      const plan = await lockPlan(tx, m.tenantId);
+      const plan = await lockPlan(tx, m.tenantId, m.workspaceId);
       const snapshot = await loadRegistry(tx);
       const rows = await tx.query<InstallRow>(
         'SELECT id, module_id, module_version, status, config FROM app.module_installations',
@@ -346,7 +356,7 @@ export async function transitionModule(
     scope,
     { idempotencyKey: cmd.idempotencyKey, operation: `modules.${cmd.action}`, request: { module: cmd.module } },
     async (tx) => {
-      const plan = await lockPlan(tx, m.tenantId);
+      const plan = await lockPlan(tx, m.tenantId, m.workspaceId);
       const row = await findInstall(tx, cmd.module, true);
       if (!row) throw new ModuleError('not_installed', `${cmd.module} is not installed in this workspace`);
       const rule = TRANSITIONS[cmd.action];
@@ -415,7 +425,7 @@ export async function configureModule(
       request: { module: cmd.module, overrides: cmd.overrides },
     },
     async (tx) => {
-      await lockPlan(tx, m.tenantId);
+      await lockPlan(tx, m.tenantId, m.workspaceId);
       const row = await findInstall(tx, cmd.module, true);
       if (!row || row.status === 'retired') throw new ModuleError('not_installed', `${cmd.module} is not installed`);
       const snapshot = await loadRegistry(tx);
@@ -463,7 +473,7 @@ export async function upgradeModule(
       request: { module: cmd.module, toVersion: cmd.toVersion },
     },
     async (tx) => {
-      const plan = await lockPlan(tx, m.tenantId);
+      const plan = await lockPlan(tx, m.tenantId, m.workspaceId);
       const row = await findInstall(tx, cmd.module, true);
       if (!row || row.status === 'retired') throw new ModuleError('not_installed', `${cmd.module} is not installed`);
       if (!isVersion(cmd.toVersion)) throw new ModuleError('upgrade_refused', `${cmd.toVersion} is not a version`);
