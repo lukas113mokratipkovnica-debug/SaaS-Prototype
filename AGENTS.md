@@ -31,11 +31,11 @@ database/migrations/ dbmate SQL migrations (schema app, RLS helper)
 tests/               unit (hooks), integration (database security foundation)
 scripts/             db tooling, upstream research collector
 infra/compose/       local PostgreSQL via Docker Compose
-docs/                project knowledge (start with PROJECT_STATUS.md and HANDOFF.md)
+docs/                project knowledge (start with PROJECT_STATUS.md and HANDOFF.md); docs/product/module-catalog.md
 .claude/             Claude Code agents, skills, rules, hooks, settings
 ```
 
-Planned structure (create directories only when they get real code): `apps/{web,founder,customer,api,worker}`, `packages/{contracts,ui,observability,testing}`, `core/*`, `modules/*`, `intelligence/*`. See `docs/ARCHITECTURE.md`.
+Planned structure (create directories only when they get real code): `apps/{web,founder,customer,api,worker}`, `packages/{contracts,ui,observability,testing}`, `core/*` (incl. `core/modules`, the Universal Module Engine), `packages/module-sdk`, `modules/*` (open-ended), `intelligence/*`. See `docs/ARCHITECTURE.md`.
 
 ## Non-negotiable rules
 
@@ -47,6 +47,8 @@ Planned structure (create directories only when they get real code): `apps/{web,
 6. **Evidence**: never fabricate results. Report every gate as PASSED / FAILED / NOT RUN / BLOCKED with the command and exit code. Never claim production readiness.
 7. **Dependencies**: reuse first, but verify upstream, license, maintenance and advisories before adding anything (`docs/INTEGRATIONS.md`). Exact version pins; pnpm blocks dependency build scripts and versions younger than one day.
 8. **Language**: code, identifiers, comments, technical docs and commit messages in English; user-facing UI localized (hr, sl, en).
+9. **Module ecosystem (Architecture Amendment V2.1, ADR-0011, controlling)**: the module catalog is open-ended. Never hard-code a module, industry or template count, and never treat the directive's 60 modules as a maximum or completion criterion. Every module is a genuine domain (own rules, data model, workflows, permissions, tests) built on the Module SDK and shared core services; no renamed generic modules. Workspaces compose modules from several industries. Never present an unimplemented module as available; catalog status lives in `docs/product/module-catalog.md`. Rules: `.claude/rules/module-ecosystem.md`.
+10. **Git governance (ADR-0012)**: `main` belongs to the Founder. Agents push only to development branches, open pull requests, and never merge into `main` or use the Founder's identity.
 
 ## Definition of done for any change
 

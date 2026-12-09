@@ -38,3 +38,13 @@ Run date: 2026-12-09, cloud session (Ubuntu 24.04, Node 22.23.5, pnpm 10.28.0, P
 ## What these results do not show
 
 No application code exists, so there is no coverage of APIs, authorization, outbox, leases, or AI behaviour. These results show that the foundation behaves as designed in this environment. They are not evidence of production readiness.
+
+## Amendment V2.1 integration (2026-12-09, branch `claude/project-thread-d5tggk`, documentation-only change)
+
+| Gate                | Command                                       | Result                                     | Status  |
+| ------------------- | --------------------------------------------- | ------------------------------------------ | ------- |
+| Install             | `pnpm install --frozen-lockfile`              | exit 0                                     | PASSED  |
+| Combined fast gates | `pnpm run verify`                             | exit 0; unit 82/82; hook self-test 74/74   | PASSED  |
+| Spec checksums      | `sha256sum -c docs/specifications/SHA256SUMS` | 5/5 OK (incl. the two new files)           | PASSED  |
+| Integration tests   | `pnpm run test:integration`                   | not run: no database change in this commit | NOT RUN |
+| Module engine tests | —                                             | no module engine exists yet (BL-MOD-*)     | NOT RUN |

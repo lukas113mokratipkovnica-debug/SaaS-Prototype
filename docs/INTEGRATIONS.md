@@ -10,6 +10,10 @@ pnpm exec prettier --write docs/research/upstream-registry.md
 
 Candidate list and decisions live in `scripts/research/candidates.mjs` (edit there, not in the generated file).
 
+## Module-level integrations (Amendment V2.1, ADR-0011)
+
+Upstream candidates are attached to **capabilities and modules**, not to a fixed 60-module list. Directive §18 candidates remain valid research inputs for the seed entries in `docs/product/module-catalog.md`; a new module brings its own candidates and passes the same checklist. Each module's external systems sit behind an `adapter` module or port, so one upstream can be replaced without touching the module's domain logic. No candidate is integrated because a module exists in the catalog; integration happens only when that module moves to `in_development`.
+
 ## Verification checklist (per candidate, before adoption)
 
 1. Upstream identity: canonical repository resolves (`git ls-remote`); package name maps to it (`npm view <pkg> repository.url`).

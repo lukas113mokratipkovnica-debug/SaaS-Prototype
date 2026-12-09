@@ -1,0 +1,42 @@
+SAAS PROTOTYPE — OFFICIAL ARCHITECTURE AMENDMENT V2.1
+UNIVERSAL BUSINESS MODULE ECOSYSTEM
+Status: Approved project requirement
+Scope: All development phases, architecture, product design and future releases
+
+1. SPECIFICATION PRECEDENCE
+This amendment supersedes every previous requirement that defines the business module catalog as a fixed set of 60 modules. The original 60 modules are illustrative starting examples, not a maximum, a mandatory fixed package, or a completion criterion. All other compatible requirements of the V2 Master Plan and Master Development Directive remain in effect.
+
+2. UNIVERSAL AND CONTINUOUSLY EXTENSIBLE ECOSYSTEM
+SaaS Prototype must support an extensible ecosystem of business modules for every type of business, industry, profession and organizational structure. There must be no hard-coded catalog size or arbitrary industry-count ceiling. Actual availability depends on implemented, verified modules, applicable regulation and available resources. New industries and modules must be introduced incrementally without redesigning the core platform.
+
+3. BUSINESS AND INDUSTRY SPECIFICITY
+Every module must represent a meaningful functional domain, not merely a generic dashboard or renamed chatbot. Where applicable, each module must define its own business rules, domain data model, workflows, user interface, API contracts, permissions, assistant tools, knowledge requirements, configuration, integration adapters, analytics, validation, audit events, health monitoring, recovery procedures, tests and compliance requirements. Reuse shared services rather than duplicating common functionality. For example, a transport module requires fleet, dispatch and shipment workflows; a restaurant module requires recipes, ingredient consumption and kitchen workflows; an automotive service module requires vehicle history, work orders and parts compatibility. These examples do not limit the industry scope.
+
+4. UNIVERSAL MODULE ENGINE AND SDK
+Build a versioned module registry, manifest specification, reusable Module SDK, dependency and compatibility resolution, capability registry, installation and upgrade workflows, configuration schemas, entitlement and quota enforcement, migration mechanisms, lifecycle management and extension points. Module installation must preserve existing customer data and customizations; disabling a module must not silently delete data. Support safe upgrades, rollback or forward recovery, and explicit handling of incompatible dependencies. Do not execute arbitrary third-party code with unrestricted core or tenant privileges.
+
+5. COMPOSABLE BUSINESS WORKSPACES
+A business workspace may combine compatible modules and industry templates from multiple sectors. A business is not restricted to one industry. Distinguish shared horizontal capabilities, specialized vertical modules and integration adapters. Allow workspace-specific configuration, permissions, tools and assistant assignments while preserving tenant isolation. Templates must remain configurable, versioned and composable.
+
+6. DIGITAL ASSISTANTS AND MODULE INTELLIGENCE
+Each module may expose validated actions, domain-specific knowledge and specialized digital assistants where justified. Agents must use the shared model gateway, orchestration engine and authorization boundary. Do not require a separate AI model or dedicated process for each module. Select deterministic execution where appropriate. Preserve Tier 1–5 intelligence classification, scoped permissions, auditability, execution budgets and independent Policy Guard enforcement.
+
+7. CONTINUOUS EXPANSION AND LEARNING
+The Self-Expanding Engine must detect unmet business needs, research reusable open-source components, propose new modules, generate specifications and implementation candidates in isolated sandboxes, run tests and prepare reviewed releases. New capabilities must pass license, security, compatibility, quality and governance checks before activation. Self-learning may improve module behavior through validated, tenant-scoped knowledge and evaluated model adaptations; it must not autonomously bypass permissions or change critical production rules. Self-healing must support module-level isolation, recovery and health verification.
+
+8. DEVELOPMENT PHASE ALIGNMENT
+Phase 01: Preserve and verify the security and platform foundation.
+Phase 02: Build the universal workspace engine, extensible catalog architecture, module SDK and composable templates; demonstrate them using representative modules.
+Phase 03: Implement genuine industry-specific business operations in prioritized modules and validate end-to-end workflows.
+Phase 04: Integrate module-aware digital assistants, scoped tools, model routing and knowledge infrastructure.
+Phases 05–10: Apply self-healing, self-learning, self-expansion, distributed scaling, commercialization and production hardening to the extensible ecosystem.
+Do not attempt to implement every conceivable business module in one development phase. Never report unimplemented modules as available. Maintain explicit implementation and verification status for each catalog entry.
+
+9. ACCEPTANCE CRITERIA
+A new module and a new industry template can be added through documented extension interfaces without redesigning the core. Compatible modules from different industries can coexist in one workspace. Distinct domain-specific workflows, permissions and data boundaries are verified by tests. Installation, upgrade, disablement, migration and recovery are tested. Existing data and customization are preserved. No unauthorized cross-tenant access or privilege escalation is permitted. Catalog statuses accurately distinguish proposed, in development, tested, available and deprecated modules.
+
+10. REQUIRED PROJECT SYNCHRONIZATION
+Record this amendment in the architecture decisions, project status, backlog, integration registry, relevant prompts and persistent engineering instructions. Use this amendment as the controlling requirement when older specifications conflict regarding catalog size or module architecture. Preserve the original documents for traceability. Avoid duplicating completed work. Update affected implementation and tests where necessary, and report actual changes and remaining blockers.
+
+FINAL OBJECTIVE
+Build a universal, domain-aware, continuously extensible Business Operating System, not a fixed collection of 60 services. The architecture must enable new industries and genuinely specialized business capabilities to be introduced safely over time.
