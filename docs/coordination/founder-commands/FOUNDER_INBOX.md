@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0016 — Phase 04 request
+
+- **Received:** 2026-12-09T17:25:24Z, project thread `rnzj5f` (Claude Project side, via the project coordinator)
+- **Verbatim:** "Mozes li fazu 4…"
+- **Context:** the coordinator had offered three options (independent F1/F3 security review, first-industry analysis, or a Phase 04 plan prepared in advance) and recorded the reading "prepare Phase 04 as a plan, not code", because F1 fixes (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019) are unfinished. That reading is the coordinator's, **reported, unverified** until the Founder confirms it.
+- **Tasks:** TASK-0021
+
 ### FI-0015 — Phase 02 V2.1: Universal Workspace & Extensible Module Engine (with Founder scope amendment)
 
 - **Received:** 2026-12-09T17:21Z, F1 session (Claude Code)
