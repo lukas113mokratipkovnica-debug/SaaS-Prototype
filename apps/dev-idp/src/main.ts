@@ -19,9 +19,13 @@ const idp = await startDevIdp({
     },
   ],
   accounts: [
-    { id: 'alpha-owner', email: 'owner@alpha.example', name: 'Alpha Owner' },
-    { id: 'alpha-operator', email: 'operator@alpha.example', name: 'Alpha Operator' },
-    { id: 'beta-owner', email: 'owner@beta.example', name: 'Beta Owner' },
+    ...['alpha', 'beta'].flatMap((org) =>
+      ['owner', 'manager', 'shift-lead', 'operator', 'service-agent', 'customer'].map((role) => ({
+        id: `${org}-${role}`,
+        email: `${role}@${org}.example`,
+        name: `${org} ${role}`,
+      })),
+    ),
     { id: 'platform-admin', email: 'admin@platform.example', name: 'Platform Admin' },
   ],
 });

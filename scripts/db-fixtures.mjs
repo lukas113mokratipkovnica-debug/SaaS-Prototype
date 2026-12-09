@@ -3,8 +3,8 @@
 // (identity, tenancy) as app_runtime, so fixtures obey the same rules as the API.
 // Run after `pnpm run build` (it imports the built packages): `pnpm run db:fixtures`.
 //
-// - Alpha Ltd: alpha-owner (owner), alpha-operator (operator)
-// - Beta Ltd:  beta-owner (owner)
+// - Alpha Ltd and Beta Ltd, each with one member per workspace role:
+//   <org>-owner, <org>-manager, <org>-shift-lead, <org>-operator, <org>-service-agent, <org>-customer
 // - platform-admin: platform_admin binding (needs DATABASE_MIGRATION_URL; support access still
 //   needs MFA, which the dev IdP never asserts, so it stays closed by design)
 //
@@ -99,14 +99,26 @@ async function member(org, ownerId, userId, email, role) {
   }
 }
 
+const ROLES = ['owner', 'manager', 'shift_lead', 'operator', 'service_agent', 'customer'];
+
 try {
-  const alphaOwner = await user('alpha-owner', 'owner@alpha.example', 'Alpha Owner');
-  const alphaOperator = await user('alpha-operator', 'operator@alpha.example', 'Alpha Operator');
-  const betaOwner = await user('beta-owner', 'owner@beta.example', 'Beta Owner');
+  const orgs = {};
+  for (const [org, tenantName] of [
+    ['alpha', 'Alpha Ltd'],
+    ['beta', 'Beta Ltd'],
+  ]) {
+    const ids = {};
+    for (const role of ROLES) {
+      const id = `${org}-${role.replace('_', '-')}`;
+      ids[role] = await user(id, `${role.replace('_', '-')}@${org}.example`, `${tenantName} ${role.replace('_', ' ')}`);
+    }
+    const ws = await organization(ids.owner, tenantName, org);
+    for (const role of ROLES.slice(1)) {
+      await member(ws, ids.owner, ids[role], `${role.replace('_', '-')}@${org}.example`, role);
+    }
+    orgs[org] = ws.workspaceId;
+  }
   const admin = await user('platform-admin', 'admin@platform.example', 'Platform Admin');
-  const alpha = await organization(alphaOwner, 'Alpha Ltd', 'alpha');
-  const beta = await organization(betaOwner, 'Beta Ltd', 'beta');
-  await member(alpha, alphaOwner, alphaOperator, 'operator@alpha.example', 'operator');
   if (config.DATABASE_MIGRATION_URL !== undefined) {
     const migrator = new pg.Client({ connectionString: config.DATABASE_MIGRATION_URL });
     await migrator.connect();
@@ -122,9 +134,7 @@ try {
       await migrator.end();
     }
   }
-  console.log(
-    JSON.stringify({ issuer, alpha: alpha.workspaceId, beta: beta.workspaceId, platformAdmin: admin }, null, 2),
-  );
+  console.log(JSON.stringify({ issuer, workspaces: orgs, roles: ROLES, platformAdmin: admin }, null, 2));
 } finally {
   await runtime.end();
 }
