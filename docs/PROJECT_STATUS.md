@@ -13,23 +13,20 @@ Updated: 2026-12-09, Claude Code cloud session, per the Project Synchronization 
 **Controlling requirements:** Architecture Amendment V2.1 (ADR-0011), Git governance (ADR-0012), Project Synchronization Protocol (ADR-0017), Founder Command & Task Management Protocol (ADR-0018).
 **Task registry:** `docs/coordination/founder-commands/` on branch `claude/coordination`. Open tasks, blockers and Founder questions are tracked there; this file summarises them.
 
-## Branches (checked with `git fetch` and `gh api` on 2026-12-09)
+## Branches (checked with `git ls-remote` on 2026-12-09)
 
-| Branch                          | Role                                                                                                                                                                                                                                                    | Head                                                                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main` (default)                | approved releases, Founder only                                                                                                                                                                                                                         | `95ed049`: merge of **PR #3** (F1 schema, core libraries, Synchronization Protocol, through `763db40`), merged by the Founder 2026-12-09T16:42:41Z; includes PR #1 and PR #2 |
-| `claude/f1-api-179683475822890` | **active development branch** (F1 remainder), unmerged                                                                                                                                                                                                  | based on `95ed049`; F1 API `21a4c8c`, module host `adc7cc4`                                                                                                                  |
-| `claude/coordination`           | **coordination branch**: Founder Command Center registry only (ADR-0018); development branches merge it                                                                                                                                                 | based on `main`; holds only `docs/coordination/founder-commands/`                                                                                                            |
-| `claude/f1-core-17968332289400` | superseded. Its PR #3 is merged. The Founder deleted it after the merge, then a Claude Code push re-created it at 16:45Z with the same content as the first commits of the active branch. Do not continue work on it. Deleting it is the Founder's call | `d445bbf`                                                                                                                                                                    |
-| `claude/model-opus-70bb9x`      | superseded (PR #2 merged). Do not continue work on it. Deleting it is the Founder's call                                                                                                                                                                | `1613462`                                                                                                                                                                    |
+Branch model since FI-0019 (`docs/coordination/PROTOCOL.md` §2a): `dev` for coding, `push` for what the Founder may put on `main`.
 
-Unmerged commits on the active branch, on top of `main`:
-
-- merges of `claude/coordination` (Founder Command Center registry)
-- Founder Command & Task Management Protocol integration (ADR-0018)
-- `21a4c8c` F1 HTTP API, dev IdP, outbox worker, two-org fixtures, CI smoke step, cursor precision fix
-- `adc7cc4` module host for business modules
-- the commit that carries this update (threat model, status)
+| Branch                          | Role                                                                                     | Head                                                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main` (default)                | approved releases, Founder only                                                          | `e673b3f`: merge of PR #4 (`claude/coordination`); contains PR #1–#3 (F0, F1 schema and core libraries)                                               |
+| `push`                          | **release candidate**: reviewed, gate-passing work the Founder may integrate into `main` | `e673b3f` (equal to `main`). F1 API and review fixes are not promoted yet: the independent re-review (BL-SEC-10) is running                           |
+| `dev`                           | **active development branch**: all coding                                                | created from `claude/f1-api-179683475822890` at `d5b038c`: F1 API, dev IdP, worker, fixtures, module host, review fixes `7ca85b0`, Phase 02 directive |
+| `claude/coordination`           | coordination branch: task registry only (ADR-0018); `dev` merges it                      | registry commits                                                                                                                                      |
+| `claude/project-thread-fgto52`  | Phase 03 session branch (FD-0010); reaches `push` only through `dev`                     | not tracked here                                                                                                                                      |
+| `claude/f1-api-179683475822890` | superseded by `dev` (same commits). Deleting it is the Founder's call (TASK-0018)        | `d5b038c`                                                                                                                                             |
+| `claude/f1-core-17968332289400` | superseded (PR #3 merged). Deleting it is the Founder's call                             | `d445bbf`                                                                                                                                             |
+| `claude/model-opus-70bb9x`      | superseded (PR #2 merged). Deleting it is the Founder's call                             | `1613462`                                                                                                                                             |
 
 ## What exists
 
@@ -102,7 +99,7 @@ Unmerged commits on the active branch, on top of `main`:
 
 ## Next priorities (in order)
 
-1. **Independent security review of F1 (TASK-0010, blocker B1):** Claude Project, or a `security-auditor` run started by the Founder, on `claude/f1-api-179683475822890`. Fix confirmed findings, re-run the gates.
+1. **Independent security review of F1 (TASK-0010, blocker B1):** Claude Project, or a `security-auditor` run started by the Founder, on `dev`. Fix confirmed findings, re-run the gates.
 2. **Founder:** review the F1 work and approve (or not) the F1 gate; open a PR from the active branch when ready.
 3. Traceability matrix and full risk register (TASK-0012, BL-F0-01/02).
 4. Phase 02 / F2 only after the Founder approves the F1 gate. Phase 03 modules (thread fgto52) mount routes through the module host (`apps/api/src/module-host.ts`).

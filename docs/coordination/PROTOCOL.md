@@ -34,9 +34,34 @@ Sections 1–8 implement the **Project Synchronization Protocol** (ADR-0017). Se
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Approved release          | A commit on `origin/main`. Only the Founder puts it there (ADR-0012).                                                                                                                                                            |
 | Unmerged work             | Commits on any other remote branch (`claude/*`, feature/fix/infra/research). Not approved until the Founder merges it.                                                                                                           |
-| Active development branch | The branch named in `docs/HANDOFF.md` → "Active branch" on the most recent branch. If two branches claim to be active, the newer commit date wins and the conflict is reported.                                                  |
+| Active development branch | `dev` (FI-0019, §2a). All Claude Code coding happens there.                                                                                                                                                                      |
+| Release candidate         | `push` (FI-0019, §2a). Only reviewed, gate-passing work. The Founder may integrate it into `main`.                                                                                                                               |
 | Not synchronized          | Anything that is not pushed to GitHub: uncommitted files, local-only commits, a session's conversation, a local `.env`, local database state, scratch files. Never treat these as known to another session or to Claude Project. |
 | Significant milestone     | A finished backlog item or task, a merged or opened PR, a migration, a new ADR, a security review result, a gate result changing state, a new blocker, or the end of a working session.                                          |
+
+## 2a. Branch model: `dev` and `push` (Founder instruction FI-0019, 2026-12-09)
+
+> Founder (verbatim): "Prvo mi preimenuj grane u dev branch i push branch. Dev branch sluzi za kodiranje, a push branch cu ja znati da smije na main"
+
+| Branch                | Purpose                                                            | Who writes it                                        |
+| --------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| `main`                | Approved releases                                                  | Founder only                                         |
+| `push`                | Release candidate: what the Founder may put on `main`              | Claude Code, only through the promotion step below   |
+| `dev`                 | Coding; all ongoing work, gates may be red, reviews may be pending | Claude Code (and sessions the Founder assigns to it) |
+| `claude/coordination` | Task registry (§9); unchanged                                      | any agent, registry files only                       |
+
+**Promotion `dev` → `push`.** Claude Code moves `push` forward to a `dev` commit only when all of these hold for that exact commit, and records the evidence in `docs/PROJECT_STATUS.md` and the registry:
+
+1. `pnpm run verify` and `pnpm run test:integration` PASSED, and GitHub CI on the commit succeeded.
+2. Security-critical changes in it were reviewed by someone other than their author, and every confirmed Critical, High or Medium finding is fixed.
+3. The phase verdict for the content is stated (READY / NOT READY) in `docs/PROJECT_STATUS.md`.
+
+The step is a fast-forward only (`git push origin <commit>:push`); never a force push or a rewrite. If `push` cannot fast-forward (for example after the Founder changed `main`), Claude Code merges `origin/main` into `dev` first and reports it. A `dev` commit that fails any condition stays off `push`, and the reason is reported to the Founder.
+
+**Other branches.**
+
+- Sessions on their own branches (`claude/project-thread-*`) keep them until the Founder decides otherwise. Their work reaches `push` only through `dev`.
+- Old branches (`claude/f1-api-179683475822890`, `claude/f1-core-17968332289400`, `claude/model-opus-70bb9x`) stay until the Founder approves deleting them (TASK-0018). Agents never delete branches.
 
 ## 3. Start of every task (Claude Code)
 
@@ -61,7 +86,7 @@ Sections 1–8 implement the **Project Synchronization Protocol** (ADR-0017). Se
    - next development priorities, in order.
 2. Update `docs/TEST_REPORT.md` and `docs/DECISIONS.md` when the facts they record changed.
 3. Run `pnpm run verify` (and integration tests when the database is involved) before committing; record the real outcome even if it fails.
-4. Commit and push **to the active development branch only** (`git push -u origin <branch>`). Never to `main`.
+4. Commit and push **to `dev` only** (`git push -u origin dev`). Never to `main`. `push` is updated only by the promotion step in §2a.
 5. If the push fails, report it in so many words; the work is not synchronized until the push succeeds.
 6. A commit or push is reported only after it happened; quote the commit SHA.
 
