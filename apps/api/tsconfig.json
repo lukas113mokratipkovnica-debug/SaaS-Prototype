@@ -29,6 +29,21 @@
     },
     {
       "path": "../../core/tenancy"
+    },
+    {
+      "path": "../../modules/kernel"
+    },
+    {
+      "path": "../../modules/catalog"
+    },
+    {
+      "path": "../../modules/customers"
+    },
+    {
+      "path": "../../modules/orders"
+    },
+    {
+      "path": "../../modules/booking"
     }
   ]
 }

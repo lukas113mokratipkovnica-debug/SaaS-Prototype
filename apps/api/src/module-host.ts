@@ -18,6 +18,8 @@ export interface ModuleRouteContext {
   authenticate(request: FastifyRequest): Promise<AuthenticatedRequest>;
   /** Run `fn` in the requested workspace as the resolved actor (404 when the caller has no access). */
   read<T>(request: FastifyRequest, fn: (tx: Tx, actor: WorkspaceActor) => Promise<T>): Promise<T>;
+  /** The request's validated `Idempotency-Key` header (400 when missing or malformed). */
+  idempotencyKey(request: FastifyRequest): string;
   /** An idempotent workspace write; `operation` is namespaced with the module name. */
   command(
     request: FastifyRequest,

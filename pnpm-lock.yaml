@@ -41,6 +41,36 @@ importers:
       '@saas/identity':
         specifier: workspace:*
         version: link:core/identity
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:modules/booking
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:modules/catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:modules/customers
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:modules/inventory
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:modules/orders
+      '@saas/mod-overview':
+        specifier: workspace:*
+        version: link:modules/overview
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:modules/staff
+      '@saas/mod-tasks':
+        specifier: workspace:*
+        version: link:modules/tasks
+      '@saas/mod-webchat':
+        specifier: workspace:*
+        version: link:modules/webchat
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:modules/kernel
       '@saas/tenancy':
         specifier: workspace:*
         version: link:core/tenancy
@@ -116,6 +146,21 @@ importers:
       '@saas/identity':
         specifier: workspace:*
         version: link:../../core/identity
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:../../modules/booking
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../../modules/catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../../modules/customers
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:../../modules/orders
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
       '@saas/tenancy':
         specifier: workspace:*
         version: link:../../core/tenancy
@@ -193,6 +238,219 @@ importers:
       '@saas/events':
         specifier: workspace:*
         version: link:../events
+
+  modules/booking:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../customers
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/catalog:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/customers:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/inventory:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/kernel:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:../../core/tenancy
+
+  modules/orders:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../../core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../customers
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/overview:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:../booking
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:../orders
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:../staff
+      '@saas/mod-tasks':
+        specifier: workspace:*
+        version: link:../tasks
+      '@saas/mod-webchat':
+        specifier: workspace:*
+        version: link:../webchat
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/staff:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/tasks:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:../staff
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/webchat:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../customers
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
 
   packages/config:
     dependencies:
