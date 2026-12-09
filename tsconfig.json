@@ -1,25 +1,74 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/config" },
-    { "path": "./packages/db" },
-    { "path": "./packages/contracts" },
-    { "path": "./core/authorization" },
-    { "path": "./core/audit" },
-    { "path": "./core/events" },
-    { "path": "./core/execution" },
-    { "path": "./core/identity" },
-    { "path": "./core/tenancy" },
-    { "path": "./modules/kernel" },
-    { "path": "./modules/customers" },
-    { "path": "./modules/catalog" },
-    { "path": "./modules/inventory" },
-    { "path": "./modules/orders" },
-    { "path": "./modules/booking" },
-    { "path": "./modules/staff" },
-    { "path": "./modules/tasks" },
-    { "path": "./modules/webchat" },
-    { "path": "./modules/overview" },
-    { "path": "./tsconfig.tooling.json" }
+    {
+      "path": "./packages/config"
+    },
+    {
+      "path": "./packages/db"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./core/authorization"
+    },
+    {
+      "path": "./core/audit"
+    },
+    {
+      "path": "./core/events"
+    },
+    {
+      "path": "./core/execution"
+    },
+    {
+      "path": "./core/identity"
+    },
+    {
+      "path": "./core/tenancy"
+    },
+    {
+      "path": "./apps/api"
+    },
+    {
+      "path": "./apps/dev-idp"
+    },
+    {
+      "path": "./apps/worker"
+    },
+    {
+      "path": "./modules/kernel"
+    },
+    {
+      "path": "./modules/customers"
+    },
+    {
+      "path": "./modules/catalog"
+    },
+    {
+      "path": "./modules/inventory"
+    },
+    {
+      "path": "./modules/orders"
+    },
+    {
+      "path": "./modules/booking"
+    },
+    {
+      "path": "./modules/staff"
+    },
+    {
+      "path": "./modules/tasks"
+    },
+    {
+      "path": "./modules/webchat"
+    },
+    {
+      "path": "./modules/overview"
+    },
+    {
+      "path": "./tsconfig.tooling.json"
+    }
   ]
 }

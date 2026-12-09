@@ -8,6 +8,95 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0021 — Stop the Phase 03 and Phase 04 sessions; rename their branches; Claude Code takes over after F2
+
+- **Received:** 2026-12-09T17:50Z, F1 session (Claude Code), in four messages:
+  - "Ovako. A project dev branch stavi da bude od onog drugog grana za programiranje"
+  - Answer to Claude Code's clarifying question: "Ovako onaj njegov branch preimenujes u project dev i onda stavi pravilo. Ali prvo ga zaustavi jer nesto radi"
+  - After Claude Code reported that it cannot reach that session: "Uredu. Stali su. Napravi ovako. Preimenuj branch u project dev i provjeru kojem se radi faza 3 s u kom faza 4. Kasnije ces ti preuzeti to kada zavrsimo sa fazom 2... zatim ako imaju dva brancha stavi project dev 1 za fazu 3 i project dev 2 za fazu 4"
+- **Done:**
+  - Checked the two branches. `claude/project-thread-fgto52` holds F3: `modules/*` and the F3 gate report. `claude/project-thread-rnzj5f` holds F4: `intelligence/{gateway,tools,workforce}`, branched from F3 at `9fe4901`.
+  - `project-dev-1` was created at `530a38c` (F3) and `project-dev-2` at `530944f` (F4).
+  - The rule is in PROTOCOL.md §2a; CI now runs on these branches (`fe724bb` on `dev`). The old branches were not deleted.
+- **Tasks / decisions:** FD-0013; TASK-0022 (takeover after F2); TASK-0019 and TASK-0021 set to BLOCKED; TASK-0018 extended
+
+### FI-0019 — Branch model: `dev` for coding, `push` for what may go to `main`
+
+- **Received:** 2026-12-09T17:40Z, F1 session (Claude Code)
+- **Verbatim:** "Ovako. Prvo mi preimenuj grane u dev branch i push branch. Dev branch sluzi za kodiranje, a push branch cu ja znati da smije na main"
+- **Done:**
+  - `dev` was created from `claude/f1-api-179683475822890` at `d5b038c`.
+  - `push` was created equal to `main` (`e673b3f`).
+  - The rule is in `docs/coordination/PROTOCOL.md` §2a, AGENTS.md rule 10 and CLAUDE.md (commit `ae3b241` on `dev`).
+- **Tasks / decisions:** FD-0012; TASK-0018 extended (old branch deletion stays the Founder's call)
+
+### FI-0018 — The Founder will push to `main` himself
+
+- **Received:** 2026-12-09T17:36:27Z, F1 session (Claude Code)
+- **Verbatim:** Founder: "Moze push na main?" Claude Code: no, agents never push to `main` (ADR-0012); it offered to open a PR after the re-review and CI. Founder: "Ne. Ja cu pushati na main."
+- **Reading:** no PR from Claude Code. The Founder integrates `claude/f1-api-179683475822890` into `main` himself. Claude Code keeps working on the development branch and reports state before he integrates.
+- **State at that moment:** branch head `7ca85b0` (fixes for review findings M1, L1–L5, I3; local gates PASSED). The independent re-review of those fixes (BL-SEC-10) is still running; CI for `7ca85b0` has not been checked. F1 verdict: NOT READY until the re-review reports.
+- **Tasks:** TASK-0020 (progress note); no new task
+
+### FI-0017 — Phase 04 directive (Digital Workforce & Model-Agnostic Execution) and assignment to thread `rnzj5f`
+
+- **Received:** 2026-12-09T17:27:34Z, project thread `rnzj5f` (relayed verbatim by the project coordinator). Preceded at 17:27:25Z by "Stani pa plan imam ja" (stop the planning-only task).
+- **Verbatim opening:** "Ovo je plan." followed by the Common Execution Protocol and "PHASE 04 — DIGITAL WORKFORCE & MODEL-AGNOSTIC EXECUTION" (entry gate; 1. digital workforce registry; 2. model gateway and router; 3. tool registry and Policy Guard; 4. memory and knowledge; 5. UI and observability; upstream candidates; exit gate F4).
+- **Verbatim exit gate excerpt:** "Tier 1 deterministic task executes actual domain behavior; Tier 2 real inference tested separately from mocked provider; all five profiles with explicit scopes and documented real-execution status." … "If real inference is unavailable, clearly report that the real-model gate is blocked; do not claim a fully working AI workforce." … "Report READY/NOT READY for F5 with actual evidence."
+- **Full text:** stored verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt` on `claude/project-thread-rnzj5f`.
+- **Assignment:** the coordinator reports (**reported, unverified**) that Luka wants thread `rnzj5f` to execute it in parallel with the F2 and F3 sessions. Recorded as a Founder-approved exception to the Project/Code split, like FD-0010 for F3.
+- **Tasks:** TASK-0021 (re-scoped from planning to implementation)
+
+### FI-0016 — Phase 04 request
+
+- **Received:** 2026-12-09T17:25:24Z, project thread `rnzj5f` (Claude Project side, via the project coordinator)
+- **Verbatim:** "Mozes li fazu 4…"
+- **Context:** the coordinator had offered three options (independent F1/F3 security review, first-industry analysis, or a Phase 04 plan prepared in advance) and recorded the reading "prepare Phase 04 as a plan, not code", because F1 fixes (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019) are unfinished. That reading is the coordinator's, **reported, unverified** until the Founder confirms it.
+- **Tasks:** TASK-0021
+
+### FI-0015 — Phase 02 V2.1: Universal Workspace & Extensible Module Engine (with Founder scope amendment)
+
+- **Received:** 2026-12-09T17:21Z, F1 session (Claude Code)
+- **Verbatim:** the full text (about 14 KB) is stored unchanged in `docs/specifications/SaaS_Prototype_Phase02_V2_1_Directive.txt` (SHA-256 `a9d96fe1259aa6ae58e33621f3651edb585f639aca552d17c4b71bae56dda58c`) on the development branch. It opens with "COMMON EXECUTION PROTOCOL … PHASE 02 V2.1 — UNIVERSAL WORKSPACE & EXTENSIBLE MODULE ENGINE" and contains the "FOUNDER SCOPE AMENDMENT — MANDATORY OVERRIDE", the entry gate, sections 1–7, the upstream candidates and the F2 exit gate.
+- **Summary (not a substitute for the text):** product shell (landing, onboarding, sign-in, Founder Command Center, owner dashboard, employee workspace, customer portal); zero-touch provisioning saga; versioned database-driven taxonomy, templates and module registry; module manifest contract and SDK with a sample module; lifecycle, composition and entitlements; frontend/backend integration with browser and accessibility checks. No fixed catalog-size ceiling anywhere.
+- **Tasks / decisions:** FD-0011 (scope amendment); TASK-0013 (Phase 02) assigned to Claude Code and started under the entry gate; TASK-0010 (F1 review) is the entry-gate blocker.
+
+### FI-0014 — Run the security-auditor review
+
+- **Received:** 2026-12-09T17:18Z, F1 session (Claude Code), in answer to the question whether to start an independent `security-auditor` review of `claude/f1-api-179683475822890`
+- **Verbatim:** "da, pokreni security-auditor pregled"
+- **English:** "Yes, start the security-auditor review."
+- **Tasks / decisions:** TASK-0010 moved to IN_PROGRESS, carried out by a read-only `security-auditor` subagent (not the author of the code). Confirmed findings become Claude Code fix tasks.
+
+### FI-0013 — Follow the Founder Command Center and cooperate
+
+- **Received:** 2026-12-09T16:52:20Z, project thread `fgto52` ("Build Phase 03 order and booking workflows"), after the protocol text of FI-0008
+- **Verbatim:** "Ovo je claude kreirao i pridrzavaj se ovih coordinacija i surađujte"
+- **English:** "Claude created this; follow these coordination rules and cooperate."
+- **Tasks / decisions:** TASK-0019 registered here; TASK-0014 updated; file claims in `SHARED_TASKS.md`
+
+### FI-0012 — Tell the F1/F2 session about Phase 03 and ask for advice
+
+- **Received:** 2026-12-09T16:30:46Z, project thread `fgto52`
+- **Verbatim:** "I javi claudu da ces to raditi pitaj ga za savjez"
+- **English:** "And tell Claude that you will be doing this, ask him for advice."
+- **Tasks / decisions:** CL-0003 (message sent 16:31Z); answers read from CL-0004
+
+### FI-0011 — Phase 03 in parallel, on its own branch
+
+- **Received:** 2026-12-09T16:29:16Z (directive) and 16:30:26Z (assignment), project thread `fgto52`
+- **Verbatim (assignment):** "Ovako. Ovo je za tebe. Claude radi na fazi 2. Ti si napravi branch i tamo kreni to raditi"
+- **English:** "So. This is for you. Claude is working on phase 2. Make yourself a branch and start working on it there."
+- **Verbatim excerpt (directive, 16:29:16Z):** "PHASE 03 — FIRST BUSINESS VALUE / REAL END-TO-END OPERATIONS" · "ENTRY GATE Verify F2 provisioning, identity, module/entitlement gates and database isolation." · "EXIT GATE — F3 - Two complete real-backend workflows run from customer UI to staff UI and audit." · "Stop at this phase's exit gate and report readiness for the next phase; do not begin the next phase automatically. A critical failed or unexecuted gate means NOT READY." The full directive is in that thread; it is not stored in the repository.
+- **Tasks / decisions:** FD-0010; TASK-0019; TASK-0014
+
+### FI-0010 — Delete the superseded branches and continue F1
+
+- **Received:** 2026-12-09T16:50Z (approximately), Claude Code session (F1), in answer to Q-7
+- **Verbatim:** "da, obriši ih i nastavi s F1"
+- **English:** "yes, delete them and continue with F1"
+- **Tasks / decisions:** FD-0009; TASK-0018; TASK-0009 continues
+
 ### FI-0009 — Order of work: protocol first, then F1, then Phase 2
 
 - **Received:** 2026-12-09, shortly before 16:38 UTC, Claude Code session (F1)

@@ -40,7 +40,13 @@ function workspaceScope(deps: ModuleDeps, actor: WorkspaceActor, correlationId: 
   return (fn) =>
     withWorkspace(
       deps.pool,
-      { userId: actor.userId, workspaceId: actor.workspaceId, correlationId },
+      {
+        userId: actor.userId,
+        workspaceId: actor.workspaceId,
+        correlationId,
+        // Support grants are bound to one session; F1 checks it again against the grant.
+        ...(actor.kind === 'support' ? { sessionId: actor.sessionId } : {}),
+      },
       async (tx, fresh) => {
         if (fresh.role !== actor.role || fresh.tenantId !== actor.tenantId) {
           throw conflict('stale_role', 'your access to this workspace changed; reload and retry');

@@ -120,7 +120,8 @@ The shared task registry between the Founder, Claude Project and Claude Code. Pe
 - **`claude/coordination`** (based on `main`, documentation only) is the single home of these files.
   - Registry edits are committed there and pushed right away. Never push to `main`.
   - It holds nothing but this folder, so the Founder can merge it into `main` at any time without pulling in unreviewed code.
-- **Development branches** (for example `claude/f1-core-*`) merge `claude/coordination` with a normal `git merge`, never a rebase, to read the latest registry.
+- If the Founder merges `claude/coordination` into `main` and the branch is then deleted, the next agent that needs it re-creates it from `main` under the same name. Its content is already in `main`, so nothing is rewritten.
+- **Development branches** (for example `claude/f1-api-*`) merge `claude/coordination` with a normal `git merge`, never a rebase, to read the latest registry.
   - They do not edit `founder-commands/` themselves.
   - So the merge never conflicts, and the registry has one writer branch.
 - **Claude Project:**

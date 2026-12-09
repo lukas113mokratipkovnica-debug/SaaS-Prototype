@@ -7,7 +7,7 @@ import { listAudit } from '@saas/audit';
 import type { WorkspaceActor } from '@saas/authorization';
 import { PERMISSIONS, ROLES } from '@saas/authorization';
 import { createPool, withContext } from '@saas/db';
-import { claimBatch, dispatchBatch, markPublished, processOnce } from '@saas/events';
+import { DEFAULT_RETRY, claimBatch, dispatchBatch, markPublished, processOnce } from '@saas/events';
 import type { OutboxEvent } from '@saas/events';
 import { IdempotencyConflictError, retryOnReceiptRace, runIdempotent } from '@saas/execution';
 import type { VerifiedLogin } from '@saas/identity';
@@ -34,6 +34,8 @@ import {
   listMembers,
   listMyWorkspaces,
   openSupportAccess,
+  resolveActor,
+  revokeSupportAccess,
   withWorkspace,
 } from '@saas/tenancy';
 import pg from 'pg';
@@ -212,8 +214,12 @@ describe('identity', () => {
   it('treats MFA as present only with an MFA amr value and a recent auth_time', () => {
     const now = new Date();
     expect(hasRecentMfa({ amr: ['pwd'], authTime: now }, 15, now)).toBe(false);
-    expect(hasRecentMfa({ amr: ['pwd', 'otp'], authTime: now }, 15, now)).toBe(true);
-    expect(hasRecentMfa({ amr: ['otp'], authTime: new Date(now.getTime() - 16 * 60_000) }, 15, now)).toBe(false);
+    expect(hasRecentMfa({ amr: ['pwd', 'mfa'], authTime: now }, 15, now)).toBe(true);
+    expect(hasRecentMfa({ amr: ['mfa'], authTime: new Date(now.getTime() - 16 * 60_000) }, 15, now)).toBe(false);
+    // A single method is not a second factor by itself (review finding L2).
+    for (const single of ['otp', 'pin', 'sms', 'fpt', 'hwk', 'swk', 'sc']) {
+      expect(hasRecentMfa({ amr: ['pwd', single], authTime: now }, 15, now)).toBe(false);
+    }
   });
 });
 
@@ -376,8 +382,15 @@ describe('tenancy: invitations and roles', () => {
 describe('support access (founder/platform)', () => {
   it('needs platform_admin and MFA, is read-only, time-boxed, and audited on every use', async () => {
     const admin = await newUser('admin');
+    const session = await createSession(runtime, { userId: admin.userId, login: admin.login });
+    const viaSession = (org: Org, correlationId = cid()) => ({
+      ...as(org, admin.userId),
+      sessionId: session.sessionId,
+      correlationId,
+    });
     const request = {
       userId: admin.userId,
+      sessionId: session.sessionId,
       hasRecentMfa: true,
       workspaceId: a.workspaceId,
       reason: 'Customer ticket 1234: cannot see members',
@@ -398,23 +411,100 @@ describe('support access (founder/platform)', () => {
     );
     const grant = await openSupportAccess(runtime, request, cid());
     const used = cid();
-    const members = await withWorkspace(runtime, { ...as(a, admin.userId), correlationId: used }, (tx, actor) => {
+    const members = await withWorkspace(runtime, viaSession(a, used), (tx, actor) => {
       expect(actor.kind).toBe('support');
       return listMembers(tx, actor, { limit: 5 });
     });
     expect(members.items.length).toBeGreaterThan(0);
     await expect(
-      withWorkspace(runtime, as(a, admin.userId), (tx, actor) =>
+      withWorkspace(runtime, viaSession(a), (tx, actor) =>
         createInvitation(tx, actor, { email: `s-${suffix()}@example.test`, role: 'customer' }, cid()),
       ),
     ).rejects.toBeInstanceOf(ForbiddenError);
     // The grant is for A only.
-    await expect(withWorkspace(runtime, as(b, admin.userId), () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
+    await expect(withWorkspace(runtime, viaSession(b), () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
       WorkspaceAccessDeniedError,
     );
+    // Bound to the session that opened it (review finding L3): no session or another session is refused.
+    await expect(withWorkspace(runtime, as(a, admin.userId), () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+    const other = await createSession(runtime, { userId: admin.userId, login: admin.login });
+    await expect(
+      withWorkspace(runtime, { ...as(a, admin.userId), sessionId: other.sessionId }, () => Promise.resolve('reached')),
+    ).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
     const audit = await withWorkspace(runtime, as(a, a.ownerId), (tx) => listAudit(tx, { limit: 100 }));
     expect(audit.items.some((e) => e.action === 'support.access_opened' && e.targetId === grant.grantId)).toBe(true);
     expect(audit.items.some((e) => e.action === 'support.access_used' && e.correlationId === used)).toBe(true);
+  });
+
+  async function adminWithGrant(org: Org) {
+    const admin = await newUser('admin');
+    await migrator.query(
+      `INSERT INTO app.platform_role_bindings (user_id, role_key, granted_reason) VALUES ($1, 'platform_admin', $2)`,
+      [admin.userId, 'integration test fixture'],
+    );
+    const session = await createSession(runtime, { userId: admin.userId, login: admin.login });
+    const grant = await openSupportAccess(
+      runtime,
+      {
+        userId: admin.userId,
+        sessionId: session.sessionId,
+        hasRecentMfa: true,
+        workspaceId: org.workspaceId,
+        reason: 'Customer ticket 5678: investigate a billing question',
+        minutes: 60,
+      },
+      cid(),
+    );
+    const access = { ...as(org, admin.userId), sessionId: session.sessionId };
+    await expect(withWorkspace(runtime, access, () => Promise.resolve('reached'))).resolves.toBe('reached');
+    return { admin, session, grant, access };
+  }
+
+  it('ends a grant with its session and on explicit revocation', async () => {
+    const one = await adminWithGrant(a);
+    await revokeAllSessions(runtime, one.admin.userId, 'revoke_all', cid());
+    await expect(withWorkspace(runtime, one.access, () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+
+    const two = await adminWithGrant(a);
+    // Another admin cannot revoke it (not found), the holder can, and revoking twice is a no-op.
+    const stranger = await adminWithGrant(b);
+    await expect(
+      revokeSupportAccess(runtime, { userId: stranger.admin.userId, grantId: two.grant.grantId }, cid()),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(withWorkspace(runtime, two.access, () => Promise.resolve('reached'))).resolves.toBe('reached');
+    await revokeSupportAccess(runtime, { userId: two.admin.userId, grantId: two.grant.grantId }, cid());
+    await revokeSupportAccess(runtime, { userId: two.admin.userId, grantId: two.grant.grantId }, cid());
+    await expect(withWorkspace(runtime, two.access, () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+    const audit = await withWorkspace(runtime, as(a, a.ownerId), (tx) => listAudit(tx, { limit: 100 }));
+    expect(audit.items.some((e) => e.action === 'support.access_revoked' && e.targetId === two.grant.grantId)).toBe(
+      true,
+    );
+  });
+
+  it('refuses support access to a suspended workspace', async () => {
+    const org = await newOrg('susp');
+    const three = await adminWithGrant(org);
+    // As a platform operation would: runtime role under the workspace's own context (RLS forced).
+    const suspended = await withContext(runtime, { tenantId: org.tenantId, workspaceId: org.workspaceId }, (tx) =>
+      tx.query(`UPDATE app.workspaces SET status = 'suspended' WHERE id = $1`, [org.workspaceId]),
+    );
+    expect(suspended.rowCount).toBe(1);
+    await expect(withWorkspace(runtime, three.access, () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+    // A refused support lookup leaves the transaction context as it found it (finding N4).
+    const after = await withContext(runtime, { userId: three.admin.userId }, async (tx) => {
+      const actor = await resolveActor(tx, three.admin.userId, org.workspaceId, three.session.sessionId);
+      return { actor, context: { ...tx.context } };
+    });
+    expect(after.actor).toBeNull();
+    expect(after.context).toEqual({ userId: three.admin.userId });
   });
 });
 
@@ -511,6 +601,31 @@ describe('outbox delivery as app_worker', () => {
     const again = await claimBatch(worker, { limit: 100, leaseMs: 1_000 });
     expect(again.some((e) => e.id === mine.id)).toBe(false);
     for (const e of again) await markPublished(worker, e);
+  });
+
+  it('dead-letters an event whose worker kept dying instead of reclaiming it forever', async () => {
+    const org = await newOrg('poison');
+    // As if a handler crashed the worker on every attempt: the limit is used up and only the lease
+    // expired, so markFailed never ran.
+    const poisoned = await withContext(worker, {}, (tx) =>
+      tx.query<{ id: string }>(
+        `UPDATE app.outbox_events SET attempts = $2, claim_token = gen_random_uuid(),
+                claimed_until = now() - interval '1 second'
+          WHERE workspace_id = $1 AND status = 'pending' RETURNING id`,
+        [org.workspaceId, DEFAULT_RETRY.maxAttempts],
+      ),
+    );
+    expect(poisoned.rowCount).toBeGreaterThan(0);
+    const claimed = await claimBatch(worker, { limit: 100, leaseMs: 1_000 });
+    for (const e of claimed) await markPublished(worker, e);
+    expect(claimed.some((e) => e.workspaceId === org.workspaceId)).toBe(false);
+    const state = await withContext(worker, {}, (tx) =>
+      tx.query<{ status: string; last_error: string | null }>(
+        `SELECT status, last_error FROM app.outbox_events WHERE workspace_id = $1`,
+        [org.workspaceId],
+      ),
+    );
+    expect(state.rows.every((r) => r.status === 'dead' && r.last_error?.startsWith('attempt limit'))).toBe(true);
   });
 
   it('a runtime transaction without workspace context cannot write outbox events', async () => {

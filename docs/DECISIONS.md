@@ -81,6 +81,33 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 
 **Context:** `docs/specifications/SaaS_Prototype_Project_Synchronization_Protocol.txt` (owner instruction, 2026-12-09). Claude Project (planning and review) and Claude Code (implementation) share no memory; cloud sessions are ephemeral. **Decision:** the GitHub repository is the only shared state. Every task starts by fetching and comparing the active development branch with `main` (approved releases) and reading the status documents from the repository. After every phase and significant milestone Claude Code updates `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` (completed tasks, branch, commit references, verified test results, blockers, next priorities) and pushes them to the active development branch. Coordination uses GitHub issues and PR comments (REST API). `main` is never pushed to or merged into by Claude (ADR-0012). Unpushed work and inactive sessions are never assumed synchronized; every limit is reported. Procedure: `docs/coordination/PROTOCOL.md`; rules: `AGENTS.md` rule 11, `CLAUDE.md`. **Consequences:** status docs are written for a reader with no conversation context; a milestone is not done until it is pushed.
 
+## ADR-0018 — Founder Command Center: shared task registry on a coordination branch (Accepted, permanent)
+
+**Context:** `docs/specifications/SaaS_Prototype_Founder_Command_Protocol.txt` (Founder instruction, 2026-12-09). Several agents and sessions work in parallel: Claude Project, this Claude Code session, and a Phase 03 session. They need one record of what the Founder asked, who does what, and who edits which files.
+
+**Decision:**
+
+- **Where:** a registry in `docs/coordination/founder-commands/` (inbox, task files per role, completed, blocked, communication log, decisions), on the dedicated branch `claude/coordination`.
+  - The branch is based on `main` and holds documentation only, so it carries no unreviewed code.
+  - The registry has one writer branch. Development branches merge it and never edit it, so merges never conflict.
+- **What gets recorded:**
+  - Founder instructions verbatim (`FI-####`).
+  - Tasks with the twelve required fields and the seven statuses (`TASK-####`).
+  - Founder decisions (`FD-####`) and log entries (`CL-####`).
+  - IDs are never reused.
+- **Roles:** Claude Project plans, researches, supervises and reviews. Claude Code implements, integrates, tests and optimizes.
+- **Security-critical work** stays UNDER_REVIEW until someone other than its author has reviewed it (consistent with `.claude/rules/security-boundaries.md`).
+- **File conflicts** are prevented by a claim table in `SHARED_TASKS.md`.
+- **Founder authority:** agents never fabricate Founder instructions or approvals. Other agents' reports about the Founder are logged as unverified. Founder decisions override agent proposals.
+- **Main and issues:** `main` stays the Founder's (ADR-0012). GitHub Issues may supplement the registry, and the registry stays the record.
+- Procedure: `docs/coordination/PROTOCOL.md` §9. Rules: `AGENTS.md` rule 12, `CLAUDE.md`.
+
+**Consequences:**
+
+- Every Founder instruction leads to a registry commit on `claude/coordination`.
+- Development sessions merge that branch at start and after updates.
+- Claude Project may be read-only, so its updates are transcribed with their source cited.
+
 ## Open decisions for the human owner
 
 Nothing below was invented; each needs an owner answer before the phase that depends on it.

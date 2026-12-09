@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { loggableError } from './errors.js';
+
+describe('loggableError', () => {
+  it('keeps name, code, a bounded message and the stack frames, not driver fields or the message line', () => {
+    const error = Object.assign(new Error(`invalid input syntax for type uuid: "${'s'.repeat(600)}"`), {
+      code: '22P02',
+      detail: 'Key (email)=(someone@example.test) already exists.',
+      where: 'SQL statement',
+    });
+    const logged = loggableError(error);
+    expect(Object.keys(logged).sort()).toEqual(['code', 'message', 'stack', 'type']);
+    expect((logged.message as string).length).toBe(500);
+    expect(logged.stack).not.toContain('invalid input syntax');
+    expect(JSON.stringify(logged)).not.toContain('someone@example.test');
+  });
+
+  it('describes non-errors by type only', () => {
+    expect(loggableError('secret text')).toEqual({ type: 'string' });
+  });
+});

@@ -8,7 +8,7 @@ import { isValidTimeZone } from './settings.js';
 
 const actor = (role: WorkspaceActor['role']): WorkspaceActor =>
   role === 'support_readonly'
-    ? { kind: 'support', role, userId: 'u', tenantId: 't', workspaceId: 'w', grantId: 'g' }
+    ? { kind: 'support', role, userId: 'u', tenantId: 't', workspaceId: 'w', grantId: 'g', sessionId: 's' }
     : { kind: 'member', role, userId: 'u', tenantId: 't', workspaceId: 'w' };
 
 describe('money', () => {
