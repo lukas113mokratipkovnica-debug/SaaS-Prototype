@@ -67,3 +67,19 @@ Run in this cloud session on the tree that contains the F0 security fixes, the F
 | CI on this branch       | —                                                     | CI runs on pull requests; none is open for this branch                                                | NOT RUN          |
 
 These results cover the schema (RLS isolation, composite-key integrity, append-only triggers, outbox claiming as `app_worker`, idempotency receipts, sessions) and the unit-tested libraries. They do not cover login, HTTP authorization, or end-to-end outbox delivery. **The F1 exit gate is not met.**
+
+## F1 tenancy milestone (2026-12-09, branch `claude/f1-core-17968332289400`)
+
+| Gate                  | Command                                                                  | Result                                                                                     | Status |
+| --------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------ |
+| Combined fast gates   | `pnpm run verify`                                                        | exit 0; unit 229/229; hook self-test 190/190                                               | PASSED |
+| Integration           | `pnpm run test:integration`                                              | 4 files, 63/63; exit 0. Before the catalog test was added, three repeated runs: 62/62 each | PASSED |
+| Source, not build     | unit and library integration tests with `core/execution/dist` moved away | 229/229 and 23/23 passed, so the tests import the sources                                  | PASSED |
+| Secret scan           | `gitleaks dir . --redact --exit-code 1`                                  | "no leaks found"                                                                           | PASSED |
+| Dependency advisories | `pnpm audit --audit-level=high`                                          | "No known vulnerabilities found"                                                           | PASSED |
+
+**Defects found and fixed in this milestone:**
+
+1. **The test runner used stale builds.** `resolve.conditions` in `vitest.config.ts` never reached Vitest's node (`ssr`) environment. Tests imported `dist/` instead of `src/`. `pnpm run verify` was still correct, because `tsc -b` runs before the tests and refreshes `dist/`. A test run on its own after an edit was not. Fix: `ssr.resolve.conditions = ['source', ...defaultServerConditions]`.
+2. **Concurrent duplicate requests could fail instead of replaying.** Two concurrent requests with the same `Idempotency-Key` could both miss the receipt. The second then collided with the first one's business write and returned a domain error (`invitation_open`) instead of the stored response. Fix: a transaction-scoped advisory lock per (workspace, actor, key) is taken before the receipt lookup.
+   - Evidence: the concurrent-duplicate test failed reproducibly before the fix (1 failed, 61 passed) and passed after it.

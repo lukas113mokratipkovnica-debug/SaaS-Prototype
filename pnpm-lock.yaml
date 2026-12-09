@@ -11,6 +11,30 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0)
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:core/authorization
+      '@saas/config':
+        specifier: workspace:*
+        version: link:packages/config
+      '@saas/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:core/execution
+      '@saas/identity':
+        specifier: workspace:*
+        version: link:core/identity
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:core/tenancy
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7

@@ -9,8 +9,12 @@ Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coor
 - **Active development branch:** `claude/f1-core-17968332289400`, based on `main` at `9895897`. It is unmerged. Push only to it, never to `main`.
 - **Approved state (`main`):** F0 foundation and the F0 security fixes (PR #2), Amendment V2.1 and the Git governance docs (PR #1).
 - **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 is in progress and its exit gate is NOT met.**
-  - Done: the F1 schema (migration `20261209150000_core_foundation.sql`, applied locally, 25 integration tests), `packages/db`, `core/authorization`, `core/execution` (unit-tested), and `core/identity`, `core/audit`, `core/events` (no tests yet).
-  - Missing: `core/tenancy`, `packages/contracts`, `apps/api`, `apps/worker`, the dev IdP, fixtures, the exit-gate tests and the threat model.
+  - Done:
+    - the F1 schema (migration `20261209150000_core_foundation.sql`, applied locally);
+    - `packages/db`;
+    - `core/authorization`, `core/identity`, `core/audit`, `core/events`, `core/execution`, `core/tenancy`, all tested against the real roles (`tests/integration/core-libraries.test.ts`).
+  - Missing: `packages/contracts`, `apps/api`, `apps/worker`, the dev IdP, fixtures, HTTP-level exit-gate tests, a CI run on this branch, and the threat model.
+- **Test setup:** Vitest's node environment needs the `source` export condition in `ssr.resolve.conditions` (see `vitest.config.ts`). Without it, tests silently import a stale `dist/` build. Fixed 2026-12-09.
 - **ADR numbering:** main's ADR-0011 (modules) and ADR-0012 (Git) are kept. The F1 ADRs are **ADR-0013** (tenancy context), **ADR-0014** (identity/OIDC/MFA), **ADR-0015** (authorization) and **ADR-0016** (outbox/receipts/worker). **ADR-0017** is the synchronization protocol.
 - **Superseded branch:** `claude/model-opus-70bb9x` (PR #2 merged) still carries an older copy of the F1 commits. They were cherry-picked here, because force-pushing is forbidden. Do not continue work there. Deleting it is the Founder's call.
 - **Open blockers:** see `docs/PROJECT_STATUS.md` → Blockers. Main points:
@@ -88,6 +92,7 @@ Reset local data only: stop the database and remove the local volume or cluster.
 
 ## Synchronization log
 
-| Date       | Branch                          | Commits                                          | Gates (this session)                                          | Note                                                                                       |
-| ---------- | ------------------------------- | ------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 2026-12-09 | `claude/f1-core-17968332289400` | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017) |
+| Date       | Branch                          | Commits                                          | Gates (this session)                                                                       | Note                                                                                       |
+| ---------- | ------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| 2026-12-09 | `claude/f1-core-17968332289400` | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED                              | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017) |
+| 2026-12-09 | `claude/f1-core-17968332289400` | tenancy milestone commit                         | verify PASSED (unit 229, hooks 190); integration 63/63 PASSED; gitleaks, pnpm audit PASSED | `core/tenancy`; idempotency serialized per key; Vitest source-condition fix                |

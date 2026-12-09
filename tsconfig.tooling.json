@@ -7,5 +7,31 @@
     "rootDir": "."
   },
   "include": ["tests/**/*.ts", "vitest.config.ts", ".claude/hooks/lib/*.d.mts"],
-  "exclude": ["node_modules", "packages"]
+  "exclude": ["node_modules", "packages"],
+  "references": [
+    {
+      "path": "./packages/config"
+    },
+    {
+      "path": "./packages/db"
+    },
+    {
+      "path": "./core/authorization"
+    },
+    {
+      "path": "./core/audit"
+    },
+    {
+      "path": "./core/events"
+    },
+    {
+      "path": "./core/execution"
+    },
+    {
+      "path": "./core/identity"
+    },
+    {
+      "path": "./core/tenancy"
+    }
+  ]
 }
