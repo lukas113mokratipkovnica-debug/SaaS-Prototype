@@ -1,6 +1,6 @@
 # Research code inventory (FOUNDER instruction, 2026-12-10)
 
-The FOUNDER asked to find the research code, mark it and remember it, copy the codebase without it to another branch, and then delete it. This file is the record of what was marked. The files were last present at commit `8cf0ba0` on `dev`.
+The FOUNDER asked to find the research code, mark it and remember it, copy the codebase without it to another branch, and then delete it. This file is the record of what was marked. Removed on branch `dev-no-research`, then on `dev`. The files were last present at commit `8cf0ba0` on `dev`.
 
 | File                                     | Lines | Git blob  | What it did                                                                                        |
 | ---------------------------------------- | ----- | --------- | -------------------------------------------------------------------------------------------------- |

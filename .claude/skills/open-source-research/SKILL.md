@@ -34,7 +34,7 @@ Amendment V2.3 (`.claude/rules/assembly-first.md`) makes this research mandatory
 
 ## 4. Record
 
-Add/update the row in `docs/INTEGRATIONS.md` (and `docs/research/upstream-candidates.json` when regenerated) with every field sourced or marked UNVERIFIED, plus the verification date.
+Add/update the row in `docs/INTEGRATIONS.md` with every field sourced or marked UNVERIFIED, plus the verification date.
 
 ## Safety boundaries
 

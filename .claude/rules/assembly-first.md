@@ -7,7 +7,7 @@ Sources: the Founder's Architecture Amendment V2.3, Assembly-First Development P
 ## Before building any substantial capability
 
 1. Look in this repository first: existing packages, core services, modules and scripts. Extend what exists; never build a second system for the same job.
-2. Read `docs/INTEGRATIONS.md` and `docs/research/upstream-registry.md` for approved and candidate components.
+2. Read `docs/INTEGRATIONS.md` for approved and candidate components.
 3. Consider upstream options in this order, and take the simplest one that meets the requirement: reuse directly, configure, extend, integrate through an API or as a service behind an adapter, assemble from existing components. Build from scratch only when none of them fits, or when the code is proprietary functionality that creates real value (for example the module domains, policy and tenancy model).
 4. Write the decision down: the options considered, the choice, and why. A one-line note in the plan or commit is enough for a small helper; a new dependency gets an `docs/INTEGRATIONS.md` entry; a new service, framework or engine gets an ADR.
 
