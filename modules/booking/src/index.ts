@@ -634,3 +634,13 @@ export async function getBooking(deps: ModuleDeps, actor: WorkspaceActor, bookin
     return booking;
   });
 }
+
+/** Confirmed appointments starting in [from, to), for the operational overview (counts only). */
+export async function countConfirmedBookings(tx: Tx, workspaceId: string, from: Date, to: Date): Promise<number> {
+  const { rows } = await tx.query<{ n: string }>(
+    `SELECT count(*) AS n FROM app.bookings
+      WHERE workspace_id = $1 AND status = 'confirmed' AND starts_at >= $2 AND starts_at < $3`,
+    [workspaceId, from, to],
+  );
+  return Number(rows[0]?.n ?? 0);
+}

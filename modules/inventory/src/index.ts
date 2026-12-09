@@ -548,3 +548,13 @@ export async function suggestReplenishment(
       status: 'draft' as const,
     }));
 }
+
+/** Stock items at or below their reorder threshold, for the operational overview (counts only). */
+export async function countLowStock(tx: Tx, workspaceId: string): Promise<number> {
+  const { rows } = await tx.query<{ n: string }>(
+    `SELECT count(*) AS n FROM app.stock_items
+      WHERE workspace_id = $1 AND reorder_threshold > 0 AND on_hand <= reorder_threshold`,
+    [workspaceId],
+  );
+  return Number(rows[0]?.n ?? 0);
+}

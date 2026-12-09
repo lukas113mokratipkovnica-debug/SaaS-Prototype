@@ -555,3 +555,23 @@ export async function getOrderTimeline(
     return rows.map((r) => ({ from: r.from_status, to: r.to_status, occurredAt: r.occurred_at.toISOString() }));
   });
 }
+
+/** Open orders per status, for the operational overview (counts only). */
+export async function openOrderCounts(
+  tx: Tx,
+  workspaceId: string,
+): Promise<{ submitted: number; confirmed: number; inProgress: number }> {
+  const { rows } = await tx.query<{ submitted: string; confirmed: string; in_progress: string }>(
+    `SELECT count(*) FILTER (WHERE status = 'submitted') AS submitted,
+            count(*) FILTER (WHERE status = 'confirmed') AS confirmed,
+            count(*) FILTER (WHERE status = 'in_progress') AS in_progress
+       FROM app.orders WHERE workspace_id = $1 AND status IN ('submitted', 'confirmed', 'in_progress')`,
+    [workspaceId],
+  );
+  const r = rows[0];
+  return {
+    submitted: Number(r?.submitted ?? 0),
+    confirmed: Number(r?.confirmed ?? 0),
+    inProgress: Number(r?.in_progress ?? 0),
+  };
+}

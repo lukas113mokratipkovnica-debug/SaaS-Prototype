@@ -3,7 +3,7 @@
  * an API adapter should map it to. Messages are safe to show: they never contain other tenants'
  * data, SQL, or secrets.
  */
-export type DomainErrorKind = 'validation' | 'forbidden' | 'not_found' | 'conflict' | 'not_configured';
+export type DomainErrorKind = 'validation' | 'forbidden' | 'not_found' | 'conflict' | 'not_configured' | 'rate_limited';
 
 const STATUS: Record<DomainErrorKind, number> = {
   validation: 400,
@@ -11,6 +11,7 @@ const STATUS: Record<DomainErrorKind, number> = {
   not_found: 404,
   conflict: 409,
   not_configured: 409,
+  rate_limited: 429,
 };
 
 export class DomainError extends Error {
@@ -41,6 +42,12 @@ export const forbidden = (code: string, message: string) => new DomainError('for
 export const notFound = (what: string) => new DomainError('not_found', `${what}_not_found`, `${what} not found`);
 export const conflict = (code: string, message: string, details?: Record<string, string | number | boolean | null>) =>
   new DomainError('conflict', code, message, details);
+
+export const rateLimited = (
+  code: string,
+  message: string,
+  details?: Record<string, string | number | boolean | null>,
+) => new DomainError('rate_limited', code, message, details);
 
 export function isDomainError(error: unknown): error is DomainError {
   return error instanceof DomainError;

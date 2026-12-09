@@ -38,6 +38,10 @@
     { "path": "./modules/catalog" },
     { "path": "./modules/inventory" },
     { "path": "./modules/orders" },
-    { "path": "./modules/booking" }
+    { "path": "./modules/booking" },
+    { "path": "./modules/staff" },
+    { "path": "./modules/tasks" },
+    { "path": "./modules/webchat" },
+    { "path": "./modules/overview" }
   ]
 }

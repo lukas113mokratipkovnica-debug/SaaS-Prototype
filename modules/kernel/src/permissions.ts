@@ -28,6 +28,15 @@ export const MODULE_PERMISSIONS = {
   'bookings.book_own': 'Book, reschedule and cancel own appointments as the signed-in customer',
   'bookings.read_own': 'Read own appointments as the signed-in customer',
   'notifications.read_own': 'Read own in-app notifications',
+  'staff.read': 'Read the employee list and the team shift roster',
+  'staff.manage': 'Create and change employees, plan, move and cancel shifts',
+  'tasks.read': 'Read the task board',
+  'tasks.manage': 'Create, assign and cancel any task',
+  'tasks.work': 'Start, finish and reopen tasks assigned to yourself',
+  'conversations.handle': 'Read the web chat inbox, take over and answer conversations',
+  'conversations.start_own': 'Start web chat conversations as the signed-in customer',
+  'conversations.read_own': 'Read and answer own web chat conversations as the signed-in customer',
+  'overview.read': 'Read the operational overview (counts only, no personal data)',
 } as const;
 export type ModulePermission = keyof typeof MODULE_PERMISSIONS;
 
@@ -41,14 +50,35 @@ const STAFF_OPERATIONS: readonly ModulePermission[] = [
   'bookings.read',
   'bookings.manage',
   'notifications.read_own',
+  'staff.read',
+  'tasks.read',
+  'tasks.work',
+  'conversations.handle',
 ];
+const LEADS: readonly ModulePermission[] = ['tasks.manage', 'overview.read'];
 
 type ActorRole = WorkspaceRole | 'support_readonly';
 
 export const MODULE_ROLE_PERMISSIONS: Readonly<Record<ActorRole, readonly ModulePermission[]>> = {
-  owner: [...STAFF_OPERATIONS, 'operations.configure', 'catalog.manage', 'customers.manage', 'inventory.manage'],
-  manager: [...STAFF_OPERATIONS, 'operations.configure', 'catalog.manage', 'customers.manage', 'inventory.manage'],
-  shift_lead: [...STAFF_OPERATIONS, 'customers.manage', 'inventory.manage'],
+  owner: [
+    ...STAFF_OPERATIONS,
+    ...LEADS,
+    'operations.configure',
+    'catalog.manage',
+    'customers.manage',
+    'inventory.manage',
+    'staff.manage',
+  ],
+  manager: [
+    ...STAFF_OPERATIONS,
+    ...LEADS,
+    'operations.configure',
+    'catalog.manage',
+    'customers.manage',
+    'inventory.manage',
+    'staff.manage',
+  ],
+  shift_lead: [...STAFF_OPERATIONS, ...LEADS, 'customers.manage', 'inventory.manage'],
   operator: STAFF_OPERATIONS,
   customer: [
     'catalog.read',
@@ -57,11 +87,22 @@ export const MODULE_ROLE_PERMISSIONS: Readonly<Record<ActorRole, readonly Module
     'bookings.book_own',
     'bookings.read_own',
     'notifications.read_own',
+    'conversations.start_own',
+    'conversations.read_own',
   ],
   // AI/service identities get nothing beyond reading the catalogue until F4 tool policies exist.
   service_agent: ['catalog.read'],
-  // Support is read-only and never sees notes.
-  support_readonly: ['catalog.read', 'customers.read', 'inventory.read', 'orders.read', 'bookings.read'],
+  // Support is read-only and never sees notes or customer conversations.
+  support_readonly: [
+    'catalog.read',
+    'customers.read',
+    'inventory.read',
+    'orders.read',
+    'bookings.read',
+    'staff.read',
+    'tasks.read',
+    'overview.read',
+  ],
 };
 
 export function hasModulePermission(actor: WorkspaceActor, permission: ModulePermission): boolean {

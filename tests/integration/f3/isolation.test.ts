@@ -53,6 +53,11 @@ const F3_TABLES = [
   'bookings',
   'booking_notes',
   'booking_reminders',
+  'employees',
+  'shifts',
+  'tasks',
+  'conversations',
+  'conversation_messages',
 ];
 
 interface World {

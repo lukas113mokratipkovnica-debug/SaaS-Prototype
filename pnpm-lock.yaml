@@ -47,6 +47,18 @@ importers:
       '@saas/mod-orders':
         specifier: workspace:*
         version: link:modules/orders
+      '@saas/mod-overview':
+        specifier: workspace:*
+        version: link:modules/overview
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:modules/staff
+      '@saas/mod-tasks':
+        specifier: workspace:*
+        version: link:modules/tasks
+      '@saas/mod-webchat':
+        specifier: workspace:*
+        version: link:modules/webchat
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:modules/kernel
@@ -274,6 +286,78 @@ importers:
       '@saas/mod-inventory':
         specifier: workspace:*
         version: link:../inventory
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/overview:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:../booking
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:../orders
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:../staff
+      '@saas/mod-tasks':
+        specifier: workspace:*
+        version: link:../tasks
+      '@saas/mod-webchat':
+        specifier: workspace:*
+        version: link:../webchat
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/staff:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/tasks:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/mod-staff':
+        specifier: workspace:*
+        version: link:../staff
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../kernel
+
+  modules/webchat:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/mod-customer-profiles':
+        specifier: workspace:*
+        version: link:../customers
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../kernel

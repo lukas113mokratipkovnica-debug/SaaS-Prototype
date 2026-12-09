@@ -34,6 +34,9 @@ export const ALL_MODULES = [
   'mod.stock-management',
   'mod.orders',
   'mod.reservations',
+  'mod.employees',
+  'mod.task-management',
+  'mod.web-chat',
 ];
 
 const ISSUER = 'https://idp.test.invalid';
