@@ -400,7 +400,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     return reply.redirect(new URL('/', config.WEB_ORIGIN).toString(), 303);
   });
 
-  app.post('/v1/auth/logout', async (request, reply) => {
+  app.post('/v1/auth/logout', { config: { rateLimit: RATE.sensitive } }, async (request, reply) => {
     const a = await auth(request);
     await revokeSession(pool, a.token, request.id);
     // Without a session id: this session is revoked now, so its grants close, and so do the grants of
@@ -410,7 +410,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     return reply.code(204).send();
   });
 
-  app.post('/v1/auth/sessions/revoke-all', async (request, reply) => {
+  app.post('/v1/auth/sessions/revoke-all', { config: { rateLimit: RATE.sensitive } }, async (request, reply) => {
     const a = await auth(request);
     const revoked = await revokeAllSessions(pool, a.session.userId, 'revoke_all', request.id);
     await closeEndedSupportGrants(request, { userId: a.session.userId });
@@ -512,16 +512,20 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     },
   );
 
-  app.delete('/v1/workspaces/:workspaceId/invitations/:invitationId', async (request, reply) => {
-    const a = await auth(request);
-    const params = InvitationParams.parse(request.params);
-    const result = await workspaceCommand(request, a, 'invitation.revoke', { params }, async (tx, actor) => {
-      await revokeInvitation(tx, actor, params.invitationId, request.id);
-      return { status: 200, body: { ok: true } };
-    });
-    reply.header('idempotent-replayed', String(result.replayed));
-    return send(reply, result.status, CommandAccepted, CommandAccepted.parse(result.body));
-  });
+  app.delete(
+    '/v1/workspaces/:workspaceId/invitations/:invitationId',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const params = InvitationParams.parse(request.params);
+      const result = await workspaceCommand(request, a, 'invitation.revoke', { params }, async (tx, actor) => {
+        await revokeInvitation(tx, actor, params.invitationId, request.id);
+        return { status: 200, body: { ok: true } };
+      });
+      reply.header('idempotent-replayed', String(result.replayed));
+      return send(reply, result.status, CommandAccepted, CommandAccepted.parse(result.body));
+    },
+  );
 
   app.post('/v1/invitations/accept', { config: { rateLimit: RATE.sensitive } }, async (request, reply) => {
     const a = await auth(request);
@@ -531,28 +535,36 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     return send(reply, 200, AcceptInvitationResponse, joined);
   });
 
-  app.put('/v1/workspaces/:workspaceId/members/:userId/role', async (request, reply) => {
-    const a = await auth(request);
-    const params = MemberParams.parse(request.params);
-    const body = ChangeRoleRequest.parse(request.body);
-    const result = await workspaceCommand(request, a, 'member.change_role', { params, body }, async (tx, actor) => {
-      await changeMemberRole(tx, actor, params.userId, body.role, request.id);
-      return { status: 200, body: { ok: true } };
-    });
-    reply.header('idempotent-replayed', String(result.replayed));
-    return send(reply, result.status, CommandAccepted, CommandAccepted.parse(result.body));
-  });
+  app.put(
+    '/v1/workspaces/:workspaceId/members/:userId/role',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const params = MemberParams.parse(request.params);
+      const body = ChangeRoleRequest.parse(request.body);
+      const result = await workspaceCommand(request, a, 'member.change_role', { params, body }, async (tx, actor) => {
+        await changeMemberRole(tx, actor, params.userId, body.role, request.id);
+        return { status: 200, body: { ok: true } };
+      });
+      reply.header('idempotent-replayed', String(result.replayed));
+      return send(reply, result.status, CommandAccepted, CommandAccepted.parse(result.body));
+    },
+  );
 
-  app.post('/v1/workspaces/:workspaceId/members/:userId/deactivate', async (request, reply) => {
-    const a = await auth(request);
-    const params = MemberParams.parse(request.params);
-    const result = await workspaceCommand(request, a, 'member.deactivate', { params }, async (tx, actor) => {
-      await deactivateMember(tx, actor, params.userId, request.id);
-      return { status: 200, body: { ok: true } };
-    });
-    reply.header('idempotent-replayed', String(result.replayed));
-    return send(reply, result.status, CommandAccepted, CommandAccepted.parse(result.body));
-  });
+  app.post(
+    '/v1/workspaces/:workspaceId/members/:userId/deactivate',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const params = MemberParams.parse(request.params);
+      const result = await workspaceCommand(request, a, 'member.deactivate', { params }, async (tx, actor) => {
+        await deactivateMember(tx, actor, params.userId, request.id);
+        return { status: 200, body: { ok: true } };
+      });
+      reply.header('idempotent-replayed', String(result.replayed));
+      return send(reply, result.status, CommandAccepted, CommandAccepted.parse(result.body));
+    },
+  );
 
   // Audit -----------------------------------------------------------------------------------------
 
@@ -577,10 +589,14 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     const grant = await openSupportAccess(
       pool,
       {
+        // Client fields first, server-derived fields last, so a looser schema could never let the
+        // body set the caller, the session or the MFA state (review S5).
+        workspaceId: body.workspaceId,
+        reason: body.reason,
+        minutes: body.minutes,
         userId: a.session.userId,
         sessionId: a.session.sessionId,
         hasRecentMfa: hasRecentMfa(a.session),
-        ...body,
       },
       request.id,
     );

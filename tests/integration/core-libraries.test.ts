@@ -23,6 +23,7 @@ import {
 } from '@saas/identity';
 import {
   ForbiddenError,
+  MAX_OWNED_ORGANIZATIONS,
   NotFoundError,
   WorkspaceAccessDeniedError,
   acceptInvitation,
@@ -186,6 +187,23 @@ describe('identity', () => {
     expect(other.userId).not.toBe(r1.userId);
   });
 
+  it('stops treating a stored e-mail as verified once the IdP no longer asserts one (review S1)', async () => {
+    const subject = `s1-${randomUUID()}`;
+    const first = await provisionUser(runtime, login(subject, `s1-${suffix()}@example.test`), cid());
+    if (!first.ok) throw new Error('unexpected');
+    const verified = async () =>
+      (
+        await withContext(runtime, { userId: first.userId }, (tx) =>
+          tx.query<{ email_verified: boolean }>(`SELECT email_verified FROM app.users WHERE id = $1`, [first.userId]),
+        )
+      ).rows[0]?.email_verified;
+    expect(await verified()).toBe(true);
+
+    const again = await provisionUser(runtime, login(subject, null), cid());
+    expect(again).toMatchObject({ ok: true, created: false });
+    expect(await verified()).toBe(false);
+  });
+
   it('resolves a session, binds CSRF to it, and stops resolving it after logout', async () => {
     const u = await newUser('sess');
     const s = await createSession(runtime, { userId: u.userId, login: u.login });
@@ -221,6 +239,9 @@ describe('identity', () => {
     for (const single of ['otp', 'pin', 'sms', 'fpt', 'hwk', 'swk', 'sc']) {
       expect(hasRecentMfa({ amr: ['pwd', single], authTime: now }, 15, now)).toBe(false);
     }
+    // An auth_time in the future is not "recent" (review S4); a small clock skew is tolerated.
+    expect(hasRecentMfa({ amr: ['mfa'], authTime: new Date(now.getTime() + 60 * 60_000) }, 15, now)).toBe(false);
+    expect(hasRecentMfa({ amr: ['mfa'], authTime: new Date(now.getTime() + 30_000) }, 15, now)).toBe(true);
   });
 });
 
@@ -265,12 +286,43 @@ describe('tenancy: workspace access is derived from membership', () => {
     });
   });
 
-  it('rejects a duplicate tenant slug', async () => {
+  it('rejects a duplicate tenant slug, but returns the caller its own organization on a repeat (review S3)', async () => {
     const u = await newUser('dup');
+    const other = await newUser('dup-other');
     const slug = `dup-${suffix()}`;
     const input = { tenantName: 'Dup', tenantSlug: slug, workspaceName: 'Main', workspaceSlug: 'main' };
-    await createOrganization(runtime, u.userId, input, cid());
-    await expect(createOrganization(runtime, u.userId, input, cid())).rejects.toMatchObject({ code: 'slug_taken' });
+    const created = await createOrganization(runtime, u.userId, input, cid());
+    // The same caller repeating the same request gets the same organization, not a second one.
+    expect(await createOrganization(runtime, u.userId, input, cid())).toEqual(created);
+    // Another user, or the same user with different details, still gets slug_taken.
+    await expect(createOrganization(runtime, other.userId, input, cid())).rejects.toMatchObject({
+      code: 'slug_taken',
+    });
+    await expect(
+      createOrganization(runtime, u.userId, { ...input, tenantName: 'Changed' }, cid()),
+    ).rejects.toMatchObject({ code: 'slug_taken' });
+  });
+
+  it('limits how many organizations one user owns, also under concurrent creates (review S3)', async () => {
+    const u = await newUser('quota');
+    const s = suffix();
+    const make = (i: number) =>
+      createOrganization(
+        runtime,
+        u.userId,
+        {
+          tenantName: `Q${String(i)}`,
+          tenantSlug: `q-${s}-${String(i)}`,
+          workspaceName: 'Main',
+          workspaceSlug: 'main',
+        },
+        cid(),
+      );
+    const outcomes = await Promise.allSettled(Array.from({ length: MAX_OWNED_ORGANIZATIONS + 3 }, (_, i) => make(i)));
+    expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(MAX_OWNED_ORGANIZATIONS);
+    const refused = outcomes.filter((o): o is PromiseRejectedResult => o.status === 'rejected');
+    expect(refused).toHaveLength(3);
+    for (const r of refused) expect(r.reason).toMatchObject({ code: 'organization_limit' });
   });
 });
 
@@ -405,7 +457,7 @@ describe('support access (founder/platform)', () => {
     await expect(openSupportAccess(runtime, { ...request, hasRecentMfa: false }, cid())).rejects.toBeInstanceOf(
       ForbiddenError,
     );
-    await expect(openSupportAccess(runtime, { ...request, minutes: 241 }, cid())).rejects.toThrow('invalid duration');
+    await expect(openSupportAccess(runtime, { ...request, minutes: 241 }, cid())).rejects.toThrow('invalid minutes');
     // No access before a grant.
     await expect(withWorkspace(runtime, as(a, admin.userId), () => Promise.resolve('reached'))).rejects.toBeInstanceOf(
       WorkspaceAccessDeniedError,

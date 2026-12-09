@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loggableError } from './errors.js';
+import { InvalidInputError } from '@saas/tenancy';
+import { loggableError, toPublicError } from './errors.js';
 
 describe('loggableError', () => {
   it('keeps name, code, a bounded message and the stack frames, not driver fields or the message line', () => {
@@ -24,5 +25,16 @@ describe('loggableError', () => {
 
   it('describes non-errors by type only', () => {
     expect(loggableError('secret text')).toEqual({ type: 'string' });
+  });
+});
+
+describe('toPublicError', () => {
+  it('answers a service-level input rule with 400, not a server error (review S7)', () => {
+    expect(toPublicError(new InvalidInputError('email'))).toMatchObject({
+      statusCode: 400,
+      code: 'validation_failed',
+      details: { field: 'email' },
+    });
+    expect(toPublicError(new Error('invalid email')).statusCode).toBe(500);
   });
 });

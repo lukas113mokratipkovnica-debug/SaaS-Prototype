@@ -502,8 +502,13 @@ describe('organizations and workspaces', () => {
   it('validates input strictly and maps duplicate slugs to 409', async () => {
     const s = suffix();
     const body = { tenantName: 'Dup', tenantSlug: `dup-${s}`, workspaceName: 'Dup', workspaceSlug: `dup-${s}` };
-    expect((await call('POST', '/v1/organizations', a.owner, { body })).statusCode).toBe(201);
-    const again = await call('POST', '/v1/organizations', a.owner, { body });
+    const first = await call('POST', '/v1/organizations', a.owner, { body });
+    expect(first.statusCode).toBe(201);
+    // A repeat by the same caller returns its organization (review S3); anyone else gets 409.
+    const repeat = await call('POST', '/v1/organizations', a.owner, { body });
+    expect(repeat.statusCode).toBe(201);
+    expect(repeat.json()).toEqual(first.json());
+    const again = await call('POST', '/v1/organizations', b.owner, { body });
     expect(again.statusCode).toBe(409);
     expect(errorOf(again).details).toEqual({ reason: 'slug_taken' });
     const extra = await call('POST', '/v1/organizations', a.owner, { body: { ...body, tenantId: b.tenantId } });

@@ -7,6 +7,7 @@ import { ProvisioningError } from '@saas/provisioning';
 import {
   ConflictError,
   ForbiddenError,
+  InvalidInputError,
   InvalidMemberCursorError,
   NotFoundError,
   WorkspaceAccessDeniedError,
@@ -131,6 +132,14 @@ export function toPublicError(error: unknown): PublicError {
       statusCode: 409,
       code: 'idempotency_conflict',
       message: 'This Idempotency-Key was already used with a different request.',
+    };
+  }
+  if (error instanceof InvalidInputError) {
+    return {
+      statusCode: 400,
+      code: 'validation_failed',
+      message: 'The request is invalid.',
+      details: { field: error.field },
     };
   }
   if (error instanceof InvalidMemberCursorError || error instanceof InvalidCursorError) {
