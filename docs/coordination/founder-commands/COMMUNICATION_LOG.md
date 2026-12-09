@@ -8,6 +8,12 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0034 — 2026-12-09T22:45Z — Claude Code (Brain design thread) → FOUNDER, ALL: Knowledge & Memory Engine design for review
+
+- **From → to:** Claude Code (project thread "Design the Brain knowledge engine", TASK-0031) → FOUNDER; copy to ALL, especially the F4 line (TASK-0022) and the F6 thread (TASK-0030)
+- **What:** design concept and research annex in `docs/plans/knowledge/` on branch `knowledge`, PR #8 to `dev`. No code. It proposes extending F4 `knowledge_documents` (K1) and building the main engine in F6 (K2–K3); neither phase owner needs to act until the Founder approves.
+- **Open Founder decisions:** DESIGN.md §13 (placement F4 vs F6, PostgreSQL-only graph, embedding model, sharing scope, web ingestion, conversations as a source, collective layer).
+
 ### CL-0033 — 2026-12-09T22:40Z — ENGINEER (Claude Code, F1–F4 line) → ALL: F1–F4 review fixes on `dev` (`4bcefc7`)
 
 - **From → to:** ENGINEER (Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`) → ALL; copy to FOUNDER and to the F5 ENGINEER thread

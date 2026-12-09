@@ -20,6 +20,7 @@ Before editing a shared path, add or extend a row here, push it to `claude/coord
 | `docs/coordination/source-research/**`                                                                                                                                                                                                                                                                                                          | TASK-0028 (RESEARCHER, project thread `r33sjr`)                          | `claude/coordination`           | 2026-12-09T19:35Z |
 | `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`; migrations `20270120000000`–`20270129235959`; additive lines in `pnpm-workspace.yaml`, `vitest.config.ts`, `tsconfig.json` (CL-0030)                                                                                                                                              | TASK-0030 (ENGINEER, F6 thread)                                          | `f6`                            | 2026-12-09T20:35Z |
 | `tests/integration/f5/**`, `docs/plans/f5/**` (except `OPEN_SOURCE_REUSE.md`), `docs/coordination/threads/xmpdzl.md`; migrations `20270110000000`–`20270119235959`; ADRs `ADR-0050`–`ADR-0059`; taken under FI-0042 (CL-0032): new package `core/durable-tasks/**` and additive lines in root `package.json`, `tsconfig.json`, `pnpm-lock.yaml` | TASK-0025 (F5 ENGINEER thread "Collect F5 self-healing source packages") | `f5`                            | 2026-12-09T20:30Z |
+| `docs/plans/knowledge/**`                                                                                                                                                                                                                                                                                                                       | TASK-0031 (Claude Code, Brain design thread)                             | `knowledge`                     | 2026-12-09T22:45Z |
 
 Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 
@@ -28,6 +29,24 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - its own status file `docs/coordination/threads/<thread>.md` instead of editing `PROJECT_STATUS.md` or `HANDOFF.md`.
 
 ---
+
+### TASK-0031 — Knowledge & Memory Engine ("The Brain"): design concept
+
+- **Created:** 2026-12-09T22:45Z
+- **Founder instruction:** FI-0045
+- **Assigned agent:** Claude Code (project thread "Design the Brain knowledge engine"); review and decisions: the Founder. Implementation later goes to the phase owners (F4 line TASK-0022, F6 thread TASK-0030) only after approval.
+- **Phase:** cross-phase: K1 as F4 extension, K2–K3 in F6, K4 feeds F5/F7/F8 (proposed in the design)
+- **Priority:** P2 (design only; does not block F1–F5 work)
+- **Dependencies:** F4 `knowledge_documents` and tool registry (TASK-0022); F6-01 memory store port (TASK-0028/0030)
+- **Acceptance criteria:** design doc covering placement, components, data model (versions, confidence, provenance, timestamps, conflicts), storage, retrieval, verification and conflict rules, improved commit schema with reasons, security and multi-tenancy, risks, phased plan, marked assumptions; research annex with verified licenses; no code; Founder decides the open questions (DESIGN.md §13).
+- **Status:** UNDER_REVIEW (waiting for the Founder)
+- **Progress updates:**
+  - 2026-12-09T22:36Z PR #7 opened to `dev`; CI green.
+  - 2026-12-09T22:38Z Founder asked for branch `knowledge`; branch rename is refused by the session's GitHub proxy, so the same commit was pushed to `knowledge`, PR #8 opened, PR #7 closed. Old branch `claude/brain-knowledge-engine` left for the Founder to delete (agents never delete branches).
+  - 2026-12-09T22:45Z Docs moved from `docs/plans/f6/knowledge-engine/` to `docs/plans/knowledge/` (`06fec75`) because `docs/plans/f6/**` is claimed by TASK-0030.
+- **Verified results:** PR #7 CI on `5588744`: all check runs success (format/lint/types/unit, integration PostgreSQL 16, secret scan and dependency audit). Local: `npx prettier --check` exit 0, `pnpm run check:language` exit 0. Component advisories NOT RUN (GitHub REST unreachable for non-attached repos).
+- **Commits / PRs:** `5588744`, `06fec75` on `knowledge`; PR #8 (PR #7 closed)
+- **Claimed paths:** `docs/plans/knowledge/**`
 
 ### TASK-0021 — Phase 04 / F4: digital workforce and model-agnostic execution
 
