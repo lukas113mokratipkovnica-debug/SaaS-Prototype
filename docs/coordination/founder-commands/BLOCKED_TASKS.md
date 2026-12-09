@@ -4,6 +4,24 @@ Tasks in status BLOCKED, each with what unblocks it and who owns that. Rules and
 
 ---
 
+### TASK-0018 — Delete the superseded remote branches
+
+- **Created:** 2026-12-09T16:50Z
+- **Founder instruction:** FI-0010 — "da, obriši ih i nastavi s F1"
+- **Assigned agent:** Founder. The Claude Code guard hook refuses remote branch deletion, by design.
+- **Phase:** cross-phase (housekeeping)
+- **Priority:** P3
+- **Dependencies:** FD-0009
+- **Acceptance criteria:** `claude/f1-core-17968332289400` and `claude/model-opus-70bb9x` no longer exist on GitHub.
+- **Status:** BLOCKED
+- **Progress updates:**
+  - 2026-12-09T16:50Z Claude Code: verified that the content of both branches is in `main` (FD-0009). `git push origin --delete …` was denied by `.claude/hooks/guard-bash.mjs` (rule `git-push-delete`).
+  - The hook cannot see approval given in chat. Claude Code does not bypass it through another route, such as the GitHub API, because it is a security control.
+- **Unblocks with:** the Founder deletes both branches on GitHub (Branches page, trash icon)
+- **Verified results:** `git cherry -v origin/main origin/claude/model-opus-70bb9x`; `git cherry -v origin/claude/f1-api-179683475822890 origin/claude/f1-core-17968332289400`
+- **Commits / PRs:** none
+- **Claimed paths:** none
+
 ### TASK-0014 — Coordinate the parallel Phase 03 session with F1/F2
 
 - **Created:** 2026-12-09T16:38:38Z

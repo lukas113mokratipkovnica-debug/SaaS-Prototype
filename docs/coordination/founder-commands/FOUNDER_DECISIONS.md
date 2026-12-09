@@ -9,6 +9,13 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0009 — Delete `claude/f1-core-17968332289400` and `claude/model-opus-70bb9x`
+
+- **Date:** 2026-12-09T16:50Z
+- **Source:** FI-0010, verbatim: "da, obriši ih i nastavi s F1"
+- **Decision:** the two superseded branches may be deleted. F1 continues.
+- **Check before deletion (Claude Code, 16:50Z):** `git cherry` shows every commit on them is already upstream as an equivalent patch. The one exception is `8b9a376`, whose only difference from `19e1f51` (in `main`) is the intended ADR renumbering in the migration comment and in `DECISIONS.md`. Nothing is lost by deleting them.
+
 ### FD-0008 — Registry integrated into `main` (PR #4)
 
 - **Date:** 2026-12-09T16:44:47Z
@@ -75,15 +82,14 @@ Rules: `README.md`.
 
 ## Open questions for the Founder
 
-| #   | Question                                                                                                                                                  | Needed by                      | Related            |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
-| Q-1 | Does the Phase 03 session (`fgto52`) work in parallel now, before the F2 module engine exists? If so, on which base and with which paths?                 | now                            | TASK-0014, FD-0001 |
-| Q-2 | Who does the independent review of F0/F1: Claude Project, or a separate `security-auditor` session?                                                       | before merging PR #3           | TASK-0010          |
-| Q-3 | Identity provider (OD-3). It unblocks real MFA                                                                                                            | before the first external user | TASK-0015          |
-| Q-4 | Branch protection on `main` (OD-9): upgrade the plan, make the repository public, or accept review by convention?                                         | now                            | TASK-0016          |
-| Q-5 | First vertical and the representative modules that prove the module engine (OD-1)                                                                         | start of Phase 02              | TASK-0013          |
-| Q-7 | May the superseded branches `claude/f1-core-17968332289400` and `claude/model-opus-70bb9x` be deleted? Their content is in `main` or on the active branch | any time                       | CL-0009            |
-| Q-6 | OD-2 (hosting and region), OD-5 (model providers and budget), OD-6 (pricing), OD-7 (RPO/RTO), OD-8 (legal review)                                         | see `docs/DECISIONS.md`        | —                  |
+| #   | Question                                                                                                                                  | Needed by                      | Related            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
+| Q-1 | Does the Phase 03 session (`fgto52`) work in parallel now, before the F2 module engine exists? If so, on which base and with which paths? | now                            | TASK-0014, FD-0001 |
+| Q-2 | Who does the independent review of F0/F1: Claude Project, or a separate `security-auditor` session?                                       | before merging PR #3           | TASK-0010          |
+| Q-3 | Identity provider (OD-3). It unblocks real MFA                                                                                            | before the first external user | TASK-0015          |
+| Q-4 | Branch protection on `main` (OD-9): upgrade the plan, make the repository public, or accept review by convention?                         | now                            | TASK-0016          |
+| Q-5 | First vertical and the representative modules that prove the module engine (OD-1)                                                         | start of Phase 02              | TASK-0013          |
+| Q-6 | OD-2 (hosting and region), OD-5 (model providers and budget), OD-6 (pricing), OD-7 (RPO/RTO), OD-8 (legal review)                         | see `docs/DECISIONS.md`        | —                  |
 
 ## Proposals (agent-generated, not decisions)
 
