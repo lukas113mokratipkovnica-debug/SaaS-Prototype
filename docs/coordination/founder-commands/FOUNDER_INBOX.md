@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0038 — Do not touch F5–F8: another session prepares their code
+
+- **Received:** 2026-12-09, about 21:50Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
+- **Verbatim:** "Ovako. Da citas malo uputsva bi znao. F5-f8 ti drugi priprema kodove stoga ne diraj dok ti ne kazu"
+- **Reading (Claude Code):** this session does not work on F5–F8 (branches `f5`, `f6`, later `f7`, `f8`, and their claimed paths) until the Founder or the coordinating session says so. It works on F2, then F3 and F4 (FI-0037, TASK-0022). It had not touched F5–F8; the "F1–F7" in its report were review finding numbers, now renamed N1–N7.
+- **Tasks:** none new; TASK-0025, TASK-0028 and TASK-0030 stay with their sessions
+
 ### FI-0037 — Finish F2, then F3 and F4; restore the toolset; review and fix the F2 code
 
 - **Received:** 2026-12-09, 21:09Z–21:15Z (approximate), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (branch `claude/f2-kod-zavrsavanje-3u61c1`), directly from the Founder, in three messages:
