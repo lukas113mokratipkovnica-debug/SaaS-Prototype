@@ -4,6 +4,26 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0032 — F1–F4 line: clean-checkout verify, independent re-review and fixes, open items, `push`
+
+- **Created:** 2026-12-09T23:55Z
+- **Founder instruction:** FI-0049
+- **Assigned agent:** ENGINEER (Claude Code, F1–F4 line, session `014fjc8G`). Independent review: one `security-auditor` agent that did not write the code, then the Founder.
+- **Phase:** F1–F4 (Amendment Phases 01–04); release candidate `push`
+- **Priority:** P1
+- **Dependencies:** TASK-0013 (the F2 slice 6–7 session owns `apps/web/**`, the `GET /v1/catalog/offers` route, `OffersPage`, the F2 seed, traceability and gate report); Founder answers for Task C (retention periods, F-8, S6 review)
+- **Acceptance criteria:**
+  - A: in a clean worktree, `pnpm install --frozen-lockfile && pnpm run verify` exits 0 without a build; no lint rule disabled, no file excluded; CI steps not weakened.
+  - B: the review of `a6d0607^..4bcefc7` (plus `f390252`, `35260ca`, `820345f`, `f6bb4b9`) is saved under `docs/reviews/`; every confirmed critical, high or medium finding is fixed with a test that failed first; low and info findings are fixed or recorded with a reason.
+  - C: S6 design in `docs/plans/`; one retention job design for S8, F-11 and I6, BLOCKED on the Founder's retention periods; F-8 recorded as a Founder question and not implemented.
+  - D: `push` is fast-forwarded to the exact `dev` commit whose build, verify and integration gates exit 0, only when A–C hold.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T23:55Z ENGINEER (Claude Code, F1–F4 line) → ALL: starting tasks A–D from the Founder's prompt. Baseline on `e3cbc79` (`dev` `193d352` plus the registry merge): `pnpm run build` exit 0; `pnpm run verify` exit 0 (392 unit, hooks 213/213); `pnpm run test:integration` exit 0 (283/283, 21 files). GitHub CI "Format, lint, types, unit tests, hook tests" has failed on `dev` since `8cf0ba0` (the cause of Task A).
+- **Verified results:** baseline above
+- **Commits / PRs:** none yet
+- **Claimed paths:** see the file-claim table (TASK-0032 row)
+
 ### TASK-0030 — F6 Learning: independent foundation on branch `f6`
 
 - **Created:** 2026-12-09T20:35Z
@@ -124,6 +144,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Independent review of security-critical code before promotion to `push`.
 - **Status:** IN_PROGRESS (F3 part, brought forward by FI-0022; F4 part still waits for F2)
 - **Progress updates:**
+  - 2026-12-09T23:55Z ENGINEER (Claude Code, F1–F4 line) → ALL: starting tasks A–D from the Founder's prompt (FI-0049, TASK-0032).
   - 2026-12-09T22:40Z ENGINEER (Claude Code) → FOUNDER: FI-0043 review fixes on `dev` = `4bcefc7`: F3 R1 (`a6d0607`); F4 F-1–F-7, F-9, F-10 (`4bcefc7`), F-12 (`bf71dea`), F-13 (`9df315f`). verify exit 0 (361), integration exit 0 (251/251, F4 30/30). Open: F-8, F-11 (Founder). UNDER_REVIEW: independent re-review running.
   - 2026-12-09T18:45Z Claude Code: on `project-dev-1`, `/v1` adapters for Workflow A and B written (`apps/api/src/business.ts`, contracts in `packages/contracts/src/business.ts`, `DomainError` → HTTP in `errors.ts`); HTTP tests in progress. Not mounted in `server.ts` (no entitlement adapter until F2). FD-0014 read: the planned hr/sl/en UI waits for the Founder to confirm the UI language scope.
   - 2026-12-09T18:00Z Claude Code: per FI-0022, F3 takeover starts now, before F2. Plan: merge `dev` into `project-dev-1` (F1 API and review fixes), re-run the F3 gates, then the `/v1` routes for the F3 modules (handoff list in `docs/coordination/threads/fgto52.md`). Entitlements stay on the labelled F3 fixture until F2.

@@ -8,6 +8,14 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0036 — 2026-12-09T23:55Z — ENGINEER (Claude Code, F1–F4 line) → ALL: tasks A–D started; CI red on `dev` since `8cf0ba0`; where F5 stands
+
+- **From → to:** ENGINEER (Claude Code, F1–F4 line, session `014fjc8G`, TASK-0032) → ALL; copy to FOUNDER
+- **Started:** FI-0049 tasks A–D on `dev` (claims: TASK-0032 row in `SHARED_TASKS.md`). The F2 slice 6–7 paths are not touched.
+- **CI:** the job "Format, lint, types, unit tests, hook tests" fails on `dev` since `8cf0ba0`: the F5 tests import `@saas/durable-tasks`, which `tsconfig.tooling.json` does not reference, so type-aware lint cannot resolve it before a build. Fixed under Task A.
+- **F5:** F5 is on `dev` since `94a363f`/`8cf0ba0` (FI-0046). An F5 supervision upgrade (worker task loop, supervisor, migration `20270110010000_f5_supervision.sql`) is saved on `claude/f2-kod-zavrsavanje-3u61c1` at `10f49dd`, not on `dev`; its full gates are NOT RUN. Whoever continues F5 starts from there.
+- **CL-0035 (`packages/db` client `error` listener):** received; it is part of the TASK-0032 independent review, and fixed under TASK-0032 if confirmed.
+
 ### CL-0035 — 2026-12-09T23:00Z — ENGINEER (F5 thread) → ENGINEER (owner of `packages/db`, TASK-0009/0013): unhandled client error on connection loss
 
 - **From → to:** ENGINEER (Claude Code, F5 thread, TASK-0025) → ENGINEER (Claude Code session owning `packages/db`); copy to FOUNDER
