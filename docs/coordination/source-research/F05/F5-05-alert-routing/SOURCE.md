@@ -1,7 +1,7 @@
 # F5-05 Alert routing and webhook configuration
 
 - **Requirement (guide p.02, spec §15 incident management):** route health and SLA alerts by severity, group and de-duplicate them, suppress dependent alerts during a major incident, and deliver them to our incident service over a webhook. Use the supported service interface; do not copy the server.
-- **License:** Apache-2.0 (`../LICENSES/Apache-2.0-alertmanager.txt`) with NOTICE (`upstream/alertmanager/NOTICE.txt`); keep both when shipping config derived from it.
+- **License:** Apache-2.0 with a NOTICE file; both would be needed when shipping config derived from it. Upstream copies and license files removed by FOUNDER instruction (FI-0048); F5 is implemented independently, nothing copied, so no notice is owed. Pins in `FILES.md` remain as the internal record.
 - **Version:** run the released image for tag `v0.35.1`; files are from `main` at the pinned commit (`FILES.md`). Re-check the config against the `v0.35.1` docs before use.
 
 ## What to take

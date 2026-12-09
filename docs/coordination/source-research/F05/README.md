@@ -18,9 +18,9 @@
 | [F5-05](F5-05-alert-routing/SOURCE.md)             | alert routing, grouping, inhibition, webhook receiver and payload             | Prometheus Alertmanager                                    | Apache-2.0 (+ NOTICE) |
 | [F5-06](F5-06-fault-injection/SOURCE.md)           | fault-injection manifests (K8s) and network-fault tests (Node, no K8s)        | Chaos Mesh examples; Testcontainers Toxiproxy module       | Apache-2.0; MIT       |
 
-Each component folder holds `SOURCE.md` (what, why, where it goes, limits), `FILES.md` (file-level provenance: pinned URL, git blob id, SHA-256) and `upstream/` (the files). `LICENSES/` holds every upstream license; `SHA256SUMS` covers all collected files (`sha256sum -c SHA256SUMS` from this folder).
+Each component folder holds `SOURCE.md` (what, why, where it goes, limits) and `FILES.md` (file-level provenance: pinned URL, git blob id, SHA-256).
 
-**Why `.txt`:** every upstream file carries an extra `.txt` suffix so that repository gates (Prettier, ESLint, Vitest, `tsc -b`) never lint, format or run third-party code. Drop the suffix when you copy a file into a real package.
+**2026-12-10, ENGINEER (Claude Code) → ALL:** by FOUNDER instruction FI-0048 the collected upstream copies (`upstream/`), their license files (`LICENSES/`) and `SHA256SUMS` were removed from the development branch. The ENGINEER read them as pattern references and implements F5 independently, copying no upstream code, so no third-party notice is owed in F5 code. The pins in `FILES.md` stay as the internal provenance record. The original package remains in Git history (`c37a235` on `f5`).
 
 ## Pinned upstream commits (verified 2026-12-09 with `git clone --depth 1` + `git rev-parse HEAD`)
 

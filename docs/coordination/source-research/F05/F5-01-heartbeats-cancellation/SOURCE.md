@@ -1,7 +1,7 @@
 # F5-01 Heartbeats, cancellation and activity progress
 
 - **Requirement (guide p.02, spec §15 SLA Supervisor):** a running task reports liveness and progress; a lost heartbeat is detected on database time; cancellation reaches the running step; a restarted attempt resumes from the last reported progress.
-- **License:** MIT (Temporal samples TS and Python, pg-boss). Notices: `../LICENSES/MIT-temporal-samples-typescript.txt`, `../LICENSES/MIT-temporal-samples-python.txt`, `../LICENSES/MIT-pg-boss.txt`.
+- **License:** MIT (Temporal samples TS and Python, pg-boss). Upstream copies and license files removed by FOUNDER instruction (FI-0048); F5 is implemented independently, nothing copied, so no notice is owed. Pins in `FILES.md` remain as the internal record.
 - **Pins and file provenance:** `FILES.md`.
 
 ## What to take
@@ -14,7 +14,7 @@
 | `temporal-samples-python/hello/hello_activity_heartbeat.py`                          | Same pattern in Python (guide lists it under F5-02 too).                                                                                                                                                                                                    |
 | `pg-boss/test/heartbeatTest.ts`                                                      | Test cases to port to Vitest against our PostgreSQL: auto-heartbeat during work, failure by heartbeat timeout, manual `touch` extends liveness, `touch` on a non-active job affects 0 rows, retry after heartbeat timeout keeps its config.                 |
 
-SQL for lost-heartbeat detection and `touch` with an attempt fence is in `../F5-02-recovery-retry-checkpoint/upstream/pg-boss/src/plans.excerpt.ts.txt` (`heartbeatLost`, `touchJobs`, `attemptFence`).
+Lost-heartbeat detection and `touch` with an attempt fence: see F5-02 (pattern reference only).
 
 ## Target integration point
 

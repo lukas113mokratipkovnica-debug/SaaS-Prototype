@@ -1,7 +1,7 @@
 # F5-06 Fault injection manifests and tests
 
 - **Requirement (guide p.02, spec §F5 gate "failure injection, stale fencing and dedup tests pass", testing: worker kill, lost heartbeat, DB connection loss, broker outage, duplicate event):** controlled, non-production resilience exercises. Never run chaos tests in production.
-- **Licenses:** Chaos Mesh Apache-2.0 (`../LICENSES/Apache-2.0-chaos-mesh.txt`, no NOTICE file upstream; each manifest carries its own Apache header). Testcontainers Node MIT (`../LICENSES/MIT-testcontainers-node.txt`). `toxiproxy-node-client` ISC (npm metadata).
+- **Licenses:** Chaos Mesh Apache-2.0 (each manifest carries its own Apache header); Testcontainers Node MIT; `toxiproxy-node-client` ISC (npm metadata). Upstream copies and license files removed by FOUNDER instruction (FI-0048); F5 is implemented independently, nothing copied, so no notice is owed. Pins in `FILES.md` remain as the internal record.
 - **Pins and file provenance:** `FILES.md`.
 
 ## A. Now (F5, no Kubernetes): Toxiproxy + Testcontainers

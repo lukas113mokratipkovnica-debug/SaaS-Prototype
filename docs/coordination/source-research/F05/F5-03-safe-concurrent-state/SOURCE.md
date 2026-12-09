@@ -1,7 +1,7 @@
 # F5-03 Long-lived workflow state and safe concurrent messages
 
 - **Requirement (guide p.02, spec §15 supervisory departments):** a long-lived supervisor (e.g. SLA Supervisor, fleet manager) receives concurrent commands (assign, release, shutdown) and runs periodic health checks without interleaving state changes; it drains in-flight handlers before it checkpoints or restarts.
-- **License:** MIT (Temporal samples). Notices in `../LICENSES/`.
+- **License:** MIT (Temporal samples). Upstream copies and license files removed by FOUNDER instruction (FI-0048); F5 is implemented independently, nothing copied, so no notice is owed. Pins in `FILES.md` remain as the internal record.
 - **Pins and file provenance:** `FILES.md`.
 
 ## What to take

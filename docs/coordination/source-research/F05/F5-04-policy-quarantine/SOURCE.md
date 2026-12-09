@@ -1,7 +1,7 @@
 # F5-04 Policy helpers and example tests
 
 - **Requirement (guide p.02, spec §15 Policy Enforcer):** decide authorized actions, quarantine and revocation with explicit deny rules and tests; keep existing tenant authorization authoritative.
-- **License:** Apache-2.0 (`../LICENSES/Apache-2.0-opa-library.txt`). No NOTICE file upstream. Copied files must keep the license reference and state that we changed them.
+- **License:** Apache-2.0, no NOTICE file upstream. Upstream copies and license files removed by FOUNDER instruction (FI-0048); F5 is implemented independently, nothing copied, so no notice is owed. Pins in `FILES.md` remain as the internal record.
 - **Pins and file provenance:** `FILES.md`.
 
 ## What to take
