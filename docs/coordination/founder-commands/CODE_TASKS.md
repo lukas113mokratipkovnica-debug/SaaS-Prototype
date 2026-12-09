@@ -4,6 +4,25 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0027 — Phase 05 open-source reuse assessment (research only)
+
+- **Created:** 2026-12-09T19:20Z
+- **Founder instruction:** FI-0033
+- **Assigned agent:** Claude Code, project thread `r33sjr` (research only). Review: the F5 implementing session (TASK-0025) and the Founder.
+- **Phase:** F5 (input for F5a and later F5 work)
+- **Priority:** P2 (feeds TASK-0025)
+- **Dependencies:** none; reads `dev` (`faf56ec`) and `project-dev-2` (`da0157d`)
+- **Acceptance criteria:**
+  - Ranked shortlist per F5 requirement (durable execution/queue, lease/fencing/checkpoint, retries, observability, failure injection, policy/runbooks) with canonical repository, license, latest release, maintenance, advisories, Node 22/TypeScript/PostgreSQL 16 compatibility and covered requirement, all checked in the session.
+  - Existing repository components named so they are not rebuilt; gaps that must be custom-built listed.
+  - No dependency, code or migration added; nothing pushed to `main`.
+- **Status:** UNDER_REVIEW (document delivered; waits for the Founder and TASK-0025 to read it)
+- **Progress updates:**
+  - 2026-12-09T19:45Z thread `r33sjr`: `docs/plans/f5/OPEN_SOURCE_REUSE.md` pushed on `claude/project-thread-r33sjr` (`cd6ec3b`, base `dev` `faf56ec`). Recommendation: PostgreSQL stays the only authority (ADR-0002); spike pg-boss 12.41.0 against the tenancy rules, otherwise extend `core/events`; build lease/fencing, checkpoint, state machine, health engine and runbooks in-house; cockatiel, OpenTelemetry JS, `@fastify/under-pressure`, Prometheus/Alertmanager, fast-check, Toxiproxy, Testcontainers, Stryker as supporting candidates; Temporal, NATS, OPA, Falco, Kyverno, Chaos Mesh deferred.
+- **Verified results:** `pnpm exec prettier --check docs/plans/f5/OPEN_SOURCE_REUSE.md` exit 0; `pnpm run check:language` exit 0 (247 files, no findings). `pnpm run verify`: NOT RUN (documentation-only change). Upstream checks: npm metadata, npm bulk advisory endpoint (GitHub advisory database), shallow `git clone` of each upstream, Context7. BLOCKED: GitHub REST metadata (HTTP 403) and OSV (unreachable).
+- **Commits / PRs:** `cd6ec3b` on `claude/project-thread-r33sjr` (no PR)
+- **Claimed paths:** `docs/plans/f5/OPEN_SOURCE_REUSE.md`
+
 ### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
 
 - **Created:** 2026-12-09T18:45Z

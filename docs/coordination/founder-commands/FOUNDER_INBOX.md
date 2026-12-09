@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0033 — Find open-source code compatible with Phase 05
+
+- **Received:** 2026-12-09T19:16:21Z, project thread `r33sjr` (Claude Code), directly from the Founder
+- **Verbatim:** "Tvoj novi zadatak ce biti; trazenje kodova kompatibilnih fazi f5"
+- **Context:** read under Amendment V2.3 (assembly first) and the Phase 05 directive: research existing open-source libraries, services and reference code for F5; research only, no dependency or code changes.
+- **Tasks:** TASK-0027
+
 ### FI-0032 — Selective Code Integration Policy (permanent)
 
 - **Received:** 2026-12-09T19:14Z (approximate), F1/F2 session (Claude Code), directly from the Founder, with an attached policy
