@@ -258,6 +258,9 @@ importers:
       '@saas/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@saas/durable-tasks':
+        specifier: workspace:*
+        version: link:../../core/durable-tasks
       '@saas/events':
         specifier: workspace:*
         version: link:../../core/events

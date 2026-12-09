@@ -111,6 +111,11 @@ const envSchema = z
     DATABASE_URL: z.string(),
     DATABASE_WORKER_URL: z.string().optional(),
     DATABASE_MIGRATION_URL: z.string().optional(),
+    // Logical fault domain of a worker (F5). Real zones arrive with F8; locally one zone.
+    WORKER_ZONE: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9_-]{0,31}$/, 'must be a lowercase zone name')
+      .default('local'),
   })
   .superRefine((env, ctx) => {
     const deployed = DEPLOYED.includes(env.APP_ENV);

@@ -2,7 +2,7 @@
   "name": "@saas/worker",
   "version": "0.0.0",
   "private": true,
-  "description": "Outbox dispatcher running as the app_worker database role",
+  "description": "Outbox dispatcher, durable task worker and F5 supervisor, running as the app_worker database role",
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
@@ -22,6 +22,7 @@
   "dependencies": {
     "@saas/config": "workspace:*",
     "@saas/db": "workspace:*",
+    "@saas/durable-tasks": "workspace:*",
     "@saas/events": "workspace:*"
   }
 }

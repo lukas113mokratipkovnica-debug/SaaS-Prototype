@@ -30,7 +30,14 @@ export interface HealthSignals {
   /** 0 = idle, 1 = saturated (CPU, memory, pool). */
   resourcePressure: number;
   validationFailureRate: number;
+  /**
+   * Components that could not be measured. They are left out of the score and its weights are
+   * spread over the measured ones; a missing metric never counts as a good one.
+   */
+  unavailable?: readonly HealthComponent[];
 }
+
+export type HealthComponent = 'success' | 'latency' | 'pressure' | 'validation';
 
 export interface HealthThresholds {
   minSamples: number;
@@ -60,11 +67,18 @@ const clamp = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0)
 export function healthScore(s: HealthSignals, minSamples = DEFAULT_THRESHOLDS.minSamples): number | null {
   if (s.samples < minSamples) return null;
   const latency = s.p95LatencyMs <= s.latencyBudgetMs ? 1 : clamp(s.latencyBudgetMs / s.p95LatencyMs);
-  const score =
-    0.4 * clamp(s.successRate) +
-    0.2 * latency +
-    0.2 * (1 - clamp(s.resourcePressure)) +
-    0.2 * (1 - clamp(s.validationFailureRate));
+  const parts: [HealthComponent, number, number][] = [
+    ['success', 0.4, clamp(s.successRate)],
+    ['latency', 0.2, latency],
+    ['pressure', 0.2, 1 - clamp(s.resourcePressure)],
+    ['validation', 0.2, 1 - clamp(s.validationFailureRate)],
+  ];
+  const missing = new Set(s.unavailable ?? []);
+  // Success is the one signal the score cannot do without.
+  if (missing.has('success')) return null;
+  const measured = parts.filter(([name]) => !missing.has(name));
+  const weight = measured.reduce((sum, [, w]) => sum + w, 0);
+  const score = measured.reduce((sum, [, w, v]) => sum + w * v, 0) / weight;
   return Math.round(score * 1000) / 1000;
 }
 
@@ -165,12 +179,23 @@ export async function registerWorker(pool: Pool, workerId: string, zone: string)
   });
 }
 
-/** Worker liveness ping. False when the worker is dead (it must stop and re-register under a new id). */
-export async function workerHeartbeat(pool: Pool, workerId: string): Promise<boolean> {
+/**
+ * Worker liveness ping, with the worker's measured resource pressure in [0, 1] when it has one.
+ * False when the worker is dead (it must stop and re-register under a new id).
+ */
+export async function workerHeartbeat(pool: Pool, workerId: string, resourcePressure?: number): Promise<boolean> {
+  const pressure =
+    resourcePressure === undefined || !Number.isFinite(resourcePressure)
+      ? null
+      : Math.round(Math.min(1, Math.max(0, resourcePressure)) * 1000) / 1000;
   return withContext(pool, {}, async (tx) => {
     const r = await tx.query(
-      `UPDATE app.worker_nodes SET heartbeat_at = now(), missed_sweeps = 0 WHERE id = $1 AND state <> 'dead'`,
-      [workerId],
+      `UPDATE app.worker_nodes
+          SET heartbeat_at = now(), missed_sweeps = 0,
+              resource_pressure = coalesce($2, resource_pressure),
+              pressure_at = CASE WHEN $2::numeric IS NULL THEN pressure_at ELSE now() END
+        WHERE id = $1 AND state <> 'dead'`,
+      [workerId, pressure],
     );
     return r.rowCount === 1;
   });
