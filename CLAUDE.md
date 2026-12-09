@@ -41,7 +41,7 @@ Use them only when they add value; each spawn re-reads context and costs budget.
 | ------------------------- | ------------------------------------------- | ------------------- |
 | `principal-architect`     | architecture decisions, ADRs, phase gates   | no (read-only Bash) |
 | `backend-engineer`        | Fastify routes, domain services, migrations | yes                 |
-| `frontend-engineer`       | Next.js UI, a11y, i18n                      | yes                 |
+| `frontend-engineer`       | Next.js UI, a11y, English copy              | yes                 |
 | `ai-engineer`             | gateway, router, tool registry, evals       | yes                 |
 | `data-engineer`           | schema, RLS, migrations, query plans        | yes                 |
 | `infrastructure-engineer` | compose, CI, supply chain tooling           | yes                 |
