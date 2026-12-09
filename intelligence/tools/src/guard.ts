@@ -32,6 +32,8 @@ export interface TrustedProfile {
 
 export interface TrustedTask {
   id: string;
+  /** The member who started the task; only they or an owner/manager may approve its actions. */
+  initiatorUserId: string;
   status: string;
   leaseOwner: string | null;
   leaseExpiresAt: Date | null;
@@ -122,6 +124,9 @@ export function decide(input: GuardInput): GuardDecision {
   // The approver must still be a member who could perform the action themself.
   const approver = approval.approver;
   if (approver === null || approver.kind !== 'member') return deny('approver_not_a_member');
+  if (approver.userId !== task.initiatorUserId && approver.role !== 'owner' && approver.role !== 'manager') {
+    return deny('approver_not_entitled');
+  }
   if (!tool.anyPermission.some((p) => hasModulePermission(approver, p))) return deny('approver_lacks_permission');
   return { decision: 'allow', usesApproval: true };
 }

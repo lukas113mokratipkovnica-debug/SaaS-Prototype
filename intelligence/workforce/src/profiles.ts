@@ -121,13 +121,18 @@ function requireWorkforceAdmin(actor: WorkspaceActor): void {
   }
 }
 
-/** Every allowed tool must exist, and the admin must hold its permission (no escalation). */
+/**
+ * Every allowed tool must exist, and the admin must hold its permission (no escalation). Customer
+ * self-service tools (only `*_own` permissions) are the exception: they can never act beyond the
+ * delegating customer's own records, so an admin may offer them without holding them.
+ */
 function checkTools(actor: WorkspaceActor, registry: ToolRegistry, tools: readonly string[]): void {
   if (new Set(tools).size !== tools.length) throw validation('duplicate_tool', 'a tool is listed twice');
   for (const id of tools) {
     const tool = registry.get(id);
     if (!tool) throw validation('unknown_tool', `unknown tool ${id}`);
-    if (!tool.anyPermission.some((p) => hasModulePermission(actor, p))) {
+    const selfService = tool.anyPermission.every((p) => p.endsWith('_own'));
+    if (!selfService && !tool.anyPermission.some((p) => hasModulePermission(actor, p))) {
       throw forbidden('tool_beyond_own_permissions', `you cannot grant ${id}: you lack its permission`);
     }
   }

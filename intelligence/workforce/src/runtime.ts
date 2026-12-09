@@ -529,6 +529,7 @@ export async function callTool(run: Run, toolId: string, rawArgs: unknown): Prom
       entitled,
       task: {
         id: task.id,
+        initiatorUserId: task.initiator_user_id,
         status: task.status,
         leaseOwner: task.lease_owner,
         leaseExpiresAt: task.lease_expires_at,
@@ -949,6 +950,12 @@ export async function decideApproval(
     );
     const approval = rows[0];
     if (!approval) throw notFound('approval');
+    const { rows: taskRows } = await tx.query<{ initiator_user_id: string }>(
+      `SELECT initiator_user_id FROM app.agent_tasks WHERE workspace_id = $1 AND id = $2`,
+      [actor.workspaceId, approval.task_id],
+    );
+    const isAdmin = actor.role === 'owner' || actor.role === 'manager';
+    if (taskRows[0]?.initiator_user_id !== actor.userId && !isAdmin) throw notFound('approval');
     const tool = env.tools.get(approval.tool_id);
     if (!tool || !tool.anyPermission.some((p) => hasModulePermission(actor, p))) {
       throw forbidden('approver_lacks_permission', 'you cannot approve an action you could not perform');

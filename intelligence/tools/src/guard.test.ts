@@ -36,6 +36,7 @@ function input(overrides: Partial<GuardInput> = {}, toolId = 'booking.book_own@1
     entitled: true,
     task: {
       id: 'task',
+      initiatorUserId: 'u1',
       status: 'running',
       leaseOwner: 'w1',
       leaseExpiresAt: later,
@@ -150,8 +151,20 @@ describe('Policy Guard', () => {
       decision: 'deny',
       reason: 'approver_not_a_member',
     });
-    // A shift lead cannot approve a customer's own-booking cancellation (lacks bookings.book_own).
+    // A shift lead is neither the initiator nor an owner/manager.
     expect(decide({ ...base, approval: { ...ok, approver: lead } })).toEqual({
+      decision: 'deny',
+      reason: 'approver_not_entitled',
+    });
+    // Another customer holds the same permission but did not start the task.
+    const other: WorkspaceActor = { ...customer, userId: 'u9' };
+    expect(decide({ ...base, approval: { ...ok, approver: other } })).toEqual({
+      decision: 'deny',
+      reason: 'approver_not_entitled',
+    });
+    // An owner may approve, but only actions they could perform themself.
+    const owner: WorkspaceActor = { ...lead, userId: 'u3', role: 'owner' };
+    expect(decide({ ...base, approval: { ...ok, approver: owner } })).toEqual({
       decision: 'deny',
       reason: 'approver_lacks_permission',
     });
