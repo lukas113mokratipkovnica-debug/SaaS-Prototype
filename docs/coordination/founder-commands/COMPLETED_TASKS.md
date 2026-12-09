@@ -4,6 +4,54 @@ Closed tasks, newest first, with their verified results. Rules and template: `RE
 
 ---
 
+### TASK-0024 — English-only application: delete Croatian and Slovenian (Amendment V2.2)
+
+- **Created:** 2026-12-09T18:23Z
+- **Founder instruction:** FI-0023 / FD-0014 ("HRVATSKI I SLOVENSKI SE BRISE"), clarified by FI-0025 ("Mislio sam na jezik u aplikaciji. English only"); made permanent and extended by FI-0026 / FD-0015 (English-Only Amendment V2.2)
+- **Assigned agent:** Claude Code
+- **Phase:** cross-phase (F1 rules now; F3 and F4 branches)
+- **Priority:** P0 (CRITICAL per FD-0014, FD-0015)
+- **Dependencies:** none
+- **Acceptance criteria:**
+  - `AGENTS.md` rule 8, `CLAUDE.md`, `.claude/rules/` and the specifications index say English is the only application language; no hr/sl localization requirement remains in rules, agents, skills or docs. Historical specification passages are marked superseded, not edited.
+  - `en` is the only supported locale in the contracts and in every implementation on `dev`, `project-dev-1` and `project-dev-2` (F4 model registry language lists, eval wording, assistant locale).
+  - An automated check covers source, configuration, assistant configuration and supported locales.
+  - Existing business data is preserved (no row deleted or translated).
+  - Reports to the Founder stay in Croatian (FI-0025).
+  - `pnpm run verify` passes on each branch touched; integration tests pass where the database changes.
+- **Status:** COMPLETED (2026-12-09T19:05Z). Like every change on `dev`, it reaches `push` only after green CI and an independent look (PROTOCOL §2a).
+- **Progress updates:**
+  - 2026-12-09T19:05Z Claude Code: `project-dev-2` done at `da0157d` (after merging `project-dev-1` at `bf3b5ed`): assistant languages `['en']`, model registry English only, system prompt always answers in English, new tasks and knowledge documents accept only `en` (default `en`), tasks stored with another locale still run, migration `20270108230000_f4_english_only_locale.sql` (trigger on insert or locale change, so stored documents keep their locale and can still be approved or retired; no row deleted or translated). `PROJECT_STATUS.md` and `HANDOFF.md` updated on `dev` at `bc3f6f2`.
+  - 2026-12-09T18:36Z Claude Code: `dev` done at `1ea77aa` (amendment kept verbatim, superseded passages listed as I-14, ADR-0019, `.claude/rules/english-only.md`, `SUPPORTED_LOCALES = ['en']`, `Content-Language: en`, `pnpm run check:language` and a unit test that scans every tracked file). `project-dev-1` merged `dev` at `8fba2f5` (scan clean). Next: F4 on `project-dev-2`, under the narrow claim in `SHARED_TASKS.md` (CL-0023).
+  - 2026-12-09T18:36Z Claude Code: `AGENTS.md` rule 8, `.claude/rules`, `frontend-engineer` agent, ADR-0010, INTEGRATIONS and BACKLOG worded English-only at `13f0e2c`.
+- **Verified results:**
+  - `dev` `1ea77aa`: `pnpm run verify` exit 0 (246 unit tests, 213/213 hook selftest); `pnpm run test:integration` exit 0 (102/102); `node scripts/check-english-only.mjs` exit 0 ("176 files, no findings"); `sha256sum -c SHA256SUMS` OK for all specification files.
+  - `project-dev-1` `8fba2f5`: `pnpm run verify` exit 0 (264 unit tests); `pnpm run test:integration` exit 0 (173/173); `check-english-only` exit 0 ("236 files, no findings").
+  - `project-dev-2` `da0157d`: `pnpm run verify` exit 0 (312 unit tests, 213/213 hooks); `pnpm run test:integration` exit 0 (13 files, 196/196) in a separate local database `saas_f4`, incl. three new language tests (verbose run: 3 passed); `check-english-only` exit 0 ("268 files, no findings").
+  - `dev` `bc3f6f2` (status docs): `pnpm run verify` exit 0 (246 unit tests); `check-english-only` exit 0.
+  - Not run: GitHub CI on these commits; browser E2E (no UI exists).
+- **Commits / PRs:** `13f0e2c`, `1ea77aa`, `bc3f6f2` on `dev`; `8fba2f5` on `project-dev-1`; `bf3b5ed`, `da0157d` on `project-dev-2` (no PR)
+- **Claimed paths:** `AGENTS.md`, `CLAUDE.md`, `.claude/rules/**`, `.claude/agents/**`, `.claude/skills/**` (language lines only), `docs/specifications/README.md`, `docs/specifications/SHA256SUMS`, `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt`, `scripts/check-english-only.mjs`, `scripts/lib/english-only.*`, `tests/unit/english-only.test.ts`, docs that mention hr/sl; on `project-dev-2` only the language lines listed in `SHARED_TASKS.md`
+
+### TASK-0023 — Task-effort router (max for demanding prompts, medium for simple ones)
+
+- **Created:** 2026-12-09T18:19Z
+- **Founder instruction:** FI-0024
+- **Assigned agent:** Claude Code
+- **Phase:** tooling (Claude Code configuration)
+- **Priority:** P2
+- **Dependencies:** none
+- **Acceptance criteria:**
+  - A UserPromptSubmit hook rates each prompt and, when the session effort does not fit, has Claude load an effort skill (`effort-medium` / `effort-max`) whose `effort` frontmatter sets the level for the turn. Hooks cannot set effort directly (Claude Code docs, model-config, hooks and skills pages).
+  - Never blocks a prompt; per-prompt overrides `#max` / `#medium`; off switch `TASK_EFFORT_ROUTER=off`.
+  - Selftest cases for the classifier and the hook protocol; `pnpm run verify` passes.
+- **Status:** COMPLETED
+- **Progress updates:**
+  - 2026-12-09T18:23Z Claude Code: built and pushed. Not yet observed end to end in a fresh session (project hooks load at session start).
+- **Verified results:** `pnpm run verify` PASSED, exit 0 (242 unit tests, hook selftest 213/213, 23 new effort cases).
+- **Commits / PRs:** `a671519` on `dev`
+- **Claimed paths:** `.claude/hooks/effort-router.mjs`, `.claude/hooks/lib/effort.mjs`, `.claude/skills/effort-*`, `.claude/settings.json` (hooks block), `CLAUDE.md` (one section)
+
 ### TASK-0008 — Founder Command & Task Management Protocol
 
 - **Created:** 2026-12-09T16:38:38Z
