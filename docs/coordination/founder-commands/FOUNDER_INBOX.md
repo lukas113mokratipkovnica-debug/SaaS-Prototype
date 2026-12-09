@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0015 — Phase 02 V2.1: Universal Workspace & Extensible Module Engine (with Founder scope amendment)
+
+- **Received:** 2026-12-09T17:21Z, F1 session (Claude Code)
+- **Verbatim:** the full text (about 14 KB) is stored unchanged in `docs/specifications/SaaS_Prototype_Phase02_V2_1_Directive.txt` (SHA-256 `a9d96fe1259aa6ae58e33621f3651edb585f639aca552d17c4b71bae56dda58c`) on the development branch. It opens with "COMMON EXECUTION PROTOCOL … PHASE 02 V2.1 — UNIVERSAL WORKSPACE & EXTENSIBLE MODULE ENGINE" and contains the "FOUNDER SCOPE AMENDMENT — MANDATORY OVERRIDE", the entry gate, sections 1–7, the upstream candidates and the F2 exit gate.
+- **Summary (not a substitute for the text):** product shell (landing, onboarding, sign-in, Founder Command Center, owner dashboard, employee workspace, customer portal); zero-touch provisioning saga; versioned database-driven taxonomy, templates and module registry; module manifest contract and SDK with a sample module; lifecycle, composition and entitlements; frontend/backend integration with browser and accessibility checks. No fixed catalog-size ceiling anywhere.
+- **Tasks / decisions:** FD-0011 (scope amendment); TASK-0013 (Phase 02) assigned to Claude Code and started under the entry gate; TASK-0010 (F1 review) is the entry-gate blocker.
+
 ### FI-0014 — Run the security-auditor review
 
 - **Received:** 2026-12-09T17:18Z, F1 session (Claude Code), in answer to the question whether to start an independent `security-auditor` review of `claude/f1-api-179683475822890`
