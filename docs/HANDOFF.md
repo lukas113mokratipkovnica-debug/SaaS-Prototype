@@ -14,10 +14,10 @@ Prerequisites: Node 22.12+ (22.23.5 in `.node-version`), pnpm 10.28.0 (`corepack
 pnpm install --frozen-lockfile
 cp .env.example .env            # then fill in values locally; never commit .env
 chmod 600 .env
-openssl rand -hex 24            # run once per password: runtime, migrator, admin/POSTGRES_PASSWORD
+openssl rand -hex 24            # run once per password: runtime, worker, migrator, admin/POSTGRES_PASSWORD
 ```
 
-`.env` values for local use (formats are in `.env.example`): `APP_ENV=local`, `NODE_ENV=development`, `LOG_LEVEL=info`, `API_PORT=3000`, and the three database URLs with **different** random passwords.
+`.env` values for local use (formats are in `.env.example`): `APP_ENV=local`, `NODE_ENV=development`, `LOG_LEVEL=info`, `API_PORT=3000`, and the four database URLs (runtime, worker, migrator, admin) with **different** random passwords. `APP_ENV` has no default and must be set. Each URL must use its exact role (`app_runtime`, `app_worker`, `app_migrator`); `packages/config` and `db:bootstrap` refuse anything else, including `?user=` or `?host=` overrides.
 
 ### Database — option A: Docker Compose (developer machines, CI uses an equivalent service container)
 
@@ -25,26 +25,28 @@ openssl rand -hex 24            # run once per password: runtime, migrator, admi
 docker compose -f infra/compose/compose.yaml --env-file .env up -d
 ```
 
-`DATABASE_ADMIN_URL` then uses user `postgres` with `POSTGRES_PASSWORD`. The container has no TLS, so append `?sslmode=disable` to all three local URLs (dbmate defaults to `sslmode=require`).
+`DATABASE_ADMIN_URL` then uses user `postgres` with `POSTGRES_PASSWORD`. The container has no TLS, so append `?sslmode=disable` to all local URLs (dbmate defaults to `sslmode=require`).
 
 ### Database — option B: local PostgreSQL 16 (used in the cloud session, where the Docker daemon is not running)
 
 ```bash
 pg_ctlcluster 16 main start
-# set the postgres superuser password once to the value in DATABASE_ADMIN_URL (as the OS postgres user, via psql \password)
+# either set the postgres superuser password to the value in DATABASE_ADMIN_URL (as the OS postgres user, via psql \password),
+# or use peer authentication over the socket: DATABASE_ADMIN_URL=postgres://postgres@%2Fvar%2Frun%2Fpostgresql/postgres
+# and run the bootstrap as the OS postgres user: runuser -u postgres -- "$(command -v node)" scripts/db-bootstrap.mjs
 ```
 
 ### Then
 
 ```bash
-pnpm run db:bootstrap      # creates app_migrator / app_runtime and the database (idempotent; refuses staging/production)
+pnpm run db:bootstrap      # creates app_migrator / app_runtime / app_worker and the database (idempotent; local/test/ci only)
 pnpm run db:migrate        # applies database/migrations as app_migrator
 pnpm run db:status         # expect: Applied 1, Pending 0
 pnpm run verify            # format, lint, typecheck, unit tests, hook self-test
-pnpm run test:integration  # database security foundation (10 tests)
+pnpm run test:integration  # database security foundation (runtime and worker roles)
 ```
 
-The scripts and the integration test load `.env` themselves (`process.loadEnvFile`). Agents must not `source`, `cat`, or print `.env`; the guard hook blocks it.
+The scripts and the integration test load `.env` themselves (`process.loadEnvFile`). Agents must not `source`, `cat`, or print `.env`; the guard hook blocks it. A cloud session without access to the owner's `.env` generates throwaway local URLs in its scratchpad and exports them for the command (variables already set are not overridden by `.env`). Re-running `db:bootstrap` with them changes the local role passwords, so an older local `.env` must be refilled from `.env.example`.
 
 Reset local data only: stop the database and remove the local volume or cluster. This deletes all local data and is never done against a shared database.
 

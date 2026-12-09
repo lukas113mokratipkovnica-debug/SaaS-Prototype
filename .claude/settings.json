@@ -13,7 +13,7 @@
       "Bash(pnpm run format)",
       "Bash(pnpm run db:status)",
       "Bash(pnpm install --frozen-lockfile)",
-      "Bash(pnpm audit *)",
+      "Bash(pnpm audit --audit-level=*)",
       "Bash(node .claude/hooks/selftest.mjs)",
       "Bash(git status *)",
       "Bash(git diff *)",
@@ -54,7 +54,22 @@
       "Edit(./.env)",
       "Edit(./.env.*.local)",
       "Edit(./**/*.pem)",
-      "Edit(./**/*.key)"
+      "Edit(./**/*.key)",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Read(./**/.env.*.local)",
+      "Read(./**/.env.production)",
+      "Read(./**/.envrc)",
+      "Read(./**/.pgpass)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.pfx)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.netrc)",
+      "Read(~/.pgpass)",
+      "Edit(~/.ssh/**)"
     ]
   },
   "hooks": {
@@ -67,17 +82,19 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"",
             "timeout": 10
           }
-        ]
+        ],
+        "onFailure": "block"
       },
       {
-        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit",
+        "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob",
         "hooks": [
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-files.mjs\"",
             "timeout": 10
           }
-        ]
+        ],
+        "onFailure": "block"
       }
     ]
   }

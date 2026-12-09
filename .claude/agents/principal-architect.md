@@ -1,13 +1,14 @@
 ---
 name: principal-architect
 description: Use for architecture decisions, module boundaries, data-authority questions, ADRs, build-vs-buy, and phase-gate reviews on SaaS Prototype. Read-only design authority; it proposes, it does not implement.
-tools: Read, Grep, Glob, Bash, WebFetch, mcp__Context7__resolve-library-id, mcp__Context7__query-docs
+tools: Read, Grep, Glob, Bash, mcp__Context7__resolve-library-id, mcp__Context7__query-docs
 model: opus
 effort: high
 color: purple
 hooks:
   PreToolUse:
     - matcher: Bash
+      onFailure: block
       hooks:
         - type: command
           command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs" --read-only

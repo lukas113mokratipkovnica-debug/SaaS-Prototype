@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, describeConfig, loadConfig, redactUrl } from './index.js';
+import { ConfigError, describeConfig, isLoopbackHost, loadConfig, parseDatabaseUrl, redactUrl } from './index.js';
 
 // Synthetic test values only. The password string is used to prove it never leaks.
 const PASSWORD = 'not-a-real-password-123';
 const RUNTIME_URL = `postgres://app_runtime:${PASSWORD}@localhost:5432/saas_dev`;
+const WORKER_URL = `postgres://app_worker:${PASSWORD}@localhost:5432/saas_dev`;
 const MIGRATOR_URL = `postgres://app_migrator:${PASSWORD}@localhost:5432/saas_dev`;
 const PROD_URL = `postgres://app_runtime:${PASSWORD}@db.internal.example:5432/saas?sslmode=verify-full`;
+const PROD = { APP_ENV: 'production', NODE_ENV: 'production' } as const;
+const LOCAL = { APP_ENV: 'local' } as const;
 
 function expectConfigError(fn: () => unknown, variable: string): ConfigError {
   try {
@@ -22,47 +25,88 @@ function expectConfigError(fn: () => unknown, variable: string): ConfigError {
 
 describe('loadConfig', () => {
   it('applies safe defaults for local development', () => {
-    const config = loadConfig({ DATABASE_URL: RUNTIME_URL });
+    const config = loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL });
     expect(config).toMatchObject({ APP_ENV: 'local', NODE_ENV: 'development', LOG_LEVEL: 'info', API_PORT: 3000 });
   });
 
+  it('requires APP_ENV explicitly', () => {
+    const error = expectConfigError(() => loadConfig({ DATABASE_URL: RUNTIME_URL }), 'APP_ENV');
+    expect(error.message).toContain('is required');
+  });
+
   it('requires DATABASE_URL and treats empty strings as unset', () => {
-    const error = expectConfigError(() => loadConfig({ DATABASE_URL: '' }), 'DATABASE_URL');
+    const error = expectConfigError(() => loadConfig({ ...LOCAL, DATABASE_URL: '' }), 'DATABASE_URL');
     expect(error.message).toContain('is required');
   });
 
   it('rejects non-postgres URLs', () => {
-    expectConfigError(() => loadConfig({ DATABASE_URL: 'mysql://u:p@localhost/db' }), 'DATABASE_URL');
+    expectConfigError(() => loadConfig({ ...LOCAL, DATABASE_URL: 'mysql://u:p@localhost/db' }), 'DATABASE_URL');
   });
 
-  it('rejects superuser or anonymous database roles', () => {
+  it('requires the exact role for each URL', () => {
+    for (const user of ['postgres', 'app_migrator', 'app_runtime_x', 'App_Runtime']) {
+      expectConfigError(
+        () => loadConfig({ ...LOCAL, DATABASE_URL: `postgres://${user}:${PASSWORD}@localhost/db` }),
+        'DATABASE_URL',
+      );
+    }
+    expectConfigError(() => loadConfig({ ...LOCAL, DATABASE_URL: 'postgres://localhost/db' }), 'DATABASE_URL');
     expectConfigError(
-      () => loadConfig({ DATABASE_URL: `postgres://postgres:${PASSWORD}@localhost/db` }),
-      'DATABASE_URL',
-    );
-    expectConfigError(() => loadConfig({ DATABASE_URL: 'postgres://localhost/db' }), 'DATABASE_URL');
-  });
-
-  it('rejects a migration URL that reuses the runtime role', () => {
-    expectConfigError(
-      () => loadConfig({ DATABASE_URL: RUNTIME_URL, DATABASE_MIGRATION_URL: RUNTIME_URL }),
+      () => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, DATABASE_MIGRATION_URL: RUNTIME_URL }),
       'DATABASE_MIGRATION_URL',
     );
+    expectConfigError(
+      () => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, DATABASE_WORKER_URL: RUNTIME_URL }),
+      'DATABASE_WORKER_URL',
+    );
   });
 
-  it('accepts separate runtime and migration roles locally', () => {
-    const config = loadConfig({ DATABASE_URL: RUNTIME_URL, DATABASE_MIGRATION_URL: MIGRATOR_URL });
+  it('rejects query parameters that change the role, host or session', () => {
+    for (const query of ['user=postgres', 'host=/tmp', 'options=-c%20role%3Dpostgres', 'port=1', 'sslmode=no-verify']) {
+      expectConfigError(() => loadConfig({ ...LOCAL, DATABASE_URL: `${RUNTIME_URL}?${query}` }), 'DATABASE_URL');
+    }
+    expectConfigError(
+      () => loadConfig({ ...LOCAL, DATABASE_URL: `${RUNTIME_URL}?sslmode=disable&sslmode=require` }),
+      'DATABASE_URL',
+    );
+  });
+
+  it('rejects URLs whose parsing could differ from the driver', () => {
+    for (const url of [
+      `postgres://app_runtime:p w@localhost/db`,
+      `postgres://app_runtime:%zz@localhost/db`,
+      'postgres://app_runtime@/db',
+    ]) {
+      expectConfigError(() => loadConfig({ ...LOCAL, DATABASE_URL: url }), 'DATABASE_URL');
+    }
+  });
+
+  it('accepts separate runtime, worker and migration roles locally', () => {
+    const config = loadConfig({
+      ...LOCAL,
+      DATABASE_URL: RUNTIME_URL,
+      DATABASE_WORKER_URL: WORKER_URL,
+      DATABASE_MIGRATION_URL: MIGRATOR_URL,
+    });
     expect(config.DATABASE_MIGRATION_URL).toBe(MIGRATOR_URL);
+    expect(config.DATABASE_WORKER_URL).toBe(WORKER_URL);
+  });
+
+  it('enforces variables a process requires', () => {
+    expectConfigError(
+      () => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL }, { require: ['DATABASE_WORKER_URL'] }),
+      'DATABASE_WORKER_URL',
+    );
   });
 
   it('rejects invalid ports and unknown environments', () => {
-    expectConfigError(() => loadConfig({ DATABASE_URL: RUNTIME_URL, API_PORT: '70000' }), 'API_PORT');
+    expectConfigError(() => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, API_PORT: '70000' }), 'API_PORT');
     expectConfigError(() => loadConfig({ DATABASE_URL: RUNTIME_URL, APP_ENV: 'prod' }), 'APP_ENV');
   });
 
   describe('deployed environments', () => {
     it('accepts a hardened production configuration', () => {
-      const config = loadConfig({ APP_ENV: 'production', NODE_ENV: 'production', DATABASE_URL: PROD_URL });
+      const config = loadConfig({ ...PROD, DATABASE_URL: PROD_URL });
       expect(config.APP_ENV).toBe('production');
     });
 
@@ -70,28 +114,38 @@ describe('loadConfig', () => {
       expectConfigError(() => loadConfig({ APP_ENV: 'production', DATABASE_URL: PROD_URL }), 'NODE_ENV');
     });
 
-    it('requires TLS to the database', () => {
-      const url = PROD_URL.replace('?sslmode=verify-full', '');
+    it('requires sslmode=verify-full', () => {
+      for (const mode of ['', '?sslmode=require', '?sslmode=verify-ca']) {
+        const url = PROD_URL.replace('?sslmode=verify-full', mode);
+        expectConfigError(
+          () => loadConfig({ APP_ENV: 'staging', NODE_ENV: 'production', DATABASE_URL: url }),
+          'DATABASE_URL',
+        );
+      }
+    });
+
+    it('rejects loopback databases', () => {
+      for (const host of ['localhost', '127.0.0.2', '[::1]', 'db.localhost']) {
+        expectConfigError(
+          () =>
+            loadConfig({ ...PROD, DATABASE_URL: `postgres://app_runtime:${PASSWORD}@${host}/db?sslmode=verify-full` }),
+          'DATABASE_URL',
+        );
+      }
+    });
+
+    it('applies the same rules to the worker URL', () => {
       expectConfigError(
-        () => loadConfig({ APP_ENV: 'staging', NODE_ENV: 'production', DATABASE_URL: url }),
-        'DATABASE_URL',
+        () => loadConfig({ ...PROD, DATABASE_URL: PROD_URL, DATABASE_WORKER_URL: WORKER_URL }),
+        'DATABASE_WORKER_URL',
       );
     });
 
-    it('rejects localhost databases', () => {
-      expectConfigError(
-        () =>
-          loadConfig({ APP_ENV: 'production', NODE_ENV: 'production', DATABASE_URL: `${RUNTIME_URL}?sslmode=require` }),
-        'DATABASE_URL',
-      );
-    });
-
-    it('rejects migrator credentials in the runtime process', () => {
+    it('rejects migrator credentials in a service process', () => {
       expectConfigError(
         () =>
           loadConfig({
-            APP_ENV: 'production',
-            NODE_ENV: 'production',
+            ...PROD,
             DATABASE_URL: PROD_URL,
             DATABASE_MIGRATION_URL: PROD_URL.replace('app_runtime', 'app_migrator'),
           }),
@@ -101,10 +155,34 @@ describe('loadConfig', () => {
   });
 });
 
+describe('parseDatabaseUrl', () => {
+  it('returns the role, host and database', () => {
+    expect(parseDatabaseUrl('postgresql://app%5Fruntime:x@db.example:5432/saas?sslmode=verify-full')).toEqual({
+      user: 'app_runtime',
+      host: 'db.example',
+      database: 'saas',
+      sslmode: 'verify-full',
+    });
+  });
+
+  it('recognises loopback hosts', () => {
+    expect(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0', 'a.localhost', ''].every(isLoopbackHost)).toBe(true);
+    expect(['db.example', '10.0.0.1', 'localhost.example'].some(isLoopbackHost)).toBe(false);
+  });
+});
+
 describe('redaction', () => {
   it('removes passwords from URLs', () => {
     expect(redactUrl(RUNTIME_URL)).not.toContain(PASSWORD);
     expect(redactUrl(RUNTIME_URL)).toContain('app_runtime:***@');
+  });
+
+  it('redacts query values other than known-safe ones', () => {
+    const redacted = redactUrl(
+      `${RUNTIME_URL}?sslmode=verify-full&sslkey=/secrets/${PASSWORD}.key&password=${PASSWORD}`,
+    );
+    expect(redacted).not.toContain(PASSWORD);
+    expect(redacted).toContain('sslmode=verify-full');
   });
 
   it('fully redacts unparsable input', () => {
@@ -112,8 +190,11 @@ describe('redaction', () => {
   });
 
   it('produces a log-safe config summary', () => {
-    const summary = describeConfig(loadConfig({ DATABASE_URL: RUNTIME_URL, DATABASE_MIGRATION_URL: MIGRATOR_URL }));
+    const summary = describeConfig(
+      loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, DATABASE_MIGRATION_URL: MIGRATOR_URL }),
+    );
     expect(JSON.stringify(summary)).not.toContain(PASSWORD);
     expect(summary.DATABASE_MIGRATION_URL_SET).toBe(true);
+    expect(summary.DATABASE_WORKER_URL_SET).toBe(false);
   });
 });
