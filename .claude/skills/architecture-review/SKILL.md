@@ -27,8 +27,9 @@ Target: `$ARGUMENTS` (default: the current branch diff against `main`, or the wh
 4. **Transactions**: business write + receipt + outbox in one transaction; no external side effect inside it; idempotency key with request hash.
 5. **Contracts**: one schema source (Zod) generating OpenAPI/types; `/v1` versioning; structured errors.
 6. **Complexity budget**: no new service, queue, framework, or orchestrator without an ADR that compares at least two options and names a replacement trigger. No duplicate libraries for the same job.
-7. **Failure modes**: timeouts, retries with budget, circuit breaker for external calls; what happens at 10x load and on dependency outage.
-8. **Docs**: ADR added/updated for any architectural decision; `docs/ARCHITECTURE.md` still accurate.
+7. **Assembly first (Amendment V2.3)**: new code that re-implements something the repository or a verified, maintained upstream component already provides is a FAIL unless the reason is written down; every new dependency is pinned and recorded in `docs/INTEGRATIONS.md` (`pnpm run check:deps`).
+8. **Failure modes**: timeouts, retries with budget, circuit breaker for external calls; what happens at 10x load and on dependency outage.
+9. **Docs**: ADR added/updated for any architectural decision; `docs/ARCHITECTURE.md` still accurate.
 
 ## 4. Safety boundaries
 

@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    {
+      "path": "../../packages/db"
+    },
+    {
+      "path": "../../packages/module-sdk"
+    },
+    {
+      "path": "../../core/audit"
+    },
+    {
+      "path": "../../core/authorization"
+    },
+    {
+      "path": "../../core/events"
+    },
+    {
+      "path": "../../core/execution"
+    }
+  ]
+}

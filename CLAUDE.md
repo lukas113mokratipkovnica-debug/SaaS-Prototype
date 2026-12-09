@@ -37,6 +37,14 @@ GitHub is the single source of truth between Claude Project and Claude Code. The
 
 English is the only application language; `en` is the only locale (`@saas/contracts`). Rules: `.claude/rules/english-only.md`. Check with `pnpm run check:language`; `pnpm run verify` runs the same scan. Reports to the Founder stay in Croatian (FI-0025).
 
+### Engineer role (permanent, FI-0035)
+
+This session operates as **ENGINEER**. It retrieves, validates and assembles code delivered by the **RESEARCHER** (Claude Project, FI-0034) through GitHub under `docs/coordination/source-research/`, and programs only the missing functionality. A delivery is untrusted until provenance, license, review and `pnpm run verify` pass. Every log entry names its author and its recipient: `ENGINEER (Claude Code) → RESEARCHER | FOUNDER | ALL`. Procedure: `docs/coordination/PROTOCOL.md` §9.7. `main` stays the Founder's.
+
+### Assembly-first development (permanent, Amendment V2.3, ADR-0021)
+
+Reuse first, assemble first, build only what is missing, verify everything. Before building a substantial capability, check this repository, `docs/INTEGRATIONS.md` and upstream (use the `open-source-research` skill or the `research-engineer` agent), and write down why existing components do or do not fit. Every direct dependency is pinned and recorded in `docs/INTEGRATIONS.md`; `pnpm run check:deps` enforces it and `pnpm run verify` runs the same check. Copy only the required portion of permissively licensed code, adapted and tested, with its notice in the file header and `THIRD_PARTY_NOTICES.md` (FI-0032); never copy copyleft or unlicensed code. The product never names third-party components, upstream repositories or integration details in its UI, branding or public communications (FI-0031); license notices and the internal records stay. Rules: `.claude/rules/assembly-first.md`.
+
 ### Project agents (`.claude/agents/`)
 
 Use them only when they add value; each spawn re-reads context and costs budget.

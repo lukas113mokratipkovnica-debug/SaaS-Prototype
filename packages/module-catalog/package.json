@@ -1,0 +1,24 @@
+{
+  "name": "@saas/module-catalog",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Composition root of the first-party module catalog: taxonomy, module manifests, templates (ADR-0020)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@saas/modules": "workspace:*"
+  }
+}

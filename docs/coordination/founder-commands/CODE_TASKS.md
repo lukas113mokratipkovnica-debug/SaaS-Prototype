@@ -4,6 +4,65 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0029 — ENGINEER: retrieve, validate and assemble RESEARCHER deliveries (standing)
+
+- **Created:** 2026-12-09T19:32Z
+- **Founder instruction:** FI-0035 (standing role); counterpart FI-0034 / TASK-0028
+- **Assigned agent:** ENGINEER (Claude Code implementation session, F2 / TASK-0013). Sender of deliveries: RESEARCHER (project thread `r33sjr`).
+- **Phase:** current and upcoming phases (F2 now; F5–F10 as delivered)
+- **Priority:** P1
+- **Dependencies:** TASK-0028 deliveries
+- **Acceptance criteria:**
+  - Each delivery in `docs/coordination/source-research/` is retrieved from GitHub, validated (provenance, license, security review, `pnpm run verify`, `pnpm run check:deps`) and either assembled into the development branch or returned with reasons.
+  - Only missing functionality is programmed; decisions recorded in `docs/INTEGRATIONS.md` and `THIRD_PARTY_NOTICES.md`.
+  - Every log entry names author and recipient.
+  - Nothing pushed or merged into `main`.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T19:32Z ENGINEER (Claude Code) → ALL: protocol integrated on `dev` (`e1fbfc8`, `b2fffdd`): AGENTS.md rule 13, CLAUDE.md, PROTOCOL.md §9.7, `.claude/rules/assembly-first.md`. No delivery under `docs/coordination/source-research/` yet.
+- **Verified results:** none yet (documentation only so far)
+- **Commits / PRs:** `dev` `e1fbfc8`, `b2fffdd`
+- **Claimed paths:** none (reads `docs/coordination/source-research/`, claimed by TASK-0028)
+
+### TASK-0028 — RESEARCHER: reusable-code research for F5–F10, delivered under `docs/coordination/source-research/`
+
+- **Created:** 2026-12-09T19:35Z
+- **Founder instruction:** FI-0034 (standing role); continues FI-0033 / TASK-0027
+- **Assigned agent:** RESEARCHER (project thread `r33sjr`). Recipient: ENGINEER (Claude Code implementation sessions). Review: ENGINEER and the Founder.
+- **Phase:** F5–F10 (one file per phase)
+- **Priority:** P2 (input for TASK-0025 and later phases)
+- **Dependencies:** none; reads `dev` and the phase branches
+- **Acceptance criteria:**
+  - `docs/coordination/source-research/README.md` (index, method, log) and one file per phase F5–F10.
+  - Every candidate: canonical repository, license and commercial terms, latest release and maintenance, advisories, compatibility with the repository stack, covered requirement; checks that could not run are marked NOT VERIFIED.
+  - Every log entry names sender (RESEARCHER) and recipient (ENGINEER).
+  - Research only: no dependency, code or migration added; nothing pushed to `main`.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T19:35Z RESEARCHER → ENGINEER: task registered, path claimed.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `docs/coordination/source-research/**` (on `claude/coordination`)
+
+### TASK-0027 — Phase 05 open-source reuse assessment (research only)
+
+- **Created:** 2026-12-09T19:20Z
+- **Founder instruction:** FI-0033
+- **Assigned agent:** Claude Code, project thread `r33sjr` (research only). Review: the F5 implementing session (TASK-0025) and the Founder.
+- **Phase:** F5 (input for F5a and later F5 work)
+- **Priority:** P2 (feeds TASK-0025)
+- **Dependencies:** none; reads `dev` (`faf56ec`) and `project-dev-2` (`da0157d`)
+- **Acceptance criteria:**
+  - Ranked shortlist per F5 requirement (durable execution/queue, lease/fencing/checkpoint, retries, observability, failure injection, policy/runbooks) with canonical repository, license, latest release, maintenance, advisories, Node 22/TypeScript/PostgreSQL 16 compatibility and covered requirement, all checked in the session.
+  - Existing repository components named so they are not rebuilt; gaps that must be custom-built listed.
+  - No dependency, code or migration added; nothing pushed to `main`.
+- **Status:** UNDER_REVIEW (document delivered; waits for the Founder and TASK-0025 to read it)
+- **Progress updates:**
+  - 2026-12-09T19:45Z thread `r33sjr`: `docs/plans/f5/OPEN_SOURCE_REUSE.md` pushed on `claude/project-thread-r33sjr` (`cd6ec3b`, base `dev` `faf56ec`). Recommendation: PostgreSQL stays the only authority (ADR-0002); spike pg-boss 12.41.0 against the tenancy rules, otherwise extend `core/events`; build lease/fencing, checkpoint, state machine, health engine and runbooks in-house; cockatiel, OpenTelemetry JS, `@fastify/under-pressure`, Prometheus/Alertmanager, fast-check, Toxiproxy, Testcontainers, Stryker as supporting candidates; Temporal, NATS, OPA, Falco, Kyverno, Chaos Mesh deferred.
+- **Verified results:** `pnpm exec prettier --check docs/plans/f5/OPEN_SOURCE_REUSE.md` exit 0; `pnpm run check:language` exit 0 (247 files, no findings). `pnpm run verify`: NOT RUN (documentation-only change). Upstream checks: npm metadata, npm bulk advisory endpoint (GitHub advisory database), shallow `git clone` of each upstream, Context7. BLOCKED: GitHub REST metadata (HTTP 403) and OSV (unreachable).
+- **Commits / PRs:** `cd6ec3b` on `claude/project-thread-r33sjr` (no PR)
+- **Claimed paths:** `docs/plans/f5/OPEN_SOURCE_REUSE.md`
+
 ### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
 
 - **Created:** 2026-12-09T18:45Z
@@ -72,6 +131,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Each fix has a positive and a negative test. `pnpm run verify` and `pnpm run test:integration` pass. `docs/SECURITY.md`, `docs/TEST_REPORT.md` and `docs/PROJECT_STATUS.md` are updated.
 - **Status:** COMPLETED (reviewed by agents other than the author; Founder integration into `main` pending)
 - **Progress updates:**
+  - 2026-12-09T18:58Z Claude Code: `push` fast-forwarded to `2d325b8` on FI-0028 after a fifth independent review (no blocking findings; CL-0026).
   - 2026-12-09T18:45Z Claude Code: fourth review (of `fff624c`, `778220f`) found nothing above Info; `push` fast-forwarded to `778220f`. Info fixes I-A, I-C, I-D, I-E, I-G on `dev` (`3b58eae`), not yet promoted.
   - 2026-12-09T18:10Z Claude Code: third review (of `0cd9884`) verified N1–N8; one Low (L-1) and Info items, fixed in `778220f`.
   - 2026-12-09T17:55Z Claude Code: second review verified M1, L1–L5, I3; its N1–N8 fixed in `0cd9884`.

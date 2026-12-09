@@ -19,6 +19,8 @@ Feature: `$ARGUMENTS`
 - Read the relevant rule files in `.claude/rules/`, the related code, and the relevant spec section (Grep for it; do not read whole PDFs).
 - Look up every library API you will use with Context7. Mark anything unverified.
 
+- Assembly first (Amendment V2.3, `.claude/rules/assembly-first.md`): list what this repository and maintained upstream components already provide for the slice. Reuse, configure or extend them; build only the missing part, and write one line on why.
+
 ## 2. Design (small)
 
 - Write down: data model changes, API contract (Zod schema → OpenAPI), events emitted, permissions required, failure modes, idempotency key.

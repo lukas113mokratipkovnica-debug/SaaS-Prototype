@@ -7,6 +7,8 @@ import { recordAudit } from '@saas/audit';
 import { createPool, withContext, type Tx } from '@saas/db';
 import { startDevIdp, type DevIdp } from '@saas/dev-idp';
 import { createSession, csrfTokenFor, provisionUser, type VerifiedLogin } from '@saas/identity';
+import { EXAMPLE_MANIFEST, EXAMPLE_TEMPLATE } from '@saas/module-sdk';
+import { syncRegistry, TAXONOMY_ROOTS } from '@saas/modules';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -1010,5 +1012,227 @@ describe('module host', () => {
         ],
       }),
     ).rejects.toThrow('module name');
+  });
+});
+
+// F2: provisioning, catalog and module lifecycle over HTTP ----------------------------------------
+
+describe('provisioning, catalog and module lifecycle (F2)', () => {
+  const tag = suffix();
+  const base = `mod.f2${tag}-base`;
+  const dep = `mod.f2${tag}-dep`;
+  const draft = `mod.f2${tag}-draft`;
+  const capabilityKey = `capability.f2${tag}`;
+  const industryKey = `industry.f2${tag}`;
+  const planKey = `plan-f2${tag}`;
+  const templateId = `tpl.f2${tag}`;
+  let ws: string;
+  let admin: User;
+
+  function manifest(
+    id: string,
+    status: 'available' | 'proposed',
+    requires: { module: string; range: string }[] = [],
+  ): unknown {
+    const base = structuredClone(EXAMPLE_MANIFEST);
+    const evidenced = status === 'available';
+    return {
+      ...base,
+      identity: { ...base.identity, id, name: id, category: capabilityKey, industries: ['*'], status },
+      dependencies: {
+        ...base.dependencies,
+        requires,
+        conflicts: [],
+        capabilities: { provides: [capabilityKey], requires: [] },
+      },
+      governance: {
+        ...base.governance,
+        securityReview: evidenced ? 'passed' : 'none',
+        testEvidence: evidenced ? ['tests/integration/api-http.test.ts'] : [],
+      },
+    };
+  }
+
+  const provisionBody = (workspaceId: string, slug: string) => ({
+    tenantId: a.tenantId,
+    workspaceId,
+    slug,
+    name: 'Operations',
+    planKey,
+    templateId,
+    templateVersion: '0.1.0',
+  });
+
+  beforeAll(async () => {
+    const template = {
+      ...structuredClone(EXAMPLE_TEMPLATE),
+      id: templateId,
+      version: '0.1.0',
+      name: templateId,
+      industries: [industryKey],
+      status: 'available',
+      modules: [
+        { module: base, range: '^0.1.0', config: {} },
+        { module: dep, range: '^0.1.0', config: {} },
+      ],
+      roleProfiles: [{ key: 'owner', role: 'owner', label: 'Owner' }],
+      assistantProfiles: [],
+      navigation: [],
+    };
+    await withContext(migrator, {}, (tx) =>
+      syncRegistry(
+        tx,
+        {
+          taxonomy: [
+            ...TAXONOMY_ROOTS,
+            { key: capabilityKey, kind: 'capability', label: 'Test capability', description: 'API test capability.' },
+            { key: industryKey, kind: 'industry', label: 'Test industry', description: 'API test industry.' },
+          ],
+          modules: [
+            manifest(base, 'available'),
+            manifest(dep, 'available', [{ module: base, range: '^0.1.0' }]),
+            manifest(draft, 'proposed'),
+          ],
+          templates: [template],
+          plans: [
+            {
+              key: planKey,
+              name: 'API test',
+              preReleaseAllowed: false,
+              modules: [base, dep],
+              quotas: { active_modules: 5 },
+            },
+          ],
+        },
+        'local',
+      ),
+    );
+    admin = await newUser('f2admin');
+    await migrator.query(
+      `INSERT INTO app.platform_role_bindings (user_id, role_key, granted_reason) VALUES ($1, 'platform_admin', $2)`,
+      [admin.userId, 'api integration test fixture'],
+    );
+    ws = randomUUID();
+  });
+
+  it('provisions a workspace for a tenant owner and reports the finished run', async () => {
+    const res = await call('POST', '/v1/provisioning/workspaces', a.owner, {
+      key: key(),
+      body: provisionBody(ws, `ops-${suffix()}`),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<{ status: string; attempts: number }>()).toMatchObject({ status: 'succeeded', attempts: 1 });
+
+    const status = await call('GET', `/v1/provisioning/workspaces/${ws}`, a.owner);
+    expect(status.json<{ status: string; completedSteps: string[] }>()).toMatchObject({ status: 'succeeded' });
+
+    const modules = await call('GET', `/v1/workspaces/${ws}/modules`, a.owner);
+    const items = modules.json<{ items: { moduleId: string; status: string }[] }>().items;
+    expect(items.map((i) => [i.moduleId, i.status]).sort()).toEqual([
+      [base, 'active'],
+      [dep, 'active'],
+    ]);
+  });
+
+  it('refuses provisioning without an Idempotency-Key, when unauthenticated, and from a non-owner', async () => {
+    const noKey = await call('POST', '/v1/provisioning/workspaces', a.owner, {
+      body: provisionBody(randomUUID(), 'nokey'),
+    });
+    expect(errorOf(noKey).code).toBe('idempotency_key_required');
+
+    const anonymous = await call('POST', '/v1/provisioning/workspaces', null, {
+      key: key(),
+      body: provisionBody(randomUUID(), 'anon'),
+    });
+    expect(anonymous.statusCode).toBe(401);
+
+    const manager = await addMember(a, 'mgr-f2', 'manager');
+    const asManager = await call('POST', '/v1/provisioning/workspaces', manager, {
+      key: key(),
+      body: provisionBody(randomUUID(), 'mgr'),
+    });
+    expect(errorOf(asManager).code).toBe('forbidden');
+
+    // Cross-tenant: an owner of tenant B cannot provision into tenant A.
+    const crossTenant = await call('POST', '/v1/provisioning/workspaces', b.owner, {
+      key: key(),
+      body: provisionBody(randomUUID(), 'xtenant'),
+    });
+    expect(errorOf(crossTenant).code).toBe('forbidden');
+  });
+
+  it('shows run status and allows retry to owners of that workspace only', async () => {
+    const anonymous = await call('GET', `/v1/provisioning/workspaces/${ws}`, null);
+    expect(anonymous.statusCode).toBe(401);
+
+    const other = await call('GET', `/v1/provisioning/workspaces/${ws}`, b.owner);
+    expect(errorOf(other).code).toBe('not_found');
+
+    const retryNotAllowed = await call('POST', `/v1/provisioning/workspaces/${ws}/retry`, a.owner, { key: key() });
+    expect(errorOf(retryNotAllowed).code).toBe('conflict');
+
+    const crossRetry = await call('POST', `/v1/provisioning/workspaces/${ws}/retry`, b.owner, { key: key() });
+    expect(errorOf(crossRetry).code).toBe('not_found');
+  });
+
+  it('lists only available modules in discovery; the founder view shows every status to platform admins only', async () => {
+    const discovery = await call('GET', '/v1/catalog/modules', a.owner);
+    const ids = discovery.json<{ items: { moduleId: string; status: string }[] }>().items;
+    expect(ids.map((i) => i.moduleId)).toEqual(expect.arrayContaining([base, dep]));
+    expect(ids.map((i) => i.moduleId)).not.toContain(draft);
+    expect(ids.every((i) => i.status === 'available')).toBe(true);
+
+    const notAdmin = await call('GET', '/v1/platform/catalog', a.owner);
+    expect(errorOf(notAdmin).code).toBe('forbidden');
+    const founder = await call('GET', '/v1/platform/catalog', admin);
+    const all = founder.json<{ items: { moduleId: string; status: string }[] }>().items;
+    expect(all.find((i) => i.moduleId === draft)?.status).toBe('proposed');
+  });
+
+  it('installs, configures and disables modules for the owner; a manager cannot change modules', async () => {
+    const manager = await addMember(a, 'mgr-f2b', 'manager');
+    const refused = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, manager, {
+      key: key(),
+      body: { modules: [{ module: base }] },
+    });
+    expect(errorOf(refused).code).toBe('forbidden');
+
+    const installed = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, a.owner, {
+      key: key(),
+      body: { modules: [{ module: base }] },
+    });
+    expect(installed.statusCode).toBe(200);
+    expect(installed.json<{ changed: string[] }>().changed).toEqual([base]);
+
+    const badConfig = await call('PUT', `/v1/workspaces/${a.workspaceId}/modules/${base}/configuration`, a.owner, {
+      key: key(),
+      body: { overrides: { noSuchKey: true } },
+    });
+    expect(errorOf(badConfig).code).toBe('validation_failed');
+
+    const disabled = await call('POST', `/v1/workspaces/${ws}/modules/${dep}/disable`, a.owner, { key: key() });
+    expect(disabled.json<{ module: string; status: string }>()).toEqual({ module: dep, status: 'disabled' });
+    const list = await call('GET', `/v1/workspaces/${ws}/modules`, a.owner);
+    expect(
+      list.json<{ items: { moduleId: string; status: string }[] }>().items.find((i) => i.moduleId === dep)?.status,
+    ).toBe('disabled');
+  });
+
+  it('maps refused module commands to conflict, never to a server error, and stays inside the tenant', async () => {
+    const unknown = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, a.owner, {
+      key: key(),
+      body: { modules: [{ module: `mod.f2${tag}-missing` }] },
+    });
+    expect(unknown.statusCode).toBe(409);
+    expect(errorOf(unknown).code).toBe('conflict');
+
+    const notEntitled = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, a.owner, {
+      key: key(),
+      body: { modules: [{ module: draft }] },
+    });
+    expect(errorOf(notEntitled).code).toBe('conflict');
+
+    const foreign = await call('GET', `/v1/workspaces/${ws}/modules`, b.owner);
+    expect(errorOf(foreign).code).toBe('not_found');
   });
 });

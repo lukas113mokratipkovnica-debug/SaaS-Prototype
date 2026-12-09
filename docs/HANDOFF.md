@@ -6,6 +6,7 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
 
+- **Assembly first (permanent; Amendment V2.3, FI-0030, FI-0031, FI-0032, ADR-0021):** check the repository, `docs/INTEGRATIONS.md` and upstream before building; copy only the needed portion of permissively licensed code (provenance header + `THIRD_PARTY_NOTICES.md`), never copyleft or unlicensed code; keep frameworks, parsers, drivers and cryptography as pinned dependencies. Every direct dependency must have a row in `docs/INTEGRATIONS.md`: run `pnpm run check:deps` (also in `pnpm run verify`). The product never names upstream components (FI-0031). Rules: `.claude/rules/assembly-first.md`.
 - **English only (CRITICAL, permanent; Amendment V2.2, FD-0015, ADR-0019):** English is the only application language; `en` is the only locale (`SUPPORTED_LOCALES` in `@saas/contracts`). Rules: `.claude/rules/english-only.md`. Run `pnpm run check:language` after changing text (also part of `pnpm run verify`). Applied on `dev` (`1ea77aa`), `project-dev-1` (`8fba2f5`) and `project-dev-2` (`da0157d`). Stored business data is never deleted or translated; F4 migration `20270108230000` checks only inserts and locale changes. Reports to the Founder stay in Croatian (FI-0025).
 - **Task registry (read first):** `docs/coordination/founder-commands/` on branch `claude/coordination` (ADR-0018, `docs/coordination/PROTOCOL.md` §9). Registry edits happen only on that branch; merge it into the development branch.
 - **Branch model (FI-0019, `docs/coordination/PROTOCOL.md` §2a):**
@@ -96,7 +97,7 @@ Reset local data only: stop the database and remove the local volume or cluster.
 2. **Review of the fourth-review fixes on `dev` (`3b58eae`):** Info-level fixes only; promote to `push` after CI is green and an independent look (§2a).
 3. **F3 on `project-dev-1` (Claude Code, FI-0022):** `/v1` route adapters for Workflow A and B in `apps/api/src/business.ts` (contracts in `packages/contracts/src/business.ts`, `DomainError` mapped in `errors.ts`). Not mounted in `server.ts`: there is no entitlement adapter until F2 (BLOCKED for deployed use).
 4. **F0 remainder:** the traceability matrix (BL-F0-01) and the full risk register (BL-F0-02).
-5. **Phase 02 / F2,** only after the Founder approves the F1 gate: the Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module. Run `/architecture-review` before starting and `/security-audit` before each slice is merged.
+5. **Phase 02 / F2, in progress on `dev` (FI-0028, TASK-0013):** slice 1, the Module SDK (`packages/module-sdk`, guide `docs/guides/module-sdk.md`), is done; next is slice 2 (registry database, `registry:sync` pipeline as `app_migrator`, dependency resolver), then slices 3–7 from `docs/plans/f2/PLAN.md` with its reuse assessment. Run `/architecture-review` before starting and `/security-audit` before each slice is merged.
 
 ## Synchronization log
 
