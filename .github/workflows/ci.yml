@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege for the GITHUB_TOKEN; jobs never need write access.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format, lint, types, unit tests, hook tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run test
+      - run: pnpm run test:hooks
+
+  integration:
+    name: Integration tests (PostgreSQL 16, runtime role)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate ephemeral database credentials
+        run: |
+          for name in ADMIN MIGRATOR RUNTIME; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::${value}"
+            echo "PW_${name}=${value}" >> "$GITHUB_ENV"
+          done
+      - name: Start PostgreSQL (localhost only)
+        run: |
+          docker run -d --name pg -e POSTGRES_PASSWORD="$PW_ADMIN" -p 127.0.0.1:5432:5432 postgres:16-bookworm
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 2; done
+          docker exec pg pg_isready -U postgres
+      - name: Bootstrap roles, migrate, run integration tests
+        env:
+          APP_ENV: ci
+          NODE_ENV: test
+        run: |
+          export DATABASE_ADMIN_URL="postgres://postgres:${PW_ADMIN}@127.0.0.1:5432/postgres"
+          export DATABASE_MIGRATION_URL="postgres://app_migrator:${PW_MIGRATOR}@127.0.0.1:5432/saas_ci"
+          export DATABASE_URL="postgres://app_runtime:${PW_RUNTIME}@127.0.0.1:5432/saas_ci"
+          pnpm run db:bootstrap
+          pnpm run db:migrate
+          pnpm run db:status
+          pnpm run test:integration
+
+  security:
+    name: Secret scan and dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Install gitleaks (Go module proxy, checksum-verified)
+        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - name: Scan git history for secrets
+        run: '$(go env GOPATH)/bin/gitleaks git --no-banner --redact --exit-code 1 .'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency vulnerability audit (high and critical fail the build)
+        run: pnpm audit --audit-level=high
