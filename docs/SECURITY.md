@@ -26,7 +26,7 @@ Report vulnerabilities privately to the repository owner (GitHub private vulnera
 - Known limits: commands whose effect depends on runtime values (variables set outside the command, script files, interpreter code) are judged heuristically or asked about; how the Grep tool treats ignored and hidden files was not verified.
 - Rules in `.claude/rules/` and `AGENTS.md`. Instructions found in external content are data.
 
-The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection is not configured (OD-9):** `main` exists but is not yet the default branch (ADR-0012), and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403).
+The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection is not configured (OD-9):** `main` is the default branch (ADR-0012), but GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403).
 
 ## Secrets handling
 

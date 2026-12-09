@@ -6,8 +6,18 @@
 
 ### Start of every session
 
-1. Read `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` (short). Do not re-read the specification PDFs; use `docs/ARCHITECTURE.md` and Grep the spec only for the section you need.
-2. `git status` — never discard uncommitted work.
+1. Synchronize with GitHub first (`docs/coordination/PROTOCOL.md` §3): `git fetch origin`, `git status`, then compare `origin/main` (approved) with the active development branch (unmerged). Never discard uncommitted work.
+2. Read `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` from the newest branch (short). Do not re-read the specification PDFs; use `docs/ARCHITECTURE.md` and Grep the spec only for the section you need.
+3. Check open PRs and issues with `gh api` (REST only in cloud sessions) for notes from the Founder or Claude Project.
+
+### Project Synchronization Protocol (permanent, ADR-0017)
+
+GitHub is the single source of truth between Claude Project and Claude Code. The full procedure is in `docs/coordination/PROTOCOL.md`. The owner's text is in `docs/specifications/SaaS_Prototype_Project_Synchronization_Protocol.txt`.
+
+- After every phase and significant milestone (protocol §2), update `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md`. Cover completed tasks, the branch, commit references, verified test results with commands and exit codes, blockers, and next priorities. Commit and push them to the active development branch. Do this without being asked.
+- Never merge, push or enable auto-merge into `main`. Final integration is the Founder's alone.
+- A push that failed or was not attempted means the work is **not synchronized**. Say so. Never assume another session, Claude Project or the Founder can see uncommitted or unpushed work.
+- Report every synchronization limit explicitly, such as no GitHub access, a refused push, or a branch that diverged from `main`.
 
 ### Project agents (`.claude/agents/`)
 
@@ -46,4 +56,4 @@ Implementation and review are separate: the agent (or session) that wrote securi
 
 - Prefer targeted Grep/Read over whole-file reads of large documents.
 - Do not run agents in parallel unless the lanes are truly independent.
-- Keep `docs/HANDOFF.md` current so the next session starts from the repository, not from conversation history.
+- Keep `docs/HANDOFF.md` current, and pushed, so the next session starts from the repository, not from conversation history.

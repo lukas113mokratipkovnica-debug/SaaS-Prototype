@@ -1,7 +1,9 @@
 # pnpm workspace. Only directories that contain real packages are listed;
-# add apps/* and further groups when the first package in them exists.
+# add further groups when the first package in them exists.
 packages:
   - packages/*
+  - core/*
+  - apps/*
 
 # Supply-chain hardening (pnpm >= 10.26):
 # - dependency lifecycle scripts never run unless explicitly allowed here

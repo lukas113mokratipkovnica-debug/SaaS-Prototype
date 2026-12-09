@@ -4,7 +4,24 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 ## Where things stand
 
-F0 bootstrap is complete on branch `claude/model-opus-70bb9x`. **Architecture Amendment V2.1 is the controlling requirement for modules** (ADR-0011): the catalog is open-ended, the 60 directive modules are `proposed` seed entries in `docs/product/module-catalog.md`, and the phases follow `docs/ARCHITECTURE.md` §8. Git governance follows ADR-0012: `main` is the Founder's; work on a development branch and open a PR. The amendment integration lives on `claude/project-thread-d5tggk`. The repository contains the engineering foundation only: toolchain, Claude Code configuration, database role and RLS foundation, CI, research registry, and docs. **No product code exists. Do not start platform construction until the owner issues the Master Construction Directive.**
+Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
+
+- **Active development branch:** `claude/f1-core-17968332289400`, based on `main` at `9895897`. It is unmerged. Push only to it, never to `main`.
+- **Approved state (`main`):** F0 foundation and the F0 security fixes (PR #2), Amendment V2.1 and the Git governance docs (PR #1).
+- **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 is in progress and its exit gate is NOT met.**
+  - Done:
+    - the F1 schema (migration `20261209150000_core_foundation.sql`, applied locally);
+    - `packages/db`;
+    - `core/authorization`, `core/identity`, `core/audit`, `core/events`, `core/execution`, `core/tenancy`, all tested against the real roles (`tests/integration/core-libraries.test.ts`).
+  - Missing: `packages/contracts`, `apps/api`, `apps/worker`, the dev IdP, fixtures, HTTP-level exit-gate tests, a CI run on this branch, and the threat model.
+- **Test setup:** Vitest's node environment needs the `source` export condition in `ssr.resolve.conditions` (see `vitest.config.ts`). Without it, tests silently import a stale `dist/` build. Fixed 2026-12-09.
+- **ADR numbering:** main's ADR-0011 (modules) and ADR-0012 (Git) are kept. The F1 ADRs are **ADR-0013** (tenancy context), **ADR-0014** (identity/OIDC/MFA), **ADR-0015** (authorization) and **ADR-0016** (outbox/receipts/worker). **ADR-0017** is the synchronization protocol.
+- **Superseded branch:** `claude/model-opus-70bb9x` (PR #2 merged) still carries an older copy of the F1 commits. They were cherry-picked here, because force-pushing is forbidden. Do not continue work there. Deleting it is the Founder's call.
+- **Open blockers:** see `docs/PROJECT_STATUS.md` → Blockers. Main points:
+  - the independent security re-review is still missing;
+  - real MFA is BLOCKED on OD-3;
+  - branch protection is BLOCKED on OD-9;
+  - any older local `.env` is stale.
 
 ## Set up a development machine
 
@@ -17,7 +34,7 @@ chmod 600 .env
 openssl rand -hex 24            # run once per password: runtime, worker, migrator, admin/POSTGRES_PASSWORD
 ```
 
-`.env` values for local use (formats are in `.env.example`): `APP_ENV=local`, `NODE_ENV=development`, `LOG_LEVEL=info`, `API_PORT=3000`, and the four database URLs (runtime, worker, migrator, admin) with **different** random passwords. `APP_ENV` has no default and must be set. Each URL must use its exact role (`app_runtime`, `app_worker`, `app_migrator`); `packages/config` and `db:bootstrap` refuse anything else, including `?user=` or `?host=` overrides.
+`.env` values for local use (formats are in `.env.example`): `APP_ENV=local`, `NODE_ENV=development`, `LOG_LEVEL=info`, `API_PORT=3000`, and the four database URLs (`DATABASE_URL` runtime, `DATABASE_WORKER_URL` worker, `DATABASE_MIGRATION_URL` migrator, `DATABASE_ADMIN_URL` admin) with **different** random passwords. `APP_ENV` has no default and must be set. Each URL must use its exact role (`app_runtime`, `app_worker`, `app_migrator`); `packages/config` and `db:bootstrap` refuse anything else, including `?user=` or `?host=` overrides.
 
 ### Database — option A: Docker Compose (developer machines, CI uses an equivalent service container)
 
@@ -41,9 +58,9 @@ pg_ctlcluster 16 main start
 ```bash
 pnpm run db:bootstrap      # creates app_migrator / app_runtime / app_worker and the database (idempotent; local/test/ci only)
 pnpm run db:migrate        # applies database/migrations as app_migrator
-pnpm run db:status         # expect: Applied 1, Pending 0
+pnpm run db:status         # expect: Applied 2, Pending 0
 pnpm run verify            # format, lint, typecheck, unit tests, hook self-test
-pnpm run test:integration  # database security foundation (runtime and worker roles)
+pnpm run test:integration  # database security foundation and F1 core schema (39 tests)
 ```
 
 The scripts and the integration test load `.env` themselves (`process.loadEnvFile`). Agents must not `source`, `cat`, or print `.env`; the guard hook blocks it. A cloud session without access to the owner's `.env` generates throwaway local URLs in its scratchpad and exports them for the command (variables already set are not overridden by `.env`). Re-running `db:bootstrap` with them changes the local role passwords, so an older local `.env` must be refilled from `.env.example`.
@@ -57,9 +74,25 @@ Reset local data only: stop the database and remove the local volume or cluster.
 - Headless `claude -p` in an untrusted workspace ignores `permissions.allow`; deny rules and hooks still apply.
 - gitleaks and actionlint were installed with `go install` into `~/go/bin` for this session only. The environment setup script does not install them yet (BL-INF-05).
 
-## Next steps (in order, once the directive arrives)
+## Next steps (in order)
 
-1. Owner: `main` exists; make it the default branch (today the default is `claude/model-opus-70bb9x`) and integrate the amendment PR; enable branch protection or rulesets (needs GitHub Pro or a public repository) on `main` with required checks `quality`, `integration`, `security` (OD-9), and answer OD-1…OD-5 in `docs/DECISIONS.md`.
-2. F0 remainder: specification traceability matrix (BL-F0-01) and the full-field risk register (BL-F0-02).
-3. F1 Foundation, in this order: query-layer spike (ADR-0004) → identity/tenancy/membership tables with RLS + cross-tenant negative tests → policy/authorization → audit log → action receipts + outbox + worker → Fastify API skeleton with OpenAPI and health probes.
-4. Phase 02 / F2: Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module; prove them with representative modules and a cross-industry workspace. Run `/architecture-review` before starting and `/security-audit` before merging each slice.
+1. **Founder:**
+   - review the F1 work on the active branch when the exit gate is reported;
+   - answer OD-1, OD-2, OD-3 and OD-5…OD-9 in `docs/DECISIONS.md`; OD-3 (identity provider) unblocks real MFA, and OD-9 is branch protection;
+   - refill any local `.env` from `.env.example`.
+2. **Claude, F1 (Phase 01):** follow the priorities in `docs/PROJECT_STATUS.md`:
+   - tenancy and contracts;
+   - tests for identity, audit, events and db;
+   - API and worker with the dev IdP and fixtures;
+   - exit-gate tests and CI;
+   - threat model and independent review;
+   - then the READY / NOT READY report.
+3. **F0 remainder:** the traceability matrix (BL-F0-01) and the full risk register (BL-F0-02).
+4. **Phase 02 / F2,** only after the Founder approves the F1 gate: the Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module. Run `/architecture-review` before starting and `/security-audit` before each slice is merged.
+
+## Synchronization log
+
+| Date       | Branch                          | Commits                                          | Gates (this session)                                                                       | Note                                                                                       |
+| ---------- | ------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| 2026-12-09 | `claude/f1-core-17968332289400` | `7c2009c`, `19e1f51`, `630ac6e`, protocol commit | verify PASSED (unit 229, hooks 190); integration 39/39 PASSED                              | F1 work moved onto `main`; ADRs renumbered; Synchronization Protocol integrated (ADR-0017) |
+| 2026-12-09 | `claude/f1-core-17968332289400` | tenancy milestone commit                         | verify PASSED (unit 229, hooks 190); integration 63/63 PASSED; gitleaks, pnpm audit PASSED | `core/tenancy`; idempotency serialized per key; Vitest source-condition fix                |

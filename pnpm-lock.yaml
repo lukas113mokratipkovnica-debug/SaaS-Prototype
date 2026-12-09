@@ -11,6 +11,30 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0)
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:core/authorization
+      '@saas/config':
+        specifier: workspace:*
+        version: link:packages/config
+      '@saas/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:core/events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:core/execution
+      '@saas/identity':
+        specifier: workspace:*
+        version: link:core/identity
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:core/tenancy
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
@@ -48,6 +72,53 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7))
 
+  core/audit:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+
+  core/authorization: {}
+
+  core/events:
+    dependencies:
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+
+  core/execution:
+    dependencies:
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+
+  core/identity:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+
+  core/tenancy:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../events
+
   packages/config:
     dependencies:
       zod:
@@ -58,6 +129,22 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
       pg:
+        specifier: 8.23.1
+        version: 8.23.1
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  packages/db:
+    dependencies:
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
         specifier: 8.23.1
         version: 8.23.1
 
