@@ -97,8 +97,10 @@ async function readCapped(response: Response, maxBytes: number): Promise<string>
   let total = 0;
   let text = '';
   for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
+    // The DOM stream types are not in this package's lib, so the read result is typed here.
+    const chunk = (await reader.read()) as { done: boolean; value?: Uint8Array };
+    if (chunk.done || !chunk.value) break;
+    const value = chunk.value;
     total += value.byteLength;
     if (total > maxBytes) {
       await reader.cancel().catch(() => undefined);

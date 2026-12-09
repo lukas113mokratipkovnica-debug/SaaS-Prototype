@@ -822,7 +822,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     async (request, reply) => {
       const a = await auth(request);
       const key = idempotencyKey(request);
-      const { workspaceId } = WorkspaceIdParams.parse(request.params);
+      WorkspaceIdParams.parse(request.params);
       const body = InstallModulesRequest.parse(request.body);
       const actor = await moduleActor(request, a);
       const result = await installModules(moduleScope(request, a, actor), actor, {
@@ -841,7 +841,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     async (request, reply) => {
       const a = await auth(request);
       const key = idempotencyKey(request);
-      const { workspaceId, moduleId, action } = ModuleActionParams.parse(request.params);
+      const { moduleId, action } = ModuleActionParams.parse(request.params);
       const actor = await moduleActor(request, a);
       const result = await transitionModule(moduleScope(request, a, actor), actor, {
         idempotencyKey: key,
@@ -864,7 +864,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     async (request, reply) => {
       const a = await auth(request);
       const key = idempotencyKey(request);
-      const { workspaceId, moduleId } = ModuleParams.parse(request.params);
+      const { moduleId } = ModuleParams.parse(request.params);
       const body = ConfigureModuleRequest.parse(request.body);
       const actor = await moduleActor(request, a);
       const result = await configureModule(moduleScope(request, a, actor), actor, {
@@ -888,7 +888,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     async (request, reply) => {
       const a = await auth(request);
       const key = idempotencyKey(request);
-      const { workspaceId, moduleId } = ModuleParams.parse(request.params);
+      const { moduleId } = ModuleParams.parse(request.params);
       const body = UpgradeModuleRequest.parse(request.body);
       const actor = await moduleActor(request, a);
       const result = await upgradeModule(moduleScope(request, a, actor), actor, {
