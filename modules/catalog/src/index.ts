@@ -301,6 +301,11 @@ export async function listCatalog(
         ORDER BY kind, name, id LIMIT 500`,
       [actor.workspaceId, includeInactive, options.kind ?? null],
     );
-    return rows.map(toItem);
+    // The link to internal stock is operational data: only staff who read inventory see it.
+    const showStock = hasModulePermission(actor, 'inventory.read');
+    return rows.map((r) => {
+      const item = toItem(r);
+      return showStock ? item : { ...item, stockItemId: null, stockUnitsPerItem: null };
+    });
   });
 }

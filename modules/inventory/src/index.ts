@@ -114,6 +114,9 @@ export class InsufficientStockError extends Error {
  * The conditional UPDATE takes the row lock, so concurrent decrements serialize and the last unit
  * can be taken only once; the CHECK constraint is the backstop.
  */
+/** Upper bound of a stock level (well inside 2^53, so every value stays an exact JS number). */
+export const MAX_ON_HAND = 1_000_000_000_000_000;
+
 async function applyMovement(
   tx: Tx,
   actor: WorkspaceActor,
@@ -145,16 +148,21 @@ async function applyMovement(
   const { rows } = await tx.query<{ on_hand: string }>(
     `UPDATE app.stock_items SET on_hand = on_hand + $3, updated_at = now(), version = version + 1
       WHERE workspace_id = $1 AND id = $2 AND (allow_negative OR on_hand + $3 >= 0)
+        AND abs(on_hand + $3) <= ${String(MAX_ON_HAND)}
       RETURNING on_hand`,
     [actor.workspaceId, m.stockItemId, m.delta],
   );
   const row = rows[0];
   if (!row) {
-    const exists = await tx.query(`SELECT 1 FROM app.stock_items WHERE workspace_id = $1 AND id = $2`, [
-      actor.workspaceId,
-      m.stockItemId,
-    ]);
-    if (exists.rowCount === 0) throw notFound('stock_item');
+    const exists = await tx.query<{ on_hand: string }>(
+      `SELECT on_hand FROM app.stock_items WHERE workspace_id = $1 AND id = $2`,
+      [actor.workspaceId, m.stockItemId],
+    );
+    const current = exists.rows[0];
+    if (!current) throw notFound('stock_item');
+    if (BigInt(current.on_hand) + BigInt(m.delta) > BigInt(MAX_ON_HAND)) {
+      throw conflict('stock_out_of_range', 'the resulting stock level is out of range');
+    }
     throw new InsufficientStockError(m.stockItemId);
   }
   return { movementId, onHand: fromBigint(row.on_hand) };

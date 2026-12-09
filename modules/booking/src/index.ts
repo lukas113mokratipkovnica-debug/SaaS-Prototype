@@ -12,6 +12,7 @@ import {
   loadSettings,
   notFound,
   oneOf,
+  parseInstant,
   recordEffect,
   requireAnyPermission,
   requireEntitlement,
@@ -44,6 +45,7 @@ export const manifest: ModuleManifestDraft = {
     'resource.created.v1',
     'booking.confirmed.v1',
     'booking.rescheduled.v1',
+    'booking.note_added.v1',
     'booking.cancelled.v1',
     'booking.closed.v1',
   ],
@@ -106,16 +108,6 @@ function toView(r: BookingRow): BookingView {
     cancelReason: r.cancel_reason,
     version: r.version,
   };
-}
-
-function parseInstant(value: string, field: string): Date {
-  // Require an explicit offset or Z: a bare local time is ambiguous across time zones.
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(value)) {
-    throw validation('invalid_instant', `${field} must be an ISO 8601 instant with offset`);
-  }
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) throw validation('invalid_instant', `${field} is not a valid instant`);
-  return d;
 }
 
 const PROBLEM_MESSAGES: Record<SlotProblem, string> = {
@@ -556,12 +548,21 @@ export async function addBookingNote(
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [actor.tenantId, actor.workspaceId, id, input.bookingId, actor.userId, input.visibility, input.body],
     );
+    // IDs and visibility only: the note text stays in booking_notes.
+    await recordEffect(tx, actor, meta.correlationId, {
+      action: 'booking.note_added',
+      targetType: 'booking',
+      targetId: input.bookingId,
+      eventType: 'booking.note_added.v1',
+      payload: { bookingId: input.bookingId, noteId: id, visibility: input.visibility },
+    });
     return { status: 201, body: { id } };
   });
 }
 
 export async function listBookingNotes(deps: ModuleDeps, actor: WorkspaceActor, bookingId: string) {
   requirePermission(actor, 'customers.notes');
+  if (!UUID.test(bookingId)) throw notFound('booking');
   return runQuery(deps, actor, async (tx) => {
     const { rows } = await tx.query<{
       id: string;
@@ -571,7 +572,7 @@ export async function listBookingNotes(deps: ModuleDeps, actor: WorkspaceActor, 
       created_at: Date;
     }>(
       `SELECT id, author_id, visibility, body, created_at FROM app.booking_notes
-        WHERE workspace_id = $1 AND booking_id = $2 ORDER BY created_at, id`,
+        WHERE workspace_id = $1 AND booking_id = $2 ORDER BY created_at, id LIMIT 200`,
       [actor.workspaceId, bookingId],
     );
     return rows.map((r) => ({

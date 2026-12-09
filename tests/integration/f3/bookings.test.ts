@@ -427,6 +427,13 @@ describe('Workflow B: appointment to confirmation', () => {
     );
     expect(leaks.rowCount).toBe(0);
     expect(await readAs(s.org, `SELECT 1 FROM app.audit_events WHERE metadata::text LIKE '%MARKER%'`)).toHaveLength(0);
+    // Note writes are audited (ids and visibility only).
+    const noteAudit = await readAs<{ action: string }>(
+      s.org,
+      `SELECT action FROM app.audit_events WHERE target_id = $1 AND action = 'booking.note_added'`,
+      [booked.body.id],
+    );
+    expect(noteAudit).toHaveLength(2);
   });
 
   it('keeps customers to their own bookings and staff scopes to staff', async () => {

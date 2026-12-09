@@ -53,7 +53,7 @@ function toSettings(r: SettingsRow): OperationsSettings {
   };
 }
 
-/** Settings of the current workspace, locked for share so they cannot change mid-command. */
+/** Settings of the current workspace (read in the command transaction; not locked, so a concurrent settings change applies from the next command). */
 export async function loadSettings(tx: Tx, workspaceId: string): Promise<OperationsSettings> {
   const { rows } = await tx.query<SettingsRow>(
     `SELECT time_zone, currency, orders_auto_accept, max_order_lines, booking_slot_minutes,

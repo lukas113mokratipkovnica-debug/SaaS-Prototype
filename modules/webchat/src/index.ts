@@ -280,6 +280,7 @@ export async function postMessage(deps: ModuleDeps, actor: WorkspaceActor, input
   requireAnyPermission(actor, ['conversations.handle', 'conversations.read_own']);
   const body = validateBody(input.body);
   return runCommand(deps, actor, 'chat.post', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { conversation, access } = await loadForActor(tx, actor, input.conversationId, true);
     if (conversation.status === 'closed') throw conflict('conversation_closed', 'the conversation is closed');
     await enforceRate(tx, actor);
@@ -336,6 +337,7 @@ export async function takeOverConversation(
 ) {
   requirePermission(actor, 'conversations.handle');
   return runCommand(deps, actor, 'chat.take_over', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { conversation } = await loadForActor(tx, actor, input.conversationId, true);
     if (conversation.status === 'closed') throw conflict('conversation_closed', 'the conversation is closed');
     if (conversation.version !== input.expectedVersion) {
@@ -364,6 +366,7 @@ export async function closeConversation(
 ) {
   requireAnyPermission(actor, ['conversations.handle', 'conversations.read_own']);
   return runCommand(deps, actor, 'chat.close', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { conversation, access } = await loadForActor(tx, actor, input.conversationId, true);
     if (conversation.status === 'closed') return { status: 200, body: forViewer(conversation, access) };
     const updated = await touch(tx, actor.workspaceId, conversation.id, 'closed', conversation.assignedUserId);
