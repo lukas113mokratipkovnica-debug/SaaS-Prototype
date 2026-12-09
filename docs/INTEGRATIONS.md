@@ -69,7 +69,7 @@ Maintenance signal: 98 active (≤ 90 days), 3 slowing (SWE-agent, Aider, action
 | Embedding / reranking    | Qwen3-Embedding-0.6B (apache-2.0), bge-m3 (mit), bge-reranker-v2-m3 (apache-2.0) |                                 |
 | Speech, OCR, forecasting | whisper-large-v3, Kokoro-82M, PaddleOCR-VL-1.8, timesfm-2.5-200m                 | apache-2.0                      |
 
-No model weights were downloaded: this environment has no GPU and F0 needs none. Model quality for HR/SL/EN is **unmeasured** until the F4 evaluation set exists (R06).
+No model weights were downloaded: this environment has no GPU and F0 needs none. Model quality for English (the only application language, FD-0014) is **unmeasured** until the F4 evaluation set exists (R06).
 
 ## Development dependencies (installed, exact pins)
 

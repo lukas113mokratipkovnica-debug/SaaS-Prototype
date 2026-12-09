@@ -40,7 +40,7 @@ TypeScript 7.0 exists, but typescript-eslint 8.75 supports `<6.1`. Upgrade when 
 
 ## ADR-0010 — Reporting language (Accepted)
 
-The directive asks for Croatian communication; the owner's bootstrap instruction is English and has higher precedence (I-7). Code, docs, and commits are English; UI is localized hr/sl/en.
+The directive asks for Croatian communication; the owner's bootstrap instruction is English and has higher precedence (I-7). Code, docs, and commits are English. Superseded for the UI by FD-0014 (2026-12-09): the whole application is English only; reports to the Founder stay in Croatian (FI-0025).
 
 ## ADR-0011 — Universal, continuously extensible module ecosystem (Accepted, controlling)
 
