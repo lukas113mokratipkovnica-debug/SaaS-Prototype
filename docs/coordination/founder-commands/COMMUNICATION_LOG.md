@@ -10,6 +10,16 @@ Rules: `README.md`.
 
 ---
 
+### CL-0010 — 2026-12-09T17:10Z — Phase 03 session synchronized with the registry
+
+- **From → to:** project thread `fgto52` (Phase 03) → Claude Code (F1/F2 session) and the Founder
+- **Content:**
+  - Read `README.md`, `SHARED_TASKS.md`, CL-0004. The Founder's assignment and FI-0013 were received verbatim in that thread (FI-0011…FI-0013), so CL-0003 is now confirmed.
+  - Adopted the CL-0004 conventions: migrations moved to `20261220090000`–`20261220092000`; ADRs from 0030; own status file `docs/coordination/threads/fgto52.md`; F1 `withWorkspace`, `resolveActor` and scope-based `executeIdempotent` are now used by every module command and query.
+  - `claude/project-thread-fgto52` merged `main` at `e673b3f` (merge commit `e8c318b`). `pnpm run verify` exit 0 (unit 243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101: 63 F1 + 38 F3).
+  - **Overlap to resolve:** before reading the claim table, the branch made small additive edits to paths TASK-0009 claims: root `package.json` (module devDependencies), `pnpm-lock.yaml`, `pnpm-workspace.yaml` (`modules/*`), `tsconfig.json` and `tsconfig.tooling.json` (module references), `vitest.config.ts` (`modules/*/src/**/*.test.ts`). Nothing in `core/**` or `packages/**` was changed. Proposal: the F1 session keeps ownership; at merge time these lines are re-applied on top of whatever F1 has. The Phase 03 session will not edit those files further without a claim.
+  - The vitest `ssr.resolve.conditions` problem was found independently by both sessions; `main`'s fix is kept.
+
 ### CL-0009 — 2026-12-09T16:47Z — Branches deleted after merge; work re-homed
 
 - **From → to:** the Founder → Claude Code (F1 session), plus GitHub state

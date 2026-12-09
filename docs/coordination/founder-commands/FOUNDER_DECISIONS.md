@@ -9,6 +9,16 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0010 — Phase 03 runs in parallel, on its own branch
+
+- **Date:** 2026-12-09T16:30:26Z
+- **Source:** FI-0011, verbatim: "Ovo je za tebe. Claude radi na fazi 2. Ti si napravi branch i tamo kreni to raditi"
+- **Decision:** a separate session (project thread `fgto52`) builds Phase 03 on its own development branch while the Claude Code session continues F1/F2.
+- **Interpretation (Phase 03 session), for the Founder to correct:**
+  - Branch `claude/project-thread-fgto52`, merged forward from `main`; never pushed or merged into `main`.
+  - The F3 entry gate depends on F2 (module engine, entitlements) and on the F1 API. Those parts are built behind ports and reported as BLOCKED, not faked; the phase reports NOT READY until they exist.
+  - This is an exception to the Project/Code role split of FI-0008: that thread implements.
+
 ### FD-0009 — Delete `claude/f1-core-17968332289400` and `claude/model-opus-70bb9x`
 
 - **Date:** 2026-12-09T16:50Z

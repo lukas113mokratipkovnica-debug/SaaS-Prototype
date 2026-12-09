@@ -8,6 +8,28 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0013 — Follow the Founder Command Center and cooperate
+
+- **Received:** 2026-12-09T16:52:20Z, project thread `fgto52` ("Build Phase 03 order and booking workflows"), after the protocol text of FI-0008
+- **Verbatim:** "Ovo je claude kreirao i pridrzavaj se ovih coordinacija i surađujte"
+- **English:** "Claude created this; follow these coordination rules and cooperate."
+- **Tasks / decisions:** TASK-0019 registered here; TASK-0014 updated; file claims in `SHARED_TASKS.md`
+
+### FI-0012 — Tell the F1/F2 session about Phase 03 and ask for advice
+
+- **Received:** 2026-12-09T16:30:46Z, project thread `fgto52`
+- **Verbatim:** "I javi claudu da ces to raditi pitaj ga za savjez"
+- **English:** "And tell Claude that you will be doing this, ask him for advice."
+- **Tasks / decisions:** CL-0003 (message sent 16:31Z); answers read from CL-0004
+
+### FI-0011 — Phase 03 in parallel, on its own branch
+
+- **Received:** 2026-12-09T16:29:16Z (directive) and 16:30:26Z (assignment), project thread `fgto52`
+- **Verbatim (assignment):** "Ovako. Ovo je za tebe. Claude radi na fazi 2. Ti si napravi branch i tamo kreni to raditi"
+- **English:** "So. This is for you. Claude is working on phase 2. Make yourself a branch and start working on it there."
+- **Verbatim excerpt (directive, 16:29:16Z):** "PHASE 03 — FIRST BUSINESS VALUE / REAL END-TO-END OPERATIONS" · "ENTRY GATE Verify F2 provisioning, identity, module/entitlement gates and database isolation." · "EXIT GATE — F3 - Two complete real-backend workflows run from customer UI to staff UI and audit." · "Stop at this phase's exit gate and report readiness for the next phase; do not begin the next phase automatically. A critical failed or unexecuted gate means NOT READY." The full directive is in that thread; it is not stored in the repository.
+- **Tasks / decisions:** FD-0010; TASK-0019; TASK-0014
+
 ### FI-0010 — Delete the superseded branches and continue F1
 
 - **Received:** 2026-12-09T16:50Z (approximately), Claude Code session (F1), in answer to Q-7

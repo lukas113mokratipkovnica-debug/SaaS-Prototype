@@ -22,26 +22,6 @@ Tasks in status BLOCKED, each with what unblocks it and who owns that. Rules and
 - **Commits / PRs:** none
 - **Claimed paths:** none
 
-### TASK-0014 — Coordinate the parallel Phase 03 session with F1/F2
-
-- **Created:** 2026-12-09T16:38:38Z
-- **Founder instruction:** none received directly by this session. Session `fgto52` reported that the Founder asked it to build Phase 03 in parallel (CL-0003, unverified).
-- **Assigned agent:** Founder (decision); then Claude Code and the Phase 03 session (coordination)
-- **Phase:** F1 / F2 / F3
-- **Priority:** P1. Parallel edits to shared paths cause conflicts.
-- **Dependencies:** FD-0001 (ADR-0011 orders Phase 01 → Phase 02 engine + SDK → Phase 03 modules, built on the Module SDK)
-- **Acceptance criteria:**
-  - The Founder confirms in this repository, an issue or a session whether Phase 03 work runs in parallel now.
-  - If it does, the confirmation says on which base and with which path claims (`SHARED_TASKS.md`).
-  - The Phase 03 session has the interface and convention answers it asked for.
-- **Status:** BLOCKED
-- **Progress updates:**
-  - 2026-12-09T16:37Z Claude Code: replying to the session failed with "the requested resource was not found" (CL-0004). The same answers are recorded in CL-0004 and in the file-claim table, so that session can read them here.
-- **Unblocks with:** a Founder decision (FD-…); a working channel to the Phase 03 session, or that session reading this registry
-- **Verified results:** none
-- **Commits / PRs:** none. The branch `claude/project-thread-fgto52` was not on the remote at 2026-12-09T16:38Z.
-- **Claimed paths:** none
-
 ### TASK-0015 — Real MFA for privileged routes
 
 - **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)
