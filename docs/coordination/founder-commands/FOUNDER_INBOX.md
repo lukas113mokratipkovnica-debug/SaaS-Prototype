@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0010 — Delete the superseded branches and continue F1
+
+- **Received:** 2026-12-09T16:50Z (approximately), Claude Code session (F1), in answer to Q-7
+- **Verbatim:** "da, obriši ih i nastavi s F1"
+- **English:** "yes, delete them and continue with F1"
+- **Tasks / decisions:** FD-0009; TASK-0018; TASK-0009 continues
+
 ### FI-0009 — Order of work: protocol first, then F1, then Phase 2
 
 - **Received:** 2026-12-09, shortly before 16:38 UTC, Claude Code session (F1)
