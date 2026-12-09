@@ -25,7 +25,7 @@ openssl rand -hex 24            # run once per password: runtime, migrator, admi
 docker compose -f infra/compose/compose.yaml --env-file .env up -d
 ```
 
-`DATABASE_ADMIN_URL` then uses user `postgres` with `POSTGRES_PASSWORD`.
+`DATABASE_ADMIN_URL` then uses user `postgres` with `POSTGRES_PASSWORD`. The container has no TLS, so append `?sslmode=disable` to all three local URLs (dbmate defaults to `sslmode=require`).
 
 ### Database — option B: local PostgreSQL 16 (used in the cloud session, where the Docker daemon is not running)
 
@@ -57,6 +57,6 @@ Reset local data only: stop the database and remove the local volume or cluster.
 
 ## Next steps (in order, once the directive arrives)
 
-1. Owner: configure branch protection on `main` with required checks `quality`, `integration`, `security` (OD-9), and answer OD-1…OD-5 in `docs/DECISIONS.md`.
+1. Owner: create `main` from this branch and make it the default (today the default branch is `claude/model-opus-70bb9x`); enable branch protection or rulesets (needs GitHub Pro or a public repository) on `main` with required checks `quality`, `integration`, `security` (OD-9), and answer OD-1…OD-5 in `docs/DECISIONS.md`.
 2. F0 remainder: specification traceability matrix (BL-F0-01) and the full-field risk register (BL-F0-02).
 3. F1 Foundation, in this order: query-layer spike (ADR-0004) → identity/tenancy/membership tables with RLS + cross-tenant negative tests → policy/authorization → audit log → action receipts + outbox + worker → Fastify API skeleton with OpenAPI and health probes. Run `/architecture-review` before starting and `/security-audit` before merging each slice.

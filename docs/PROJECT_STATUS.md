@@ -3,7 +3,7 @@
 **Phase:** F0 Discovery / bootstrap — complete except BL-F0-01 (traceability matrix) and BL-F0-02 (full risk register).
 **Product features:** none. **Production readiness:** not claimed; no environment beyond local development exists.
 **Waiting for:** the owner's Master Construction Directive, branch protection on `main`, and open decisions OD-1…OD-5 (`docs/DECISIONS.md`).
-**Branch:** `claude/model-opus-70bb9x` (`main` is protected; no PR opened).
+**Branch:** `claude/model-opus-70bb9x`. Because the repository was empty, the first push made it the **default branch**; no `main` branch exists and no PR was opened.
 
 ## What exists
 
@@ -27,7 +27,7 @@ PASSED: install, format, lint, typecheck, unit (82), hook self-test (74), migrat
 
 - GitHub REST metadata (archived flags, releases, advisories) for third-party repositories could not be collected (403 outside session scope).
 - gitleaks and actionlint live in this session's `~/go/bin` only (BL-INF-05).
-- The guard hooks and settings are defense in depth. Branch protection is the real control and is not configured yet.
+- The guard hooks and settings are defense in depth. Branch protection is the real control and is not configured: no `main` branch exists yet, and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403). Until the owner resolves OD-9, nothing server-side prevents a direct or force push.
 - The security-critical F0 config (hooks, settings, DB roles, CI) was written by one session and has **not** had an independent review yet (BL-SEC-02).
 
 ## Next milestone

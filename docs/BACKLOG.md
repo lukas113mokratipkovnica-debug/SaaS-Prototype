@@ -4,12 +4,12 @@ Prioritized. Phases follow directive §27 (see `docs/ARCHITECTURE.md` §8). P0 =
 
 ## Owner actions (P0, cannot be done by an agent)
 
-| ID        | Item                                                                                                                                    |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| BL-OWN-01 | Branch protection on `main`: PR required, required checks `quality`, `integration`, `security`, no force push, CODEOWNERS review (OD-9) |
-| BL-OWN-02 | Decide OD-1 (first vertical), OD-2 (hosting/region), OD-3 (IdP), OD-5 (model providers + AI budget)                                     |
-| BL-OWN-03 | Issue the Master Construction Directive                                                                                                 |
-| BL-OWN-04 | Enable GitHub private vulnerability reporting and secret scanning push protection                                                       |
+| ID        | Item                                                                                                                                                                                                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BL-OWN-01 | Branch protection on `main`: PR required, required checks `quality`, `integration`, `security`, no force push, CODEOWNERS review (OD-9). Blocked today: no `main` branch exists yet, and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403). Also create `main` and make it the default branch |
+| BL-OWN-02 | Decide OD-1 (first vertical), OD-2 (hosting/region), OD-3 (IdP), OD-5 (model providers + AI budget)                                                                                                                                                                                                                                   |
+| BL-OWN-03 | Issue the Master Construction Directive                                                                                                                                                                                                                                                                                               |
+| BL-OWN-04 | Enable GitHub private vulnerability reporting and secret scanning push protection                                                                                                                                                                                                                                                     |
 
 ## F0 Discovery — remainder
 
@@ -36,14 +36,15 @@ Prioritized. Phases follow directive §27 (see `docs/ARCHITECTURE.md` §8). P0 =
 
 ## Security and supply chain
 
-| ID        | P   | Item                                                                   | Trigger                     |
-| --------- | --- | ---------------------------------------------------------------------- | --------------------------- |
-| BL-SEC-01 | P1  | Threat model (STRIDE) per plane and trust boundary                     | start of F1                 |
-| BL-SEC-02 | P1  | Run `/security-audit` (independent auditor) on the F0 hooks and config | before merging this branch  |
-| BL-SEC-03 | P1  | Semgrep + OSV-Scanner in CI                                            | first application code (F1) |
-| BL-SEC-04 | P2  | SBOM (syft) per build, cosign signing of images                        | first deployable image      |
-| BL-SEC-05 | P1  | Install shellcheck so actionlint checks `run:` scripts                 | next infra change           |
-| BL-SEC-06 | P1  | Private vulnerability reporting enabled (owner)                        | now                         |
+| ID        | P   | Item                                                                                                                                                                                                                                                                                               | Trigger                     |
+| --------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| BL-SEC-01 | P1  | Threat model (STRIDE) per plane and trust boundary                                                                                                                                                                                                                                                 | start of F1                 |
+| BL-SEC-02 | P1  | Run `/security-audit` (independent auditor) on the F0 hooks and config                                                                                                                                                                                                                             | before merging this branch  |
+| BL-SEC-03 | P1  | Semgrep + OSV-Scanner in CI                                                                                                                                                                                                                                                                        | first application code (F1) |
+| BL-SEC-04 | P2  | SBOM (syft) per build, cosign signing of images                                                                                                                                                                                                                                                    | first deployable image      |
+| BL-SEC-05 | P1  | Install shellcheck so actionlint checks `run:` scripts                                                                                                                                                                                                                                             | next infra change           |
+| BL-SEC-06 | P1  | Private vulnerability reporting enabled (owner)                                                                                                                                                                                                                                                    | now                         |
+| BL-SEC-07 | P1  | Guard hook `git-push-protected` matches the whole command line, so a `git commit -m` whose message mentions "push" and a protected branch name is denied (seen 2026-12-09). Match only the arguments of the `git push` segment; add self-test cases. Security-sensitive change: independent review | next hook change            |
 
 ## Infrastructure and environment
 

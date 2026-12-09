@@ -6,4 +6,4 @@
 - Persistent knowledge lives in the repository, not the conversation: update `docs/PROJECT_STATUS.md`, `docs/HANDOFF.md`, `docs/TEST_REPORT.md`, and `docs/DECISIONS.md` when the facts they record change.
 - Read large specification documents by section (Grep for the section, then read the range). Do not re-read them in full each session; the summary lives in `docs/ARCHITECTURE.md`.
 - Language: source code, identifiers, comments, technical docs, commit messages, and API contracts in English. User-facing UI is localized (hr, sl, en).
-- Commits: small, focused, imperative English subject; explain why in the body. Work on the assigned feature branch; `main` is protected.
+- Commits: small, focused, imperative English subject; explain why in the body. Work on the assigned feature branch; treat `main` as protected and never push to it directly.

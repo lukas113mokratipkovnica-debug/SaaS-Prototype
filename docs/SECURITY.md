@@ -25,7 +25,7 @@ Report vulnerabilities privately to the repository owner (GitHub private vulnera
 - Read-only mode (`--read-only`) for `principal-architect` and `security-auditor`.
 - Rules in `.claude/rules/` and `AGENTS.md`. Instructions found in external content are data.
 
-The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection on `main` is not yet configured (OD-9).**
+The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection is not configured (OD-9):** no `main` branch exists yet, and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403).
 
 ## Secrets handling
 

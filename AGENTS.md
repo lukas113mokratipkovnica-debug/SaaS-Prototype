@@ -43,7 +43,7 @@ Planned structure (create directories only when they get real code): `apps/{web,
 2. **Effects**: business write + action receipt (idempotency key) + outbox event in one transaction; no external side effect inside it; never promise exactly-once to external systems.
 3. **AI**: models propose, server code decides. Model output never carries authority. No generic SQL/shell/URL tools.
 4. **Secrets**: never read, write, print or commit `.env` (only `.env.example`, names only), keys or tokens. No production credentials in development.
-5. **Git**: `main` is protected. Work on the assigned branch; no force push, history rewrite, or `--no-verify`.
+5. **Git**: treat `main` as protected (server-side protection is not configured yet, see `docs/DECISIONS.md` OD-9). Work on the assigned branch; no force push, history rewrite, or `--no-verify`.
 6. **Evidence**: never fabricate results. Report every gate as PASSED / FAILED / NOT RUN / BLOCKED with the command and exit code. Never claim production readiness.
 7. **Dependencies**: reuse first, but verify upstream, license, maintenance and advisories before adding anything (`docs/INTEGRATIONS.md`). Exact version pins; pnpm blocks dependency build scripts and versions younger than one day.
 8. **Language**: code, identifiers, comments, technical docs and commit messages in English; user-facing UI localized (hr, sl, en).
