@@ -4,6 +4,32 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0020 — Fix the F1 independent-review findings (M1, L1–L5)
+
+- **Created:** 2026-12-09T17:24Z
+- **Founder instruction:** FI-0014 ("da, pokreni security-auditor pregled"); FI-0015 entry gate ("no security or integrity blockers remain open")
+- **Assigned agent:** Claude Code (implementation); re-review by an agent that did not write the fixes
+- **Phase:** F1 / Amendment Phase 01 (F2 entry gate)
+- **Priority:** P0. Blocks tenant-facing F2 work that builds on the F1 boundary.
+- **Dependencies:** TASK-0010 (findings)
+- **Acceptance criteria:**
+  - **M1:** accepting an invitation re-checks, under the workspace administration lock, that the inviter is still an active member who may grant the role. Deactivation and demotion revoke the member's open invitations that they can no longer grant. `GET /v1/workspaces/:id/invitations` is gated by `members.read`.
+  - **L1:** support actors cannot run any workspace command, core or module.
+  - **L2:** a missing `auth_time` never counts as a recent authentication. Only `mfa` in `amr` counts as multi-factor.
+  - **L3:**
+    - Support grants are bound to the session that opened them, and end with that session.
+    - The admin can revoke a grant.
+    - Support access requires an active workspace and tenant.
+  - **L4:** in-workspace 403/404 denials are stored as security events in a separate transaction.
+  - **L5:** an outbox event that reached its attempt limit is dead-lettered on claim and never re-run.
+  - Each fix has a positive and a negative test. `pnpm run verify` and `pnpm run test:integration` pass. `docs/SECURITY.md`, `docs/TEST_REPORT.md` and `docs/PROJECT_STATUS.md` are updated.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T17:24Z Claude Code: started on `claude/f1-api-179683475822890`.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `core/tenancy/**`, `core/identity/**`, `core/events/**`, `apps/api/**`, `packages/contracts/**`, `database/migrations/**` (F1 range), `tests/integration/**` (TASK-0009 rows; same session)
+
 ### TASK-0009 — F1 remainder: contracts, API, worker, dev IdP, fixtures
 
 - **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)
