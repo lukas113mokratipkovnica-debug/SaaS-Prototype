@@ -1,0 +1,10 @@
+# F8-02-cp-sat-placement: file manifest
+
+Generated 2026-12-09. Each file is the upstream blob at the pinned commit, saved with an added `.txt` suffix. Git blob ids computed from content. Full SHA-256 sums: `../SHA256SUMS`.
+
+| Package file                                                          | Upstream (pinned)                                                                                                                                                                               | Git blob       | SHA-256 (prefix)   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ |
+| `upstream/or-tools/ortools/sat/samples/binpacking_problem_sat.py.txt` | [google/or-tools/ortools/sat/samples/binpacking_problem_sat.py](https://github.com/google/or-tools/blob/100f66e6242ab8bf8d32feb8f3bf086db66ae2b5/ortools/sat/samples/binpacking_problem_sat.py) | `29bbe84da17e` | `7570bea815e18ece` |
+| `upstream/or-tools/ortools/sat/samples/bin_packing_sat.py.txt`        | [google/or-tools/ortools/sat/samples/bin_packing_sat.py](https://github.com/google/or-tools/blob/100f66e6242ab8bf8d32feb8f3bf086db66ae2b5/ortools/sat/samples/bin_packing_sat.py)               | `8477160ea343` | `1e5c0d4acf895105` |
+| `upstream/or-tools/ortools/sat/samples/multiple_knapsack_sat.py.txt`  | [google/or-tools/ortools/sat/samples/multiple_knapsack_sat.py](https://github.com/google/or-tools/blob/100f66e6242ab8bf8d32feb8f3bf086db66ae2b5/ortools/sat/samples/multiple_knapsack_sat.py)   | `3f3b3e567a7f` | `46eeb3921c28fc0e` |
+| `upstream/or-tools/ortools/sat/samples/assignment_groups_sat.py.txt`  | [google/or-tools/ortools/sat/samples/assignment_groups_sat.py](https://github.com/google/or-tools/blob/100f66e6242ab8bf8d32feb8f3bf086db66ae2b5/ortools/sat/samples/assignment_groups_sat.py)   | `2ea4fc973b0c` | `c4d202460a4b09d3` |
