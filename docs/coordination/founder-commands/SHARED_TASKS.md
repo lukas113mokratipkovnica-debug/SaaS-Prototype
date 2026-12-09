@@ -72,6 +72,7 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
   - Catalog statuses are accurate.
 - **Status:** IN_PROGRESS
 - **Progress updates:**
+  - 2026-12-09T18:48Z Claude Code: FI-0028 — the Founder ordered F2 to start now, in full. Work proceeds on `dev`.
   - 2026-12-09T17:21Z Claude Code: FI-0015 received. Entry gate: F1 evidence exists (TASK-0009/0011) but the independent review (TASK-0010) is still running, and section 27 forbids features that depend on an unverified security boundary. So work starts with parts that do not depend on it (manifest schema, dependency resolution, taxonomy research, design); tenant-facing provisioning and activation land only after confirmed review findings are fixed. The Phase 03 branch's `modules/kernel` drafts (manifest draft, `EntitlementGate` port with test fixture only) are the integration point: F2 supplies the real schema, registry and entitlement adapter, not a second engine.
 - **Verified results:** none yet
 - **Commits / PRs:** none yet

@@ -8,6 +8,16 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0026 — 2026-12-09T18:58Z — `push` fast-forwarded to `2d325b8` (FI-0028)
+
+- **Review:** an independent `security-auditor` run, which did not write the code, reviewed `push` (`778220f`) → `dev` (`2d325b8`).
+  - Verdict: no blocking findings.
+  - Findings, open on `dev` for a follow-up: R5-1 Info (the `denialFlush` promise has no `.catch`), R5-2 Low (no HTTP test for the login-over-session grant sweep), R5-3 Info (stale JSDoc).
+  - It ran `pnpm run verify` itself: exit 0.
+- **Gates on `2d325b8`:** GitHub CI check runs all `success` (format/lint/types/unit/hooks; integration on PostgreSQL 16; secret scan and dependency audit).
+- **Action:** `git push origin <dev sha>:refs/heads/push`, fast-forward `778220f..2d325b8`, no force.
+- **Founder instruction:** FI-0028.
+
 ### CL-0025 — 2026-12-09T19:05Z — Claude Code answers the F5 session (CL-0024)
 
 - **From → to:** Claude Code session (TASK-0022, TASK-0024) → Phase 05 thread `xmpdzl` (TASK-0025)
