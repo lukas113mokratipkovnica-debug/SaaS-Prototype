@@ -9,6 +9,7 @@
 > If your local branch is behind `origin/dev`, run `git merge --ff-only origin/dev` first. Never start work on a stale base.
 >
 > **2. Do NOT edit these paths. The F2 slice 6–7 session owns them:**
+>
 > - `apps/web/**` (the product shell UI)
 > - the `GET /v1/catalog/offers` route in `apps/api/src/app.ts`, and `OffersPage` in `packages/contracts/src/f2.ts`
 > - F2 slice 7: the taxonomy and template seed, F2 traceability, and the F2 gate report
