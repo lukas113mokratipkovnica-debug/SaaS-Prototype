@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   assertCurrency,
   assertMinor,
@@ -22,17 +22,8 @@ import {
 /** Digital Catalogue (#20): sellable products and bookable services with current prices. */
 export const MODULE_ID = 'mod.digital-catalogue';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Digital Catalogue',
-  kind: 'horizontal',
-  dependsOn: ['mod.stock-management'],
-  permissions: ['catalog.read', 'catalog.manage'],
-  ownsTables: ['app.catalog_items'],
-  emits: ['catalog_item.created.v1', 'catalog_item.updated.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export interface CatalogItem {
   id: string;

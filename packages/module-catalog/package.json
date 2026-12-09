@@ -19,6 +19,16 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "@saas/mod-booking": "workspace:*",
+    "@saas/mod-catalog": "workspace:*",
+    "@saas/mod-customer-profiles": "workspace:*",
+    "@saas/mod-inventory": "workspace:*",
+    "@saas/mod-orders": "workspace:*",
+    "@saas/mod-staff": "workspace:*",
+    "@saas/mod-tasks": "workspace:*",
+    "@saas/mod-webchat": "workspace:*",
+    "@saas/module-kernel": "workspace:*",
+    "@saas/module-sdk": "workspace:*",
     "@saas/modules": "workspace:*"
   }
 }

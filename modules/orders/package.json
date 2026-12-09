@@ -27,6 +27,7 @@
     "@saas/module-kernel": "workspace:*",
     "@saas/mod-catalog": "workspace:*",
     "@saas/mod-customer-profiles": "workspace:*",
-    "@saas/mod-inventory": "workspace:*"
+    "@saas/mod-inventory": "workspace:*",
+    "@saas/module-sdk": "workspace:*"
   }
 }

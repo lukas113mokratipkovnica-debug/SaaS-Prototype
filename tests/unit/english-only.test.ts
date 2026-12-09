@@ -36,6 +36,11 @@ describe('english-only scanner', () => {
     expect(scanFile('docs/specifications/plan.md', 'lokalizacija HR/SL/EN')).toEqual([]);
     expect(scanFile('docs/coordination/founder-commands/FOUNDER_INBOX.md', '"Nema hrvatskog"')).toEqual([]);
     expect(scanFile('image.png', 'š')).toEqual([]);
+    // An applied migration is history; the later migration narrows the rule.
+    expect(scanFile('database/migrations/20261230090000_f4_digital_workforce.sql', "CHECK (locale IN ('hr'))")).toEqual(
+      [],
+    );
+    expect(scanFile('database/migrations/20270101000000_other.sql', "CHECK (locale IN ('hr'))")).toHaveLength(1);
   });
 
   it('finds nothing in the repository', () => {

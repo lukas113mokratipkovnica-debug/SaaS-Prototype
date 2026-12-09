@@ -4,7 +4,7 @@ import type { Tx } from '@saas/db';
 import { lockItemsForSale } from '@saas/mod-catalog';
 import { findProfileForUser, getProfileById, resolveCustomerFor } from '@saas/mod-customer-profiles';
 import { consumeForOrder, InsufficientStockError, onHandFor, reverseForOrder } from '@saas/mod-inventory';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   forbidden,
@@ -31,21 +31,8 @@ export * from './state.js';
 /** Orders (#19): Workflow A, order to fulfilment. Single source of truth for orders. */
 export const MODULE_ID = 'mod.orders';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Orders',
-  kind: 'horizontal',
-  dependsOn: ['mod.digital-catalogue', 'mod.customer-profiles', 'mod.stock-management'],
-  permissions: ['orders.read', 'orders.manage', 'orders.place_own', 'orders.read_own'],
-  ownsTables: ['app.orders', 'app.order_items', 'app.order_status_changes', 'app.order_counters'],
-  emits: ['order.submitted.v1', 'order.status_changed.v1'],
-  blockedOn: [
-    'F2 module registry/entitlements (EntitlementGate adapter)',
-    'F1 apps/api routes and session-based actor resolution',
-    'Payments (#24, phase C): orders are not paid online; no money moves',
-  ],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export interface OrderLineView {
   lineNo: number;
@@ -484,6 +471,7 @@ export async function listOrders(
 ): Promise<OrderView[]> {
   requireAnyPermission(actor, ['orders.read']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<OrderRow>(
       `SELECT ${ORDER_COLUMNS} FROM app.orders
         WHERE workspace_id = $1 AND ($2::text[] IS NULL OR status = ANY($2::text[]))
@@ -503,6 +491,7 @@ export async function listOrders(
 export async function listMyOrders(deps: ModuleDeps, actor: WorkspaceActor): Promise<OrderView[]> {
   requireAnyPermission(actor, ['orders.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const profile = await findProfileForUser(tx, actor.workspaceId, actor.userId);
     if (!profile) return [];
     const { rows } = await tx.query<OrderRow>(
@@ -523,6 +512,7 @@ export async function listMyOrders(deps: ModuleDeps, actor: WorkspaceActor): Pro
 export async function getOrder(deps: ModuleDeps, actor: WorkspaceActor, orderId: string): Promise<OrderView> {
   const scope = requireAnyPermission(actor, ['orders.read', 'orders.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     if (!UUID.test(orderId)) throw notFound('order');
     const view = await readOrder(tx, actor.workspaceId, orderId);
     if (!view) throw notFound('order');
@@ -547,6 +537,7 @@ export async function getOrderTimeline(
 ): Promise<StatusChange[]> {
   await getOrder(deps, actor, orderId); // same visibility rules
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{ from_status: OrderStatus | null; to_status: OrderStatus; occurred_at: Date }>(
       `SELECT from_status, to_status, occurred_at FROM app.order_status_changes
         WHERE workspace_id = $1 AND order_id = $2 ORDER BY occurred_at, id`,

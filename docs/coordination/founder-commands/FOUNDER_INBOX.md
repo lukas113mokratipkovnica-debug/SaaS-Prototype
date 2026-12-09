@@ -8,12 +8,42 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0040 — Promote F1–F4 to `push` once finished, after thorough testing
+
+- **Received:** 2026-12-09, about 22:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
+- **Verbatim:** "Ovako. Ako si zavrsio. Pushaj f1 f2 f3 i f4 u push ali prije sve kvalitetno testiraj"
+- **Reading (Claude Code):** conditional. `push` is fast-forwarded from `dev` only when F1–F4 are finished on `dev` and every gate is tested (FI-0039, PROTOCOL §2a). Claude Code first integrates F4 (`project-dev-2`) into the F2 line, runs every gate locally and in CI, and asks for an independent review. Then it reports to the Founder which phases meet their exit gates. Where a gate is still open (F2 UI and seed, F4 real inference), it asks before promoting.
+- **Tasks:** TASK-0013 (F2), TASK-0022 (F3/F4)
+
+### FI-0039 — All work on `dev`; promote to `push` once F1–F4 are done on `dev`
+
+- **Received:** 2026-12-09, about 22:05Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
+- **Verbatim:** "Sve sta se treba pushat ide na push granu sve sto se radi je u dev grani. U dev grani ako imas gotove od f1-f4 onda se pusha u push granu."
+- **Reading (Claude Code):** confirms the branch model (FI-0019, PROTOCOL §2a). Work in progress lands on `dev`, not on a session branch alone. `push` is advanced from `dev` (fast-forward) only when F1–F4 are finished on `dev`, with all gates green and an independent review. F2 is not finished yet (slices 6–7), and F3/F4 are not yet merged into `dev`, so `push` stays at `2d325b8` for now. ENGINEER (Claude Code) → FOUNDER: `dev` was fast-forwarded to `f6bb4b9` (the reviewed F2 fixes and the F3 module manifests).
+- **Tasks:** TASK-0013 (F2), TASK-0022 (F3/F4)
+
+### FI-0038 — Do not touch F5–F8: another session prepares their code
+
+- **Received:** 2026-12-09, about 21:50Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder
+- **Verbatim:** "Ovako. Da citas malo uputsva bi znao. F5-f8 ti drugi priprema kodove stoga ne diraj dok ti ne kazu"
+- **Reading (Claude Code):** this session does not work on F5–F8 (branches `f5`, `f6`, later `f7`, `f8`, and their claimed paths) until the Founder or the coordinating session says so. It works on F2, then F3 and F4 (FI-0037, TASK-0022). It had not touched F5–F8; the "F1–F7" in its report were review finding numbers, now renamed N1–N7.
+- **Tasks:** none new; TASK-0025, TASK-0028 and TASK-0030 stay with their sessions
+
+### FI-0037 — Finish F2, then F3 and F4; restore the toolset; review and fix the F2 code
+
+- **Received:** 2026-12-09, 21:09Z–21:15Z (approximate), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (branch `claude/f2-kod-zavrsavanje-3u61c1`), directly from the Founder, in three messages:
+  - "Ovako. Istrazi mi sta je zadnje napravljeno u ovom kodu, ako nemas nista nastavi tamo gdje si stao da f2 i idemo sloziti f2 kod do kraja, pa idemo do f3 i na kraju f4"
+  - "Restore and activate the F2 V2.1 development toolset: Feature Dev, Frontend Design, Design Superpowers, Fastify Skill, Context7, Playwright and GitHub. Load all existing repository skills, plugins, agents, hooks and permanent instructions. Verify availability and continue from the last completed milestone. Do not repeat completed work."
+  - "Ovako. Ne dupliciras posao ali popravi ako je sta sjebano jer je haiku programirao a ne vjerujem mu bas"
+- **Reading (Claude Code):** continue F2 from the last pushed milestone (slice 5, `2b86a23`), review slices 2–5 because the Founder does not trust the session that wrote them, fix defects without rewriting working code, finish F2, then F3 and F4 (TASK-0022). The listed plugins exist in the Anthropic plugin directory but are not enabled on the account; the Founder enables them on claude.ai. Context7's host is blocked by the environment's network policy.
+- **Tasks:** TASK-0013 (F2), TASK-0022 (F3/F4 takeover)
+
 ### FI-0036 — Resume Phase 05 on a branch named `f5`; F5–F8 open-source guide
 
 - **Received:** 2026-12-09T20:17:29Z, project chat, relayed to the Phase 05 thread `xmpdzl`, with the attachment "SaaS_Prototype_F5_F8_Open_Source_Integration_Guide.pdf"
 - **Verbatim:** "Meanwhile mi nastavljamo sa istrazivanjem od f5 do f8. Ovo ti je komplet od f5 do f8 opensource kod. Ti sad napravi za svakog poseban branch sa imenom f5 i kreni tamo raditi. Vidim da vec f5 imas"
 - **Context:** lifts the Founder's stop of 2026-12-09T19:01:08Z ("Stop") for TASK-0025. Read as: one branch per phase, named after the phase; work starts on `f5` now, `f6`–`f8` are created when their phase starts. The guide is research input (Temporal samples, OPA library, Alertmanager, Chaos Mesh as pattern references); its URLs are unverified by its own statement.
-- **Tasks:** TASK-0025
+- **Tasks:** TASK-0025 (F5, branch `f5`); TASK-0030 (F6, branch `f6`, started by the F6 project thread on the coordinator's relay of this same message)
 
 ### FI-0035 — Standing role: ENGINEER assembles what RESEARCHER delivers
 

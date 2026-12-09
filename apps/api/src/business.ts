@@ -47,6 +47,7 @@ import {
 import { ForbiddenError } from '@saas/tenancy';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
+import { productionEntitlementGate } from '@saas/modules';
 import type { ModuleRegistration, ModuleRouteContext } from './module-host.js';
 
 /**
@@ -57,8 +58,14 @@ import type { ModuleRegistration, ModuleRouteContext } from './module-host.js';
  * entitlements again inside its own workspace transaction. Writes need an Idempotency-Key and are
  * refused for support access before any module code runs.
  *
- * There is no production entitlement adapter until Phase 02 (ADR-0030): `businessModules` needs an
- * `EntitlementGate`, and `server.ts` does not mount these routes until one exists.
+ * Entitlements: `server.ts` mounts these routes with `productionBusinessModules`, which uses the F2
+ * production gate (`@saas/modules`, ADR-0020 §7): a module answers only in an active workspace with an
+ * active installation under an active subscription whose plan includes it. Every module command AND
+ * read checks the gate inside its own workspace transaction, before any lookup (review finding R1).
+ * Exempt by design: `operations` (settings, opening hours) and `notifications` (own in-app inbox)
+ * belong to the workspace kernel, not to a catalog module; they are guarded by membership,
+ * permissions and `withWorkspace`, which refuses an inactive tenant or workspace. Tests may pass
+ * their own gate.
  */
 export interface BusinessModuleOptions {
   entitlements: EntitlementGate;
@@ -108,6 +115,13 @@ const Items = {
 const Slots = ItemsOf(SlotView);
 const Bookings = ItemsOf(BookingView);
 const Notifications = ItemsOf(NotificationView);
+
+/** The F3 routes behind the F2 production entitlement gate. This is what `server.ts` mounts. */
+export function productionBusinessModules(
+  options: Omit<BusinessModuleOptions, 'entitlements'> = {},
+): ModuleRegistration[] {
+  return businessModules({ ...options, entitlements: productionEntitlementGate });
+}
 
 export function businessModules(options: BusinessModuleOptions): ModuleRegistration[] {
   return [

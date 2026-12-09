@@ -5,6 +5,7 @@ packages:
   - core/*
   - apps/*
   - modules/*
+  - intelligence/*
 
 # Supply-chain hardening (pnpm >= 10.26):
 # - dependency lifecycle scripts never run unless explicitly allowed here

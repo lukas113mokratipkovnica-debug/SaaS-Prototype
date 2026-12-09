@@ -4,9 +4,10 @@ import { forbidden } from './errors.js';
 /**
  * Entitlement port (ADR-0030). Phase 02 owns module installation and entitlements (template and
  * module registry). The F3 modules only ask "is module X enabled for this workspace?" through this
- * port, inside the business transaction.
+ * port, inside the business transaction: every command and every read of a catalog module calls
+ * `requireEntitlement` first, so a disabled module neither runs nor serves data.
  *
- * There is deliberately NO production adapter here: F2 provides it. Tests use
+ * The production adapter lives in F2 (`productionEntitlementGate` in `@saas/modules`). Tests use
  * `fixtureEntitlements`, which is labelled as a test fixture and must never be wired into an app.
  */
 export interface EntitlementGate {

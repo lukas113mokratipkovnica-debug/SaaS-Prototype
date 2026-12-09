@@ -8,6 +8,36 @@
   "references": [
     {
       "path": "../../core/modules"
+    },
+    {
+      "path": "../../modules/kernel"
+    },
+    {
+      "path": "../../packages/module-sdk"
+    },
+    {
+      "path": "../../modules/catalog"
+    },
+    {
+      "path": "../../modules/customers"
+    },
+    {
+      "path": "../../modules/inventory"
+    },
+    {
+      "path": "../../modules/orders"
+    },
+    {
+      "path": "../../modules/booking"
+    },
+    {
+      "path": "../../modules/staff"
+    },
+    {
+      "path": "../../modules/tasks"
+    },
+    {
+      "path": "../../modules/webchat"
     }
   ]
 }

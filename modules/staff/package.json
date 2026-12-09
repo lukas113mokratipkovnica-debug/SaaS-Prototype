@@ -21,6 +21,7 @@
   "dependencies": {
     "@saas/authorization": "workspace:*",
     "@saas/db": "workspace:*",
-    "@saas/module-kernel": "workspace:*"
+    "@saas/module-kernel": "workspace:*",
+    "@saas/module-sdk": "workspace:*"
   }
 }

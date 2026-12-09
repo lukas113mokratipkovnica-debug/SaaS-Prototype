@@ -21,6 +21,8 @@ secrets/
 
 # Local Claude Code overrides (personal, never shared)
 .claude/settings.local.json
+# Temporary git worktrees of isolated agent runs (never project content)
+.claude/worktrees/
 CLAUDE.local.md
 
 # Logs and OS files

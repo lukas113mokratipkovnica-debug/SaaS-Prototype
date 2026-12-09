@@ -4,6 +4,22 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0030 — F6 Learning: independent foundation on branch `f6`
+
+- **Created:** 2026-12-09T20:35Z
+- **Founder instruction:** FI-0036 (one branch per phase F5–F8; Founder-approved)
+- **Assigned agent:** ENGINEER (Claude Code, F6 project thread). Review: security-auditor agent, then the Founder.
+- **Phase:** F6 Learning
+- **Priority:** P2 (F4 and F5 are unfinished)
+- **Dependencies:** F4 (`project-dev-2`, TASK-0021) model gateway and memory; F5 (TASK-0025) durable tasks. F6 builds against interfaces only and marks dependent parts BLOCKED.
+- **Acceptance criteria (§27 F6 row):** validated feedback (consent, redaction), knowledge provenance and workspace-scoped RAG retrieval, forecasting baseline with backtest, evaluation registry with frozen suites and a promotion gate. Exit gate: measurable improvement or a documented no-go without regression. No model download or training without the Founder's approval.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T20:35Z ENGINEER → FOUNDER: branch `f6` from `dev` `2f37aa3`; task and paths claimed.
+- **Verified results:** none yet
+- **Commits / PRs:** `f6`
+- **Claimed paths:** `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`; additive root-file lines (CL-0030)
+
 ### TASK-0029 — ENGINEER: retrieve, validate and assemble RESEARCHER deliveries (standing)
 
 - **Created:** 2026-12-09T19:32Z

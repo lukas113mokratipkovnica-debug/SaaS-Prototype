@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   hasModulePermission,
@@ -27,26 +27,8 @@ import { findProfileForUser, getProfileById } from '@saas/mod-customer-profiles'
  */
 export const MODULE_ID = 'mod.web-chat';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Web Chat',
-  kind: 'horizontal',
-  dependsOn: ['mod.customer-profiles'],
-  permissions: ['conversations.handle', 'conversations.start_own', 'conversations.read_own'],
-  ownsTables: ['app.conversations', 'app.conversation_messages'],
-  emits: [
-    'conversation.started.v1',
-    'conversation.message_added.v1',
-    'conversation.assigned.v1',
-    'conversation.closed.v1',
-  ],
-  blockedOn: [
-    'F2 module registry/entitlements (EntitlementGate adapter)',
-    'F1 apps/api routes',
-    'F4 AI gateway for assistant answers',
-  ],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export const CHAT_LIMITS = {
   /** Messages one sender may post per rolling minute (all conversations of the workspace). */
@@ -388,6 +370,7 @@ export async function closeConversation(
 export async function listInbox(deps: ModuleDeps, actor: WorkspaceActor, limit = 50): Promise<Conversation[]> {
   requirePermission(actor, 'conversations.handle');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ConversationRow>(
       `SELECT ${COLUMNS} FROM app.conversations WHERE workspace_id = $1 AND status <> 'closed'
         ORDER BY (status = 'waiting_for_staff') DESC, updated_at DESC, id LIMIT $2`,
@@ -400,6 +383,7 @@ export async function listInbox(deps: ModuleDeps, actor: WorkspaceActor, limit =
 export async function listMyConversations(deps: ModuleDeps, actor: WorkspaceActor): Promise<Conversation[]> {
   requirePermission(actor, 'conversations.read_own');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const me = await findProfileForUser(tx, actor.workspaceId, actor.userId);
     if (!me) return [];
     const { rows } = await tx.query<ConversationRow>(
@@ -418,6 +402,7 @@ export async function getThread(
 ): Promise<{ conversation: Conversation; messages: ChatMessage[] }> {
   requireAnyPermission(actor, ['conversations.handle', 'conversations.read_own']);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { conversation, access } = await loadForActor(tx, actor, conversationId, false);
     const { rows } = await tx.query<{
       id: string;

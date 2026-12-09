@@ -22,6 +22,15 @@ const SKIP_FILES = new Set(['pnpm-lock.yaml', 'scripts/lib/english-only.mjs', 't
  */
 const TOOLING_EXCEPTIONS = new Set(['.claude/hooks/lib/effort.mjs', '.claude/hooks/selftest.mjs']);
 
+/**
+ * Applied migrations are history and are never edited. Each entry names the later migration that
+ * supersedes its language rule; only the listed rule is skipped in that file.
+ */
+const SUPERSEDED_MIGRATIONS = new Map([
+  // locale IN ('hr', 'sl', 'en') is narrowed to 'en' by 20270108230000_f4_english_only_locale.sql.
+  ['database/migrations/20261230090000_f4_digital_workforce.sql', 'locale-code'],
+]);
+
 const CODE = /\.(?:[cm]?[jt]sx?|json|sql|ya?ml|toml|html|css)$/;
 const DOCS = /\.(?:md|mdx|txt)$/;
 
@@ -45,7 +54,10 @@ export function scanFile(path, content) {
   const found = [];
   content.split('\n').forEach((text, index) => {
     if (ALLOWED_LINE.test(text)) return;
-    const hit = (rule) => found.push({ path, line: index + 1, rule, text: text.trim().slice(0, 160) });
+    const hit = (rule) => {
+      if (SUPERSEDED_MIGRATIONS.get(path) === rule) return;
+      found.push({ path, line: index + 1, rule, text: text.trim().slice(0, 160) });
+    };
     if (isCode && LOCALE_CODE.test(text)) hit('locale-code');
     if (isCode && FOREIGN_LETTERS.test(text)) hit('foreign-letters');
     if (LANGUAGE_RULE.test(text)) hit('language-rule');

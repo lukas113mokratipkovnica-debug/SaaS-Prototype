@@ -20,7 +20,7 @@ export interface ResolveRequest {
   /** Registered versions of all modules (any status; the resolver filters by `activatable`). */
   catalog: readonly RegisteredVersion[];
   /** Modules to add, optionally with a range (default: any activatable version). */
-  requested: readonly { module: string; range?: string }[];
+  requested: readonly { module: string; range?: string | undefined }[];
   /** Modules already installed in the workspace; their version is fixed. */
   installed?: readonly { module: string; version: string }[];
   /** Statuses that may be activated in this context (e.g. `available`, plus `tested` for pre-release plans). */

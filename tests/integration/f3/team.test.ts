@@ -475,10 +475,11 @@ describe('operational overview and team isolation', () => {
   it('counts what needs attention today, for leads only', async () => {
     const overview = await getOperationalOverview(deps, a.lead);
     expect(overview.timeZone).toBe('Europe/Zagreb');
-    expect(overview.tasks.open).toBeGreaterThanOrEqual(2);
-    expect(overview.tasks.overdue).toBeGreaterThanOrEqual(1);
+    expect(overview.tasks?.open).toBeGreaterThanOrEqual(2);
+    expect(overview.tasks?.overdue).toBeGreaterThanOrEqual(1);
     expect(overview.chatsWaiting).toBeGreaterThanOrEqual(1);
-    expect(overview.orders).toEqual({ submitted: 0, confirmed: 0, inProgress: 0 });
+    // mod.orders is not enabled in this workspace (TEAM_MODULES): no number is shown for it.
+    expect(overview.orders).toBeNull();
     await expectDomainError(getOperationalOverview(deps, a.op1), 'permission_denied');
     await expectDomainError(getOperationalOverview(deps, a.customer), 'permission_denied');
   });
@@ -499,6 +500,17 @@ describe('operational overview and team isolation', () => {
       startConversation(off, a.customer, { topic: 'general', body: 'x' }, meta('c')),
       'module_not_enabled',
     );
+    // Reads refuse too (review finding R1), and the overview shows no number for a disabled module.
+    await expectDomainError(listRoster(off, a.owner, at(0, 0), at(7, 0)), 'module_not_enabled');
+    await expectDomainError(listTasks(off, a.owner), 'module_not_enabled');
+    await expectDomainError(listInbox(off, a.op2), 'module_not_enabled');
+    const partial = await getOperationalOverview(depsFor({ [a.org.workspaceId]: ['mod.task-management'] }), a.lead);
+    expect(partial.tasks?.open).toBeGreaterThanOrEqual(2);
+    expect(partial.orders).toBeNull();
+    expect(partial.appointmentsToday).toBeNull();
+    expect(partial.shiftsToday).toBeNull();
+    expect(partial.chatsWaiting).toBeNull();
+    expect(partial.lowStockItems).toBeNull();
   });
 
   it('never resolves workspace A objects from workspace B', async () => {

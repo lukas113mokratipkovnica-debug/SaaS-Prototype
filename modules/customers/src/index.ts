@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   forbidden,
@@ -19,17 +19,8 @@ import {
 /** Customer Profiles (#08): the single source of truth for who a customer is in a workspace. */
 export const MODULE_ID = 'mod.customer-profiles';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Customer Profiles',
-  kind: 'horizontal',
-  dependsOn: [],
-  permissions: ['customers.read', 'customers.manage', 'customers.notes'],
-  ownsTables: ['app.customer_profiles', 'app.customer_notes'],
-  emits: ['customer.created.v1', 'customer.updated.v1', 'customer.note_added.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export interface CustomerProfile {
   id: string;
@@ -294,6 +285,7 @@ export async function addCustomerNote(
 export async function listCustomers(deps: ModuleDeps, actor: WorkspaceActor, limit = 50): Promise<CustomerProfile[]> {
   requirePermission(actor, 'customers.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ProfileRow>(
       `SELECT ${COLUMNS} FROM app.customer_profiles WHERE workspace_id = $1 ORDER BY display_name, id LIMIT $2`,
       [actor.workspaceId, Math.min(Math.max(limit, 1), 200)],
@@ -303,7 +295,10 @@ export async function listCustomers(deps: ModuleDeps, actor: WorkspaceActor, lim
 }
 
 export async function getMyProfile(deps: ModuleDeps, actor: WorkspaceActor): Promise<CustomerProfile | null> {
-  return runQuery(deps, actor, (tx) => findProfileForUser(tx, actor.workspaceId, actor.userId));
+  return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
+    return findProfileForUser(tx, actor.workspaceId, actor.userId);
+  });
 }
 
 /** Notes are staff-only. RLS additionally hides other authors' private notes. */
@@ -314,6 +309,7 @@ export async function listCustomerNotes(
 ): Promise<CustomerNote[]> {
   requirePermission(actor, 'customers.notes');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{
       id: string;
       customer_id: string;

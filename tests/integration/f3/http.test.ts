@@ -3,7 +3,7 @@
 // as app_runtime. Each route group has a positive test and unauthenticated, unauthorized,
 // cross-tenant or not-entitled twins. SYNTHETIC TEST DATA ONLY. Fails, never skips, without a DB.
 import { randomUUID } from 'node:crypto';
-import { buildApp, businessModules, createOidcLogin, loadApiConfig } from '@saas/api';
+import { buildApp, businessModules, createOidcLogin, loadApiConfig, productionBusinessModules } from '@saas/api';
 import { createSession, csrfTokenFor, provisionUser, type VerifiedLogin } from '@saas/identity';
 import type { EntitlementGate } from '@saas/module-kernel';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
@@ -424,5 +424,116 @@ describe('support access over HTTP', () => {
       body: { sku: `S-${suffix()}`, kind: 'product', name: 'Support item', priceMinor: 1, currency: 'EUR' },
     });
     expect(write.statusCode).toBe(403);
+  });
+});
+
+/**
+ * Every module read, not only the commands, goes through the entitlement gate (review finding R1):
+ * a workspace that is not entitled, or whose module was disabled, gets module_not_enabled before any
+ * lookup, so a disabled module neither serves data nor reveals which ids exist. Operations settings
+ * and own notifications belong to the workspace kernel, not to a catalog module, and stay available.
+ */
+const readRoutes = (base: string) => {
+  const day = new Date(Date.now() + 86_400_000);
+  const from = new Date(day.getTime() - 3_600_000).toISOString();
+  const to = new Date(day.getTime() + 3_600_000).toISOString();
+  const id = randomUUID();
+  return {
+    staff: [
+      `${base}/catalog/items`,
+      `${base}/customers/`,
+      `${base}/orders/`,
+      `${base}/orders/${id}`,
+      `${base}/orders/${id}/timeline`,
+      `${base}/booking/resources`,
+      `${base}/booking/availability?resourceId=${id}&serviceId=${randomUUID()}&date=${localDate('UTC', 1)}`,
+      `${base}/booking/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      `${base}/booking/bookings/${id}`,
+    ],
+    customer: [`${base}/customers/me`, `${base}/orders/mine`, `${base}/booking/bookings/mine`],
+  };
+};
+
+describe('module reads behind the entitlement gate (R1)', () => {
+  it('refuses every module read in a workspace that is not entitled, and after a module is disabled', async () => {
+    const c = await newOrg('f3gate');
+    const routes = readRoutes(c.base);
+    for (const [user, urls] of [
+      [c.owner, routes.staff],
+      [c.customer, routes.customer],
+    ] as const) {
+      for (const url of urls) {
+        const res = await call('GET', url, user);
+        expect(res.statusCode, url).toBe(403);
+        expect(errorOf(res).details?.reason, url).toBe('module_not_enabled');
+      }
+    }
+    // Entitled: the reads answer. Disabled again: they refuse again (disable stops execution).
+    enabled.set(c.workspaceId, new Set(ALL_MODULES));
+    expect((await call('GET', `${c.base}/orders/`, c.owner)).statusCode).toBe(200);
+    expect((await call('GET', `${c.base}/customers/me`, c.customer)).statusCode).toBe(200);
+    enabled.set(c.workspaceId, new Set(ALL_MODULES.filter((m) => m !== 'mod.orders')));
+    const disabled = await call('GET', `${c.base}/orders/`, c.owner);
+    expect(disabled.statusCode).toBe(403);
+    expect(errorOf(disabled).details?.reason).toBe('module_not_enabled');
+    expect((await call('GET', `${c.base}/customers/me`, c.customer)).statusCode).toBe(200);
+  });
+
+  it('keeps the workspace kernel routes available without a module: own notifications and settings', async () => {
+    const c = await newOrg('f3kernel');
+    expect((await call('GET', `${c.base}/notifications/mine`, c.customer)).statusCode).toBe(200);
+    const settings = await call('PUT', `${c.base}/operations/settings`, c.owner, {
+      key: key(),
+      body: DEFAULT_SETTINGS,
+    });
+    expect(settings.statusCode).toBe(200);
+    expect((await call('GET', `${c.base}/operations/settings`, c.owner)).statusCode).toBe(200);
+  });
+});
+
+describe('the routes server.ts mounts: F3 behind the F2 production entitlement gate', () => {
+  it('refuses a module that has no active installation under an active plan', async () => {
+    const prod = await buildApp({
+      config: loadApiConfig({
+        APP_ENV: 'test',
+        NODE_ENV: 'test',
+        DATABASE_URL: requireEnv('DATABASE_URL'),
+        API_PUBLIC_ORIGIN: API_ORIGIN,
+        WEB_ORIGIN,
+        OIDC_ISSUER: ISSUER,
+        OIDC_CLIENT_ID: 'f3-http-test',
+      }),
+      pool: runtimePool,
+      logger: false,
+      modules: productionBusinessModules(),
+      oidc: createOidcLogin({
+        issuer: new URL(ISSUER),
+        clientId: 'f3-http-test',
+        redirectUri: `${API_ORIGIN}/cb`,
+        allowInsecure: false,
+      }),
+    });
+    try {
+      // Workspace "a" works under the test gate above, but has no installation in the module engine:
+      // every module read refuses, not only the catalog (R1).
+      const routes = readRoutes(a.base);
+      for (const [user, urls] of [
+        [a.owner, routes.staff],
+        [a.customer, routes.customer],
+      ] as const) {
+        for (const url of urls) {
+          const res = await prod.inject({
+            method: 'GET',
+            url,
+            headers: { cookie: user.cookie },
+            remoteAddress: user.ip,
+          });
+          expect(res.statusCode, url).toBe(403);
+          expect(errorOf(res).details?.reason, url).toBe('module_not_enabled');
+        }
+      }
+    } finally {
+      await prod.close();
+    }
   });
 });

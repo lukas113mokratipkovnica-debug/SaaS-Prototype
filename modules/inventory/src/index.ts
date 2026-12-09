@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   fromBigint,
@@ -22,17 +22,8 @@ import {
  */
 export const MODULE_ID = 'mod.stock-management';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Stock Management',
-  kind: 'horizontal',
-  dependsOn: [],
-  permissions: ['inventory.read', 'inventory.manage'],
-  ownsTables: ['app.stock_items', 'app.stock_movements'],
-  emits: ['stock_item.created.v1', 'stock.moved.v1', 'stock.below_threshold.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 export type Unit = 'pcs' | 'g' | 'ml';
 export type MovementReason = 'receipt' | 'order_consumption' | 'order_reversal' | 'adjustment' | 'correction';
@@ -446,6 +437,7 @@ export async function recordMovement(
 export async function listStock(deps: ModuleDeps, actor: WorkspaceActor): Promise<StockItem[]> {
   requirePermission(actor, 'inventory.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<StockRow>(
       `SELECT ${COLUMNS} FROM app.stock_items WHERE workspace_id = $1 ORDER BY sku LIMIT 1000`,
       [actor.workspaceId],
@@ -468,6 +460,7 @@ export interface Movement {
 export async function listMovements(deps: ModuleDeps, actor: WorkspaceActor, stockItemId: string): Promise<Movement[]> {
   requirePermission(actor, 'inventory.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{
       id: string;
       stock_item_id: string;
@@ -507,6 +500,7 @@ export interface ReconciliationIssue {
 export async function reconcileStock(deps: ModuleDeps, actor: WorkspaceActor): Promise<ReconciliationIssue[]> {
   requirePermission(actor, 'inventory.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<{ id: string; sku: string; on_hand: string; ledger: string }>(
       `SELECT i.id, i.sku, i.on_hand, COALESCE(sum(m.quantity_delta), 0) AS ledger
          FROM app.stock_items i

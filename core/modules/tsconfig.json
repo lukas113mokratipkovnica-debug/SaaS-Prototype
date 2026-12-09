@@ -11,6 +11,18 @@
     },
     {
       "path": "../../packages/module-sdk"
+    },
+    {
+      "path": "../../core/audit"
+    },
+    {
+      "path": "../../core/authorization"
+    },
+    {
+      "path": "../../core/events"
+    },
+    {
+      "path": "../../core/execution"
     }
   ]
 }

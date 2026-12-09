@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
+import type { CommandMeta, ModuleDeps } from '@saas/module-kernel';
 import {
   conflict,
   notFound,
@@ -22,17 +22,8 @@ import {
  */
 export const MODULE_ID = 'mod.employees';
 
-export const manifest: ModuleManifestDraft = {
-  id: MODULE_ID,
-  version: '0.1.0',
-  name: 'Employees',
-  kind: 'horizontal',
-  dependsOn: [],
-  permissions: ['staff.read', 'staff.manage'],
-  ownsTables: ['app.employees', 'app.shifts'],
-  emits: ['employee.created.v1', 'employee.updated.v1', 'shift.planned.v1', 'shift.changed.v1', 'shift.cancelled.v1'],
-  blockedOn: ['F2 module registry/entitlements (EntitlementGate adapter)', 'F1 apps/api routes'],
-};
+/** Module SDK manifest (ADR-0020): what this module declares to the registry. */
+export { MANIFEST } from './manifest.js';
 
 const MAX_SHIFT_MS = 16 * 60 * 60 * 1000;
 const MAX_ROSTER_DAYS = 62;
@@ -290,6 +281,7 @@ export async function listEmployees(
 ): Promise<Employee[]> {
   requirePermission(actor, 'staff.read');
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<EmployeeRow>(
       `SELECT ${EMPLOYEE_COLUMNS} FROM app.employees
         WHERE workspace_id = $1 AND ($2 OR active) ORDER BY display_name, id LIMIT 500`,
@@ -429,6 +421,7 @@ export async function listRoster(deps: ModuleDeps, actor: WorkspaceActor, from: 
   requirePermission(actor, 'staff.read');
   const { start, end } = parseRange(from, to);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ShiftRow>(
       `${SHIFT_SELECT} WHERE s.workspace_id = $1 AND s.status = 'planned' AND s.starts_at < $3 AND s.ends_at > $2
         ORDER BY s.starts_at, s.id LIMIT 1000`,
@@ -448,6 +441,7 @@ export async function listMyShifts(
   requirePermission(actor, 'staff.read');
   const { start, end } = parseRange(from, to);
   return runQuery(deps, actor, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const { rows } = await tx.query<ShiftRow>(
       `${SHIFT_SELECT} WHERE s.workspace_id = $1 AND e.user_id = $2 AND s.status = 'planned'
           AND s.starts_at < $4 AND s.ends_at > $3
