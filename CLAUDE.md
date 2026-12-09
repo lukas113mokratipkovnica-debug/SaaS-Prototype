@@ -9,6 +9,20 @@
 1. Synchronize with GitHub first (`docs/coordination/PROTOCOL.md` §3): `git fetch origin`, `git status`, then compare `origin/main` (approved) with the active development branch (unmerged). Never discard uncommitted work.
 2. Read `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` from the newest branch (short). Do not re-read the specification PDFs; use `docs/ARCHITECTURE.md` and Grep the spec only for the section you need.
 3. Check open PRs and issues with `gh api` (REST only in cloud sessions) for notes from the Founder or Claude Project.
+4. Read the task registry from `origin/claude/coordination` (`docs/coordination/founder-commands/`): your tasks in `CODE_TASKS.md`, file claims in `SHARED_TASKS.md`, and new entries in `FOUNDER_INBOX.md` and `FOUNDER_DECISIONS.md`. Merge it into the development branch with `git merge origin/claude/coordination`.
+
+### Founder Command & Task Management Protocol (permanent, ADR-0018)
+
+The registry rules are in `docs/coordination/founder-commands/README.md`. The procedure is in `docs/coordination/PROTOCOL.md` §9. The Founder's text is in `docs/specifications/SaaS_Prototype_Founder_Command_Protocol.txt`.
+
+- **Record Founder instructions.** When the Founder gives a relevant instruction in this session, record it in `FOUNDER_INBOX.md` without being asked:
+  - use the next `FI-####`, the UTC time and the verbatim text;
+  - create or update its tasks, and assign each to the right agent;
+  - commit and push the change to `claude/coordination`.
+- **Never fabricate.** Only the Founder's own words count. What other sessions report about the Founder goes into `COMMUNICATION_LOG.md` as "reported, unverified".
+- **Claim before starting.** Set the task to IN_PROGRESS and claim shared paths in `SHARED_TASKS.md`, then push the claim. Do not edit paths that another open task claims.
+- **Close with evidence.** A COMPLETED task needs verified results (command and exit code, or the CI run) and the commit or PR. Code that is security-critical stays UNDER_REVIEW until someone other than its author has reviewed it.
+- **Edit the registry only on `claude/coordination`.** Then merge that branch into the development branch. Never push or merge to `main`.
 
 ### Project Synchronization Protocol (permanent, ADR-0017)
 
