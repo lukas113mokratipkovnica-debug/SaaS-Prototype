@@ -50,6 +50,29 @@ function workspaceScope(deps: ModuleDeps, actor: WorkspaceActor, correlationId: 
     );
 }
 
+/**
+ * Map the few PostgreSQL errors that malformed input or a lost race can cause to domain errors,
+ * so an API adapter never shows database text. Everything else propagates unchanged.
+ * - 22P02 / 22003: an identifier or number that is not valid for its column (e.g. a non-UUID id).
+ * - 40P01 / 40001: deadlock or serialization failure between concurrent commands; safe to retry.
+ * - 23505: a unique constraint lost a race the module did not handle (e.g. a duplicate create).
+ */
+export function mapDatabaseError(error: unknown): unknown {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === '22P02' || code === '22003') return validation('invalid_input', 'an identifier or number is not valid');
+  if (code === '40P01' || code === '40001') return conflict('concurrent_update', 'a concurrent change won; retry');
+  if (code === '23505') return conflict('duplicate', 'this already exists');
+  return error;
+}
+
+async function mapped<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    throw mapDatabaseError(error);
+  }
+}
+
 /** Query in the actor's workspace context (membership re-checked; support use is audited by F1). */
 export function runQuery<T>(
   deps: ModuleDeps,
@@ -57,7 +80,7 @@ export function runQuery<T>(
   fn: (tx: Tx) => Promise<T>,
   correlationId = 'query',
 ): Promise<T> {
-  return workspaceScope(deps, actor, correlationId)(fn);
+  return mapped(workspaceScope(deps, actor, correlationId)(fn));
 }
 
 export interface CommandResult<T> {
@@ -83,10 +106,12 @@ export async function runCommand<T>(
   if (!IDEMPOTENCY_KEY.test(meta.idempotencyKey)) {
     throw validation('invalid_idempotency_key', 'Idempotency-Key must be 8-128 characters [A-Za-z0-9._:-]');
   }
-  const result = await executeIdempotent(
-    workspaceScope(deps, actor, meta.correlationId),
-    { idempotencyKey: meta.idempotencyKey, operation, request },
-    fn,
+  const result = await mapped(
+    executeIdempotent(
+      workspaceScope(deps, actor, meta.correlationId),
+      { idempotencyKey: meta.idempotencyKey, operation, request },
+      fn,
+    ),
   );
   return { status: result.status, body: result.body as T, replayed: result.replayed };
 }

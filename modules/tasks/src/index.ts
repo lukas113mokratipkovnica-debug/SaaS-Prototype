@@ -9,6 +9,7 @@ import {
   notFound,
   notify,
   oneOf,
+  parseInstant,
   recordEffect,
   requireAnyPermission,
   requireEntitlement,
@@ -118,9 +119,7 @@ export interface NewTask {
 
 function parseDue(dueAt: string | null | undefined): Date | null {
   if (dueAt == null) return null;
-  const due = new Date(dueAt);
-  if (Number.isNaN(due.getTime())) throw validation('invalid_due', 'dueAt must be an ISO-8601 instant');
-  return due;
+  return parseInstant(dueAt, 'dueAt');
 }
 
 function validateTask(input: NewTask): void {
@@ -223,6 +222,7 @@ export interface AssignTaskInput {
 export async function assignTask(deps: ModuleDeps, actor: WorkspaceActor, input: AssignTaskInput, meta: CommandMeta) {
   requirePermission(actor, 'tasks.manage');
   return runCommand(deps, actor, 'tasks.assign', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const current = await readTask(tx, actor.workspaceId, input.taskId, true);
     if (!current) throw notFound('task');
     if (current.status === 'done' || current.status === 'cancelled') {
@@ -269,6 +269,7 @@ export async function transitionTask(
   requireAnyPermission(actor, ['tasks.manage', 'tasks.work']);
   if (!isTaskAction(input.action)) throw validation('invalid_action', 'unknown task action');
   return runCommand(deps, actor, 'tasks.transition', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const current = await readTask(tx, actor.workspaceId, input.taskId, true);
     if (!current) throw notFound('task');
     let party: TaskParty;

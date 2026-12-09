@@ -241,7 +241,7 @@ export async function updateCustomer(
       targetId: profile.id,
       eventType: 'customer.updated.v1',
       aggregateVersion: profile.version,
-      payload: { customerId: profile.id, reminderConsent: profile.reminderConsent },
+      payload: { customerId: profile.id, userId: profile.userId, reminderConsent: profile.reminderConsent },
     });
     return { status: 200, body: profile };
   });

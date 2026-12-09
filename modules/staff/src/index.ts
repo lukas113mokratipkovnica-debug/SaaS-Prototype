@@ -5,6 +5,7 @@ import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-
 import {
   conflict,
   notFound,
+  parseInstant,
   recordEffect,
   requireEntitlement,
   requirePermission,
@@ -152,11 +153,8 @@ function validateEmployee(input: EmployeeInput): void {
 }
 
 function parseWindow(startsAt: string, endsAt: string): { start: Date; end: Date } {
-  const start = new Date(startsAt);
-  const end = new Date(endsAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    throw validation('invalid_time', 'startsAt and endsAt must be ISO-8601 instants');
-  }
+  const start = parseInstant(startsAt, 'startsAt');
+  const end = parseInstant(endsAt, 'endsAt');
   if (end <= start) throw validation('invalid_window', 'endsAt must be after startsAt');
   if (end.getTime() - start.getTime() > MAX_SHIFT_MS) throw validation('shift_too_long', 'a shift is at most 16 hours');
   return { start, end };
@@ -246,6 +244,7 @@ export async function updateEmployee(
   requirePermission(actor, 'staff.manage');
   validateEmployee({ displayName: input.displayName ?? 'unchanged', jobTitle: input.jobTitle ?? null });
   return runCommand(deps, actor, 'staff.update_employee', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const current = await getEmployee(tx, actor.workspaceId, input.employeeId);
     if (!current) throw notFound('employee');
     if (input.active === false && current.active) {
@@ -360,6 +359,7 @@ export async function changeShift(deps: ModuleDeps, actor: WorkspaceActor, input
   if (window && input.cancel === true) throw validation('invalid_change', 'move or cancel, not both');
   validateNote(input.publicNote);
   return runCommand(deps, actor, 'staff.change_shift', meta, input, async (tx) => {
+    await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const current = await readShiftOrNull(tx, actor.workspaceId, input.shiftId);
     if (!current) throw notFound('shift');
     if (current.status === 'cancelled') throw conflict('shift_cancelled', 'the shift is already cancelled');
@@ -413,9 +413,9 @@ async function readShift(tx: Tx, workspaceId: string, id: string): Promise<Shift
 }
 
 function parseRange(from: string, to: string): { start: Date; end: Date } {
-  const start = new Date(from);
-  const end = new Date(to);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+  const start = parseInstant(from, 'from');
+  const end = parseInstant(to, 'to');
+  if (end <= start) {
     throw validation('invalid_range', 'from and to must be ISO-8601 instants with from < to');
   }
   if (end.getTime() - start.getTime() > MAX_ROSTER_DAYS * 86_400_000) {
