@@ -136,6 +136,20 @@ A third read-only `security-auditor` run checked `0cd9884`. It verified N1–N8 
 | I-6 | Info     | Reads by members are writable; modules get the raw pool, and `Tx.query` accepts transaction control.                                                                                    | Accepted for F1, trusted first-party modules (ADR-0011). Read-only reads for every actor and no raw pool for modules are F2 Module SDK work (BL-SEC-11).                                                                               |
 | I-7 | Info     | N1 test did not assert SQLSTATE 25006; N7 limit untested.                                                                                                                               | **Fixed.** Core-library tests assert `25006` for a support write and that one claim dead-letters at most `limit` events.                                                                                                               |
 
+### Fourth review: `fff624c` and `778220f` (2026-12-09)
+
+A fourth read-only `security-auditor` run found no Critical, High, Medium or Low issues; `778220f` was promoted to `push` on that verdict. Its Info items:
+
+| ID  | Finding                                                                                         | Resolution                                                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| I-A | A login that replaces another user's session did not close that user's grants.                  | **Fixed.** `revokeSession` returns the session's user; login sweeps that user too.                                                  |
+| I-B | A grant that simply expires keeps `revoked_at` NULL; the FK still blocks a session purge.       | Accepted: `revoked_at` NULL with a past `expires_at` means expired. The purge job (BL-SEC-08) treats expired grants as ended.       |
+| I-C | Logout swept only its own session's grants.                                                     | **Fixed.** Logout sweeps without a session id: its own (now revoked) session and any other ended session of the user.               |
+| I-D | An interval flush running at shutdown was not awaited.                                          | **Fixed.** One flush at a time; close waits for it, then flushes the rest.                                                          |
+| I-E | `WorkspaceActor` is structural; the session binding is checked by `resolveActor`, not by RLS.   | Documented on the type: never build an actor from, or accept one as, untrusted input. Opaque actor type: F2 Module SDK (BL-SEC-11). |
+| I-F | A message line starting with `at ` passes the frame filter; the message itself is still logged. | Accepted for F1: the message is bounded to 500 characters and only logged on 500 paths.                                             |
+| I-G | No test that one user's sweep leaves another user's grants alone.                               | **Fixed.** Cross-user negative in the core-library grant test. A login-path HTTP test is still missing (BL-SEC-11).                 |
+
 ## Not yet in place (tracked in `docs/BACKLOG.md`)
 
 Branch protection and required checks; SAST (Semgrep) and OSV scanning; SBOM (syft) and signing (cosign); container image digest pinning (compose uses a tag); shellcheck in actionlint; real MFA (OD-3, ADR-0014: MFA-gated actions fail closed); a shared rate-limit store before more than one API replica; STRIDE models for later planes (AI gateway F4, connectors F5).

@@ -229,10 +229,17 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       }
     }
   };
-  const denialFlushTimer = setInterval(() => void flushSuppressedDenials(false), 60_000);
+  // One flush at a time; close waits for a running one before the final flush (I-D).
+  let denialFlush: Promise<void> | null = null;
+  const denialFlushTimer = setInterval(() => {
+    denialFlush ??= flushSuppressedDenials(false).finally(() => {
+      denialFlush = null;
+    });
+  }, 60_000);
   denialFlushTimer.unref();
   app.addHook('onClose', async () => {
     clearInterval(denialFlushTimer);
+    await denialFlush;
     await flushSuppressedDenials(true);
   });
 
@@ -357,9 +364,13 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     if (!result.ok) throw new HttpError(403, 'forbidden', 'This account is deactivated.');
     // A new login never continues an earlier session (no session fixation).
     const previous = request.cookies[names.session];
-    if (previous !== undefined && previous !== '') await revokeSession(pool, previous, request.id);
+    const previousUser =
+      previous !== undefined && previous !== '' ? await revokeSession(pool, previous, request.id) : null;
     const session = await createSession(pool, { userId: result.userId, login });
     await closeEndedSupportGrants(request, { userId: result.userId });
+    // The replaced session may belong to someone else (shared browser): close theirs too (I-A).
+    if (previousUser !== null && previousUser !== result.userId)
+      await closeEndedSupportGrants(request, { userId: previousUser });
     setSessionCookie(reply, secure, session.token, session.absoluteExpiresAt);
     return reply.redirect(new URL('/', config.WEB_ORIGIN).toString(), 303);
   });
@@ -367,7 +378,9 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.post('/v1/auth/logout', async (request, reply) => {
     const a = await auth(request);
     await revokeSession(pool, a.token, request.id);
-    await closeEndedSupportGrants(request, { userId: a.session.userId, sessionId: a.session.sessionId });
+    // Without a session id: this session is revoked now, so its grants close, and so do the grants of
+    // any other session of the user that ended meanwhile (I-C).
+    await closeEndedSupportGrants(request, { userId: a.session.userId });
     clearSessionCookie(reply, secure);
     return reply.code(204).send();
   });
