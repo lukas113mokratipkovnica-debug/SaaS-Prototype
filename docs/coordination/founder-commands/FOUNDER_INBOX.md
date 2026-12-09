@@ -8,6 +8,18 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0045 — Design the Knowledge & Memory Engine ("The Brain")
+
+- **Received:** 2026-12-09T22:30:01Z (first message) to 22:40:34Z, Claude Code project thread "Design the Brain knowledge engine", directly from the Founder, in several messages
+- **Verbatim (excerpt; the full specification with pipeline, epistemic rules and JSON commit schema is quoted in PR #8 and summarized in `docs/plans/knowledge/DESIGN.md` on branch `knowledge`):**
+  - "Uredu. Imam novi zadatak. Moramo osmisliti jednog agenta koji skuplja znanje, onaj koji sve zna, onaj koji se hrani informacijama" <!-- english-only: allow verbatim Founder text -->
+  - "I want you to build a idea of the Core Knowledge & Memory Engine (\"The Brain\") of an autonomous AI system. Its primary function is not conversational filler, but continuous information ingestion, verification, synthesis, structural storage, and high-precision retrieval." (followed by sections 1 Core architecture & operating loop, 2 Strict epistemic rules, 3 Output schema)
+  - "Gather as much information as you can"
+  - "Change branch name to knowledgr" / "Knowledge"
+  - "Ok jesi upisao ideju u log" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** design concept only, no code; research existing open-source memory engines, knowledge graphs, verification and conflict-resolution work first; deliver on branch `knowledge`; record it in this registry. Merge only with the Founder's approval.
+- **Tasks:** TASK-0031
+
 ### FI-0044 — Report when ready for F5
 
 - **Received:** 2026-12-09, shortly after 22:34Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder
