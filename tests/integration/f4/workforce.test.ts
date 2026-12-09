@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { ChatRequest } from '@saas/intel-gateway';
 import { ModelGateway } from '@saas/intel-gateway';
+import type { AnyTool } from '@saas/intel-tools';
+import { defineTool, F3_TOOLS, ToolRegistry } from '@saas/intel-tools';
 import type { AgentProfile, WorkforceEnv } from '@saas/intel-workforce';
 import {
   acquireLease,
@@ -19,7 +21,9 @@ import {
   decideApproval,
   getTask,
   listApprovals,
+  listProfiles,
   modelAvailability,
+  revokeProfileUser,
   runTask,
   setKnowledgeStatus,
   setProfileStatus,
@@ -66,6 +70,7 @@ interface Shop {
   deps: ModuleDeps;
   owner: WorkspaceActor;
   lead: WorkspaceActor;
+  mgr: WorkspaceActor;
   alice: WorkspaceActor;
   bob: WorkspaceActor;
   resourceId: string;
@@ -93,6 +98,7 @@ async function build(label: string, env0: (deps: ModuleDeps) => WorkforceEnv): P
   const org = await seedOrg(label, {
     owner: 'owner',
     lead: 'shift_lead',
+    mgr: 'manager',
     operator: 'operator',
     alice: 'customer',
     bob: 'customer',
@@ -138,6 +144,7 @@ async function build(label: string, env0: (deps: ModuleDeps) => WorkforceEnv): P
     deps,
     owner,
     lead: await resolveActor(org, 'lead'),
+    mgr: await resolveActor(org, 'mgr'),
     alice,
     bob,
     resourceId: resource.body.id,
@@ -250,10 +257,13 @@ beforeAll(async () => {
   a = await build('f4a', mk);
   b = await build('f4b', mk);
   // One gate for both workspaces (the F3 entitlement port is a labelled test fixture).
+  // These suites open many tasks per member on purpose (lease concurrency, cancellation), so the
+  // per-initiator open-task cap is raised here; the review F-2 tests use the default cap.
   env = envWith(
     depsFor({ [a.org.workspaceId]: ALL_MODULES, [b.org.workspaceId]: ALL_MODULES }),
     runtimePool,
     stubProvider,
+    { maxOpenTasksPerInitiator: 50 },
   );
 }, 60_000);
 
@@ -934,5 +944,303 @@ describe('tenant isolation and dashboards', () => {
     expect(models.find((m) => m.modelId === 'deepseek-r1')).toMatchObject({ status: 'blocked', reachable: null });
     const unconfigured = await modelAvailability(env.models, new ModelGateway({ providers: {} }));
     expect(unconfigured.every((m) => !m.configured && m.reachable === null)).toBe(true);
+  });
+});
+
+// ---- Review fixes F-1..F-10 (independent F4 security review) ------------------------------------
+
+describe('F4 review fixes', () => {
+  let c: Shop;
+  let cEnv: WorkforceEnv;
+  const cAccess = (who: WorkspaceActor) => access(c, who);
+
+  beforeAll(async () => {
+    c = await build('f4c', (deps) => envWith(deps, runtimePool, stubProvider));
+    cEnv = envWith(c.deps, runtimePool, stubProvider);
+  }, 60_000);
+
+  async function auditActions(correlationOrTarget: string): Promise<string[]> {
+    const rows = await readAs<{ action: string }>(
+      c.org,
+      `SELECT action FROM app.audit_events WHERE workspace_id = $1 AND (target_id::text = $2 OR correlation_id = $2)
+        ORDER BY occurred_at`,
+      [c.org.workspaceId, correlationOrTarget],
+    );
+    return rows.map((r) => r.action);
+  }
+
+  it('F-1: a customer never gets staff knowledge through a staff-audience assistant; staff do', async () => {
+    const staffAssistant = await createProfile(cEnv.pool, cEnv.tools, cAccess(c.owner), {
+      name: 'Front desk helper',
+      purpose: 'Answers questions at the front desk',
+      tier: 2,
+      autonomy: 'read_only',
+      visibility: 'shared',
+      allowedTools: ['catalog.list_services@1'],
+      routeClass: 'chat-small',
+      memoryPolicy: 'workspace_knowledge',
+      knowledgeAudience: 'staff',
+      maxConcurrency: 8,
+    });
+    const staffDoc = await addKnowledgeDocument(runtimePool, cAccess(c.owner), {
+      title: 'Parking for staff',
+      body: 'Internal parking code is 4711.',
+      locale: 'en',
+      audience: 'staff',
+      sourceRef: 'test://staff-parking',
+    });
+    await setKnowledgeStatus(runtimePool, cAccess(c.owner), { documentId: staffDoc, status: 'approved' });
+    const publicDoc = await addKnowledgeDocument(runtimePool, cAccess(c.owner), {
+      title: 'Parking for customers',
+      body: 'Customers park on the street.',
+      locale: 'en',
+      audience: 'customers',
+      sourceRef: 'test://public-parking',
+    });
+    await setKnowledgeStatus(runtimePool, cAccess(c.owner), { documentId: publicDoc, status: 'approved' });
+
+    const promptFor = async (who: WorkspaceActor): Promise<string> => {
+      let prompt = '';
+      const e = envWith(
+        c.deps,
+        runtimePool,
+        stub((request) => {
+          prompt = request.messages[0]?.content ?? '';
+          return JSON.stringify({ action: 'reply', message: 'See the parking notes.' });
+        }),
+      );
+      const { task } = await submitTask(e, cAccess(who), {
+        profileId: staffAssistant.id,
+        dedupKey: key('f1'),
+        kind: 'conversation',
+        input: { message: 'Where is the parking?' },
+      });
+      expect((await runTask(e, cAccess(who), task.id)).status).toBe('succeeded');
+      return prompt;
+    };
+    const customerPrompt = await promptFor(c.alice);
+    expect(customerPrompt).toContain('test://public-parking');
+    expect(customerPrompt).not.toContain('4711');
+    const staffPrompt = await promptFor(c.lead);
+    expect(staffPrompt).toContain('4711');
+  });
+
+  it('F-2: one member cannot hold more open tasks than the cap; another member still can', async () => {
+    for (let i = 0; i < 3; i++) {
+      await submitTask(cEnv, cAccess(c.alice), {
+        profileId: c.profiles.t2.id,
+        dedupKey: key('f2'),
+        kind: 'conversation',
+        input: { message: `Question ${String(i)}` },
+      });
+    }
+    await expectCode(
+      submitTask(cEnv, cAccess(c.alice), {
+        profileId: c.profiles.t2.id,
+        dedupKey: key('f2'),
+        kind: 'conversation',
+        input: { message: 'One more' },
+      }),
+      'too_many_open_tasks',
+    );
+    const other = await submitTask(cEnv, cAccess(c.bob), {
+      profileId: c.profiles.t2.id,
+      dedupKey: key('f2'),
+      kind: 'conversation',
+      input: { message: 'My question' },
+    });
+    expect(other.deduplicated).toBe(false);
+
+    // The daily cap counts tasks started today, also finished ones.
+    const daily = envWith(c.deps, runtimePool, stubProvider, { maxDailyTasksPerInitiator: 2 });
+    for (let i = 0; i < 2; i++) {
+      const { task } = await submitTask(daily, cAccess(c.lead), {
+        profileId: c.profiles.t1.id,
+        dedupKey: key('f2d'),
+        kind: 'deterministic',
+        input: { job: 'low_stock_followup' },
+      });
+      await cancelTask(daily, cAccess(c.lead), task.id);
+    }
+    await expectCode(
+      submitTask(daily, cAccess(c.lead), {
+        profileId: c.profiles.t1.id,
+        dedupKey: key('f2d'),
+        kind: 'deterministic',
+        input: { job: 'low_stock_followup' },
+      }),
+      'daily_task_limit',
+    );
+  });
+
+  it('F-9: a reused dedupKey with other input is a conflict; the same input replays', async () => {
+    const dedup = key('f9');
+    const first = await submitTask(cEnv, cAccess(c.bob), {
+      profileId: c.profiles.t2.id,
+      dedupKey: dedup,
+      kind: 'conversation',
+      input: { message: 'Book me tomorrow' },
+    });
+    const same = await submitTask(cEnv, cAccess(c.bob), {
+      profileId: c.profiles.t2.id,
+      dedupKey: dedup,
+      kind: 'conversation',
+      input: { message: 'Book me tomorrow' },
+    });
+    expect(same).toMatchObject({ deduplicated: true, task: { id: first.task.id } });
+    await expectCode(
+      submitTask(cEnv, cAccess(c.bob), {
+        profileId: c.profiles.t2.id,
+        dedupKey: dedup,
+        kind: 'conversation',
+        input: { message: 'Cancel everything' },
+      }),
+      'dedup_key_reused',
+    );
+  });
+
+  it("F-3: a manager approves another member's action and it runs; a removed approver is refused and audited", async () => {
+    const proposer = stub((request) =>
+      countTurns(request) === 0
+        ? JSON.stringify({
+            action: 'call_tool',
+            tool: 'tasks.create@1',
+            arguments: { title: `Follow up ${randomUUID().slice(0, 8)}`, priority: 'normal', subject: null },
+          })
+        : JSON.stringify({ action: 'reply', message: 'Proposed.' }),
+    );
+    const e = envWith(c.deps, runtimePool, proposer);
+    const propose = async () => {
+      const { task } = await submitTask(e, cAccess(c.lead), {
+        profileId: c.profiles.t3.id,
+        dedupKey: key('f3'),
+        kind: 'conversation',
+        input: { message: 'Plan the follow-up work' },
+      });
+      expect((await runTask(e, cAccess(c.lead), task.id)).status).toBe('awaiting_approval');
+      const [approval] = await listApprovals(e, cAccess(c.lead), task.id);
+      return { task, approvalId: approval?.id ?? '' };
+    };
+
+    const first = await propose();
+    expect(await auditActions(first.task.id)).toContain('agent.approval_requested');
+    await decideApproval(e, cAccess(c.mgr), { approvalId: first.approvalId, decision: 'approve' });
+    const ran = await runTask(e, cAccess(c.lead), first.task.id);
+    expect(ran).toMatchObject({ status: 'succeeded', result: { executed: 'tasks.create@1' } });
+
+    const second = await propose();
+    await decideApproval(e, cAccess(c.mgr), { approvalId: second.approvalId, decision: 'approve' });
+    await withWorkspace(runtimePool, cAccess(c.owner), (tx, owner) =>
+      deactivateMember(tx, owner, c.mgr.userId, 'f4-review-f3'),
+    );
+    const refused = await runTask(e, cAccess(c.lead), second.task.id);
+    expect(refused).toMatchObject({ status: 'denied', errorCode: 'approver_not_a_member' });
+    expect(await auditActions(second.task.id)).toContain('agent.tool_denied');
+  });
+
+  it('F-4: an effecting tool that times out ends the task as unknown; the model gets no retry', async () => {
+    const createTool = F3_TOOLS.find((t) => t.id === 'tasks.create@1') as AnyTool;
+    const slow = defineTool({
+      ...createTool,
+      id: 'tasks.slow_create@1',
+      description: 'TEST DOUBLE: an effecting tool that answers after its timeout.',
+      // An empty, strict input, borrowed so the test needs no schema library of its own.
+      input: (F3_TOOLS.find((t) => t.id === 'inventory.low_stock@1') as AnyTool).input,
+      timeoutMs: 50,
+      async run() {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return { taskId: randomUUID(), replayed: false };
+      },
+    });
+    let modelCalls = 0;
+    const model = stub((request) => {
+      modelCalls++;
+      return countTurns(request) === 0
+        ? JSON.stringify({ action: 'call_tool', tool: 'tasks.slow_create@1', arguments: {} })
+        : JSON.stringify({ action: 'call_tool', tool: 'tasks.slow_create@1', arguments: {} });
+    });
+    const e = envWith(c.deps, runtimePool, model, { tools: new ToolRegistry([...F3_TOOLS, slow]) });
+    const profile = await createProfile(e.pool, e.tools, cAccess(c.owner), {
+      name: 'Slow worker',
+      purpose: 'Exercises an unknown tool outcome',
+      tier: 2,
+      autonomy: 'bounded_autonomous',
+      visibility: 'shared',
+      allowedTools: ['tasks.slow_create@1'],
+      routeClass: 'chat-small',
+      maxToolCalls: 5,
+    });
+    const { task } = await submitTask(e, cAccess(c.lead), {
+      profileId: profile.id,
+      dedupKey: key('f4'),
+      kind: 'conversation',
+      input: { message: 'Create the follow-up' },
+    });
+    const done = await runTask(e, cAccess(c.lead), task.id);
+    expect(done).toMatchObject({ status: 'failed', errorCode: 'tool_outcome_unknown', toolCallsUsed: 1 });
+    expect(modelCalls).toBe(1);
+    expect(await auditActions(task.id)).toContain('agent.tool_outcome_unknown');
+  });
+
+  it('F-10: the first authority denial ends the task; the model gets no second probe', async () => {
+    let modelCalls = 0;
+    const prober = stub(() => {
+      modelCalls++;
+      return JSON.stringify({ action: 'call_tool', tool: 'inventory.low_stock@1', arguments: {} });
+    });
+    const e = envWith(c.deps, runtimePool, prober);
+    const profile = await createProfile(e.pool, e.tools, cAccess(c.owner), {
+      name: 'Stock questions',
+      purpose: 'Answers stock questions',
+      tier: 2,
+      autonomy: 'bounded_autonomous',
+      visibility: 'shared',
+      allowedTools: ['inventory.low_stock@1'],
+      routeClass: 'chat-small',
+      maxToolCalls: 5,
+    });
+    const { task } = await submitTask(e, cAccess(c.alice), {
+      profileId: profile.id,
+      dedupKey: key('f10'),
+      kind: 'conversation',
+      input: { message: 'What is low on stock?' },
+    });
+    const done = await runTask(e, cAccess(c.alice), task.id);
+    expect(done).toMatchObject({ status: 'denied', errorCode: 'delegator_lacks_permission' });
+    expect(modelCalls).toBe(1);
+  });
+
+  it('F-6 and F-7: allowlist changes and cancels are audited; members see only the assistants they may use', async () => {
+    const asAlice = await listProfiles(cEnv.pool, cAccess(c.alice));
+    expect(asAlice.map((p) => p.id)).not.toContain(c.profiles.t5.id);
+    expect(asAlice.every((p) => p.config === null)).toBe(true);
+    const asOwner = await listProfiles(cEnv.pool, cAccess(c.owner));
+    expect(asOwner.map((p) => p.id)).toContain(c.profiles.t5.id);
+    expect(asOwner.every((p) => p.config !== null)).toBe(true);
+
+    await allowProfileUser(cEnv.pool, cAccess(c.owner), { profileId: c.profiles.t5.id, memberUserId: c.alice.userId });
+    expect((await listProfiles(cEnv.pool, cAccess(c.alice))).map((p) => p.id)).toContain(c.profiles.t5.id);
+    await revokeProfileUser(cEnv.pool, cAccess(c.owner), { profileId: c.profiles.t5.id, memberUserId: c.alice.userId });
+    expect((await listProfiles(cEnv.pool, cAccess(c.alice))).map((p) => p.id)).not.toContain(c.profiles.t5.id);
+    await expectCode(
+      revokeProfileUser(cEnv.pool, cAccess(c.owner), { profileId: c.profiles.t5.id, memberUserId: c.alice.userId }),
+      'agent_profile_user_not_found',
+    );
+    const profileAudit = await auditActions(c.profiles.t5.id);
+    expect(profileAudit).toEqual(expect.arrayContaining(['agent_profile.user_allowed', 'agent_profile.user_revoked']));
+
+    const { task } = await submitTask(cEnv, cAccess(c.bob), {
+      profileId: c.profiles.t2.id,
+      dedupKey: key('f6'),
+      kind: 'conversation',
+      input: { message: 'Cancel me' },
+    });
+    await cancelTask(cEnv, cAccess(c.owner), task.id);
+    const cancelled = await readAs<{ metadata: { byInitiator: boolean } }>(
+      c.org,
+      `SELECT metadata FROM app.audit_events WHERE workspace_id = $1 AND target_id::text = $2 AND action = 'agent.task_cancelled'`,
+      [c.org.workspaceId, task.id],
+    );
+    expect(cancelled[0]?.metadata.byInitiator).toBe(false);
   });
 });

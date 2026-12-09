@@ -248,7 +248,7 @@ export async function setProfileStatus(
   });
 }
 
-/** Private assistants: allow one member. */
+/** Private assistants: allow one member. Audited (review F-6). */
 export async function allowProfileUser(
   pool: Pool,
   access: { userId: string; workspaceId: string; correlationId: string },
@@ -264,19 +264,93 @@ export async function allowProfileUser(
        ON CONFLICT (workspace_id, profile_id, user_id) DO UPDATE SET revoked_at = NULL`,
       [actor.tenantId, actor.workspaceId, input.profileId, input.memberUserId, actor.userId],
     );
+    await recordAudit(tx, {
+      tenantId: actor.tenantId,
+      workspaceId: actor.workspaceId,
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'agent_profile.user_allowed',
+      outcome: 'success',
+      targetType: 'agent_profile',
+      targetId: input.profileId,
+      correlationId: access.correlationId,
+      metadata: { member: input.memberUserId },
+    });
   });
 }
 
+/** Private assistants: take one member off the allowlist. Effective at the member's next guard check. */
+export async function revokeProfileUser(
+  pool: Pool,
+  access: { userId: string; workspaceId: string; correlationId: string },
+  input: { profileId: string; memberUserId: string },
+): Promise<void> {
+  await withWorkspace(pool, access, async (tx, actor) => {
+    requireWorkforceAdmin(actor);
+    const { rowCount } = await tx.query(
+      `UPDATE app.agent_profile_users SET revoked_at = now()
+        WHERE workspace_id = $1 AND profile_id = $2 AND user_id = $3 AND revoked_at IS NULL`,
+      [actor.workspaceId, input.profileId, input.memberUserId],
+    );
+    if (rowCount !== 1) throw notFound('agent_profile_user');
+    await recordAudit(tx, {
+      tenantId: actor.tenantId,
+      workspaceId: actor.workspaceId,
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'agent_profile.user_revoked',
+      outcome: 'success',
+      targetType: 'agent_profile',
+      targetId: input.profileId,
+      correlationId: access.correlationId,
+      metadata: { member: input.memberUserId },
+    });
+  });
+}
+
+/** One assistant in a member's list; `config` (tools, limits, budgets) only for owners and managers. */
+export interface ListedProfile {
+  id: string;
+  name: string;
+  purpose: string;
+  tier: number;
+  visibility: AgentProfile['visibility'];
+  status: AgentProfile['status'];
+  config: AgentProfile | null;
+}
+
+/**
+ * The assistants a member may use (review F-7): shared ones, and private ones that list them. Owners
+ * and managers see every assistant with its full configuration; others see no tools or budgets.
+ */
 export async function listProfiles(
   pool: Pool,
   access: { userId: string; workspaceId: string; correlationId: string },
-): Promise<AgentProfile[]> {
+): Promise<ListedProfile[]> {
   return withWorkspace(pool, access, async (tx, actor) => {
     if (actor.kind !== 'member') throw forbidden('permission_denied', 'members only');
+    const admin = actor.role === 'owner' || actor.role === 'manager';
     const { rows } = await tx.query<ProfileRow>(
-      `SELECT ${PROFILE_COLUMNS} FROM app.agent_profiles WHERE workspace_id = $1 ORDER BY tier, name`,
-      [actor.workspaceId],
+      `SELECT ${PROFILE_COLUMNS} FROM app.agent_profiles p
+        WHERE p.workspace_id = $1
+          AND ($2 OR p.visibility = 'shared'
+               OR EXISTS (SELECT 1 FROM app.agent_profile_users u
+                           WHERE u.workspace_id = p.workspace_id AND u.profile_id = p.id
+                             AND u.user_id = $3 AND u.revoked_at IS NULL))
+        ORDER BY tier, name`,
+      [actor.workspaceId, admin, actor.userId],
     );
-    return rows.map(toProfile);
+    return rows.map((row) => {
+      const profile = toProfile(row);
+      return {
+        id: profile.id,
+        name: profile.name,
+        purpose: profile.purpose,
+        tier: profile.tier,
+        visibility: profile.visibility,
+        status: profile.status,
+        config: admin ? profile : null,
+      };
+    });
   });
 }

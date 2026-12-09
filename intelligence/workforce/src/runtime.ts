@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { recordAudit } from '@saas/audit';
 import type { WorkspaceActor } from '@saas/authorization';
+import { isWorkspaceRole } from '@saas/authorization';
 import type { Pool, Tx } from '@saas/db';
 import { withContext } from '@saas/db';
 import type { ChatMessage, ModelEntry, ModelGateway, ModelRegistry, ProcessingScope } from '@saas/intel-gateway';
@@ -18,7 +19,7 @@ import {
   notFound,
   validation,
 } from '@saas/module-kernel';
-import { resolveActor, withWorkspace, WorkspaceAccessDeniedError } from '@saas/tenancy';
+import { withWorkspace, WorkspaceAccessDeniedError } from '@saas/tenancy';
 import { z } from 'zod';
 import {
   customerTurn,
@@ -59,7 +60,63 @@ export interface WorkforceEnv {
   allowedScope: ProcessingScope;
   modelTimeoutMs?: number;
   maxOutputTokens?: number;
+  /** Per-initiator limits on one assistant (review F-2); server configuration, never request input. */
+  maxOpenTasksPerInitiator?: number;
+  maxDailyTasksPerInitiator?: number;
   now?: () => Date;
+}
+
+/**
+ * One member cannot drain or block a shared assistant (review F-2): at most this many of their
+ * tasks may be open (queued, running or awaiting approval) on one assistant, and at most this many
+ * may start per day. The per-assistant concurrency and token budgets still apply on top.
+ */
+export const DEFAULT_MAX_OPEN_TASKS_PER_INITIATOR = 3;
+export const DEFAULT_MAX_DAILY_TASKS_PER_INITIATOR = 100;
+
+/**
+ * Roles that may read staff-audience knowledge (review F-1). Deny by default: a customer, a support
+ * session or any role not listed reads customer-facing documents only, whatever the profile says.
+ */
+const STAFF_KNOWLEDGE_ROLES: ReadonlySet<string> = new Set([
+  'owner',
+  'manager',
+  'shift_lead',
+  'operator',
+  'service_agent',
+]);
+
+/** The audience the delegating member may read now: staff only for a live staff role. */
+export function effectiveKnowledgeAudience(
+  profileAudience: 'customers' | 'staff',
+  actor: WorkspaceActor,
+): 'customers' | 'staff' {
+  return profileAudience === 'staff' && actor.kind === 'member' && STAFF_KNOWLEDGE_ROLES.has(actor.role)
+    ? 'staff'
+    : 'customers';
+}
+
+/** agent_tasks.result holds at most 8192 bytes of jsonb text (schema CHECK). */
+const MAX_RESULT_BYTES = 8192;
+/** agent_task_steps.seq is at most 200 (schema CHECK); the last two are kept for the final record. */
+const MAX_WORK_STEPS = 198;
+
+/**
+ * The result as JSON if it fits the result column, else null (review F-5). jsonb's text form adds
+ * a space after every `:` and `,`, so the bound counts those on top of the compact JSON bytes.
+ */
+export function boundedResultJson(result: unknown): { fits: true; json: string | null } | { fits: false } {
+  if (result === undefined) return { fits: true, json: null };
+  const json = JSON.stringify(result);
+  const separators = (json.match(/[:,]/g) ?? []).length;
+  return Buffer.byteLength(json, 'utf8') + separators <= MAX_RESULT_BYTES ? { fits: true, json } : { fits: false };
+}
+
+export class StepLimitError extends Error {
+  constructor() {
+    super('the task used every step the schema allows');
+    this.name = 'StepLimitError';
+  }
 }
 
 export type Access = { userId: string; workspaceId: string; correlationId: string };
@@ -191,6 +248,37 @@ export async function submitTask(
     if ((profile.routeClass === 'deterministic') !== (submit.kind === 'deterministic')) {
       throw validation('kind_mismatch', 'this assistant does not take this kind of task');
     }
+    const inputJson = JSON.stringify(parsed.data);
+    // One initiator's submissions to one assistant run one at a time, so the dedup lookup and the
+    // limits below cannot be passed by concurrent requests.
+    await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+      `agent-submit:${actor.workspaceId}:${profile.id}:${actor.userId}`,
+    ]);
+    const prior = await tx.query<TaskRow & { same_request: boolean }>(
+      `SELECT ${TASK_COLUMNS}, (kind = $5 AND input = $6::jsonb) AS same_request FROM app.agent_tasks
+        WHERE workspace_id = $1 AND profile_id = $2 AND initiator_user_id = $3 AND dedup_key = $4`,
+      [actor.workspaceId, profile.id, actor.userId, submit.dedupKey, submit.kind, inputJson],
+    );
+    const priorRow = prior.rows[0];
+    if (priorRow) {
+      // A repeated key must repeat the request; a different input is a client error (review F-9).
+      if (!priorRow.same_request) throw conflict('dedup_key_reused', 'this dedupKey was used for another request');
+      return { task: toView(priorRow), deduplicated: true };
+    }
+    const { rows: counts } = await tx.query<{ open: number; today: number }>(
+      `SELECT count(*) FILTER (WHERE status IN ('queued', 'running', 'awaiting_approval'))::int AS open,
+              count(*) FILTER (WHERE created_at >= date_trunc('day', now()))::int AS today
+         FROM app.agent_tasks WHERE workspace_id = $1 AND profile_id = $2 AND initiator_user_id = $3`,
+      [actor.workspaceId, profile.id, actor.userId],
+    );
+    const maxOpen = env.maxOpenTasksPerInitiator ?? DEFAULT_MAX_OPEN_TASKS_PER_INITIATOR;
+    const maxDaily = env.maxDailyTasksPerInitiator ?? DEFAULT_MAX_DAILY_TASKS_PER_INITIATOR;
+    if ((counts[0]?.open ?? 0) >= maxOpen) {
+      throw conflict('too_many_open_tasks', 'finish or cancel an earlier task with this assistant first');
+    }
+    if ((counts[0]?.today ?? 0) >= maxDaily) {
+      throw conflict('daily_task_limit', 'you started the most tasks allowed with this assistant today');
+    }
     const id = randomUUID();
     const { rows } = await tx.query<TaskRow>(
       `INSERT INTO app.agent_tasks (tenant_id, workspace_id, id, profile_id, initiator_user_id, dedup_key, kind, input,
@@ -207,20 +295,14 @@ export async function submitTask(
         actor.userId,
         submit.dedupKey,
         submit.kind,
-        JSON.stringify(parsed.data),
+        inputJson,
         profile.taskTimeoutMs,
         `agent-task:${id}`,
       ],
     );
     if (rows[0]) return { task: toView(rows[0]), deduplicated: false };
-    const existing = await tx.query<TaskRow>(
-      `SELECT ${TASK_COLUMNS} FROM app.agent_tasks
-        WHERE workspace_id = $1 AND profile_id = $2 AND initiator_user_id = $3 AND dedup_key = $4`,
-      [actor.workspaceId, profile.id, actor.userId, submit.dedupKey],
-    );
-    const row = existing.rows[0];
-    if (!row) throw conflict('dedup_race', 'retry');
-    return { task: toView(row), deduplicated: true };
+    // Unreachable while the advisory lock serializes this initiator's submissions.
+    throw conflict('dedup_race', 'retry');
   });
 }
 
@@ -347,7 +429,15 @@ interface StepRecord {
   receiptKey?: string | null;
 }
 
-async function appendStep(tx: Tx, run: Run, step: StepRecord): Promise<number> {
+async function appendStep(tx: Tx, run: Run, step: StepRecord, final = false): Promise<number> {
+  if (!final) {
+    const { rows: last } = await tx.query<{ seq: number | null }>(
+      `SELECT max(seq) AS seq FROM app.agent_task_steps WHERE workspace_id = $1 AND task_id = $2`,
+      [run.access.workspaceId, run.task.id],
+    );
+    // Stop before the schema's step bound, keeping room for the final record (review F-5).
+    if ((last[0]?.seq ?? 0) >= MAX_WORK_STEPS) throw new StepLimitError();
+  }
   const { rows } = await tx.query<{ seq: number }>(
     `INSERT INTO app.agent_task_steps (tenant_id, workspace_id, task_id, seq, kind, tool_id, args_hash, outcome, reason,
        model_id, tokens_in, tokens_out, latency_ms, receipt_key, fencing_token)
@@ -389,20 +479,55 @@ async function finish(
   status: 'succeeded' | 'failed' | 'denied' | 'awaiting_approval',
   outcome: { result?: unknown; errorCode?: string },
 ): Promise<void> {
+  try {
+    await finishOnce(run, status, outcome);
+  } catch (error) {
+    if ((error as { code?: string }).code !== '23514') throw error;
+    // A schema bound still refused the final write: record a minimal failure without a step, so
+    // the task never stays running until its lease expires (review F-5).
+    await inTaskContext(run, async (tx) => {
+      await lockOwned(tx, run);
+      await tx.query(
+        `UPDATE app.agent_tasks
+            SET status = 'failed', result = NULL, error_code = 'finish_failed', lease_owner = NULL,
+                lease_expires_at = NULL, finished_at = now(), updated_at = now(), version = version + 1
+          WHERE workspace_id = $1 AND id = $2`,
+        [run.access.workspaceId, run.task.id],
+      );
+    });
+  }
+}
+
+async function finishOnce(
+  run: Run,
+  requestedStatus: 'succeeded' | 'failed' | 'denied' | 'awaiting_approval',
+  requestedOutcome: { result?: unknown; errorCode?: string },
+): Promise<void> {
+  // A result that does not fit its column fails the task with a code instead of failing the write
+  // and leaving the task running until its lease expires (review F-5).
+  const bounded = boundedResultJson(requestedOutcome.result);
+  const status = bounded.fits ? requestedStatus : 'failed';
+  const outcome = bounded.fits ? requestedOutcome : { errorCode: 'result_too_large' };
+  const resultJson = bounded.fits ? bounded.json : null;
   await inTaskContext(run, async (tx) => {
     await lockOwned(tx, run);
-    await appendStep(tx, run, {
-      kind: status === 'succeeded' ? 'result' : status === 'awaiting_approval' ? 'approval_request' : 'error',
-      outcome:
-        status === 'succeeded'
-          ? 'ok'
-          : status === 'awaiting_approval'
-            ? 'pending'
-            : status === 'denied'
-              ? 'denied'
-              : 'failed',
-      reason: outcome.errorCode ?? null,
-    });
+    await appendStep(
+      tx,
+      run,
+      {
+        kind: status === 'succeeded' ? 'result' : status === 'awaiting_approval' ? 'approval_request' : 'error',
+        outcome:
+          status === 'succeeded'
+            ? 'ok'
+            : status === 'awaiting_approval'
+              ? 'pending'
+              : status === 'denied'
+                ? 'denied'
+                : 'failed',
+        reason: outcome.errorCode ?? null,
+      },
+      true,
+    );
     const terminal = status !== 'awaiting_approval';
     await tx.query(
       `UPDATE app.agent_tasks
@@ -415,7 +540,7 @@ async function finish(
         run.access.workspaceId,
         run.task.id,
         status,
-        outcome.result === undefined ? null : JSON.stringify(outcome.result),
+        resultJson,
         outcome.errorCode ?? null,
         terminal,
         JSON.stringify({ promptVersion: PROMPT_VERSION, phase: status, at: new Date().toISOString() }),
@@ -435,20 +560,33 @@ const TERMINAL_DENIALS = new Set([
   'deadline_exceeded',
   'tool_call_budget_exhausted',
   'task_not_running',
+  // Authority denials end the task at the first one (review F-10): retrying cannot succeed, and a
+  // model probing permissions, allowlists, entitlements or scope gets no second attempt.
+  'support_access_cannot_delegate',
+  'not_on_private_allowlist',
+  'delegator_lacks_permission',
+  'module_not_enabled',
+  'tier_or_mode_forbids_effects',
+  'read_only_autonomy',
+  'external_effects_not_enabled',
+  'monetary_limit_exceeded',
+  'approver_not_a_member',
+  'approver_not_entitled',
+  'approver_lacks_permission',
 ]);
 
 export type ToolOutcome =
   | { kind: 'ok'; result: unknown; replayed: boolean }
   | { kind: 'denied'; reason: string; terminal: boolean }
   | { kind: 'invalid'; reason: string }
-  | { kind: 'failed'; reason: string }
+  | { kind: 'failed'; reason: string; terminal?: boolean }
   | { kind: 'awaiting_approval'; approvalId: string };
 
 async function auditAgent(
   tx: Tx,
   run: Run,
   action: string,
-  outcome: 'success' | 'denied',
+  outcome: 'success' | 'denied' | 'failure',
   metadata: Record<string, string>,
 ) {
   await recordAudit(tx, {
@@ -514,9 +652,7 @@ export async function callTool(run: Run, toolId: string, rawArgs: unknown): Prom
     const approvalRow = approvalRows[0];
     let approval: TrustedApproval | null = null;
     if (approvalRow) {
-      const approver = approvalRow.decided_by
-        ? await resolveActor(tx, approvalRow.decided_by, run.access.workspaceId)
-        : null;
+      const approver = approvalRow.decided_by ? await loadApprover(tx, run, approvalRow.decided_by) : null;
       approval = { status: approvalRow.status, expiresAt: approvalRow.expires_at, approver };
     }
     const entitled = tool
@@ -574,6 +710,7 @@ export async function callTool(run: Run, toolId: string, rawArgs: unknown): Prom
            VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', now() + interval '24 hours')`,
           [run.tenantId, run.access.workspaceId, approvalId, run.task.id, toolId, hash, JSON.stringify(args)],
         );
+        await auditAgent(tx, run, 'agent.approval_requested', 'success', { tool: toolId, approval: approvalId });
       }
       await appendStep(tx, run, {
         kind: 'approval_request',
@@ -627,15 +764,31 @@ export async function callTool(run: Run, toolId: string, rawArgs: unknown): Prom
       }
       return { kind: 'ok', result: output.data, replayed };
     } catch (error) {
-      const reason = isDomainError(error) ? error.code : error instanceof TimeoutError ? 'tool_timeout' : 'tool_failed';
+      if (error instanceof StepLimitError) throw error;
+      // A domain error means the module refused and rolled back: the outcome is known. Anything else
+      // from an effecting tool (a timeout, a crash, an output that fails its schema) leaves it
+      // unknown: the module's own transaction may still commit. The task stops there for a human to
+      // reconcile; the model never gets to retry with other arguments (review F-4).
+      const unknown = tool.effect !== 'none' && !isDomainError(error);
+      const reason = isDomainError(error)
+        ? error.code
+        : unknown
+          ? 'tool_outcome_unknown'
+          : error instanceof TimeoutError
+            ? 'tool_timeout'
+            : 'tool_failed';
       await appendStep(tx, run, {
         kind: 'tool_call',
         outcome: 'failed',
         toolId,
         argsHash: argsHash(args),
         reason: sanitizeCode(reason),
+        receiptKey: unknown ? receiptKey : null,
       });
-      return { kind: 'failed', reason: sanitizeCode(reason) };
+      if (unknown) {
+        await auditAgent(tx, run, 'agent.tool_outcome_unknown', 'failure', { tool: toolId, receipt: receiptKey });
+      }
+      return { kind: 'failed', reason: sanitizeCode(reason), terminal: unknown };
     }
   };
 
@@ -654,6 +807,28 @@ export async function callTool(run: Run, toolId: string, rawArgs: unknown): Prom
     }
     throw error;
   }
+}
+
+/**
+ * The approver as a workspace member now (review F-3): an active user with an active membership and
+ * an unrevoked role in this workspace, in an active workspace and tenant. It runs in the
+ * delegator's transaction, so it reads by membership instead of `resolveActor`, which needs the
+ * approver's own user context; RLS still limits every row to this workspace.
+ */
+async function loadApprover(tx: Tx, run: Run, userId: string): Promise<WorkspaceActor | null> {
+  const { rows } = await tx.query<{ role_key: string }>(
+    `SELECT rb.role_key
+       FROM app.memberships m
+       JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
+       JOIN app.users u ON u.id = m.user_id AND u.status = 'active'
+       JOIN app.workspaces w ON w.id = m.workspace_id AND w.status = 'active'
+       JOIN app.tenants t ON t.id = w.tenant_id AND t.status = 'active'
+      WHERE m.workspace_id = $1 AND m.user_id = $2 AND m.status = 'active'`,
+    [run.access.workspaceId, userId],
+  );
+  const role = rows[0]?.role_key;
+  if (rows.length !== 1 || !isWorkspaceRole(role)) return null;
+  return { kind: 'member', userId, tenantId: run.tenantId, workspaceId: run.access.workspaceId, role };
 }
 
 function sanitizeCode(code: string): string {
@@ -733,11 +908,14 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 async function runConversation(run: Run, input: z.infer<typeof StoredConversationInput>): Promise<JobResult> {
   const env = run.env;
   const tools = run.profile.allowedTools.map((id) => env.tools.get(id)).filter((t): t is AnyTool => t !== undefined);
-  const { timeZone, knowledge } = await withWorkspace(env.pool, run.access, async (tx) => {
+  const { timeZone, knowledge } = await withWorkspace(env.pool, run.access, async (tx, actor) => {
     const settings = await loadSettings(tx, run.access.workspaceId).catch(() => null);
+    // The delegator's live role caps the audience: a customer never reads staff documents through a
+    // staff-audience assistant (review F-1).
+    const audience = effectiveKnowledgeAudience(run.profile.knowledgeAudience, actor);
     const docs =
       run.profile.memoryPolicy === 'workspace_knowledge'
-        ? await retrieveKnowledge(tx, run.access.workspaceId, run.profile.knowledgeAudience, input.message)
+        ? await retrieveKnowledge(tx, run.access.workspaceId, audience, input.message)
         : [];
     return { timeZone: settings?.timeZone ?? 'UTC', knowledge: docs };
   });
@@ -880,6 +1058,7 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
     if (outcome.kind === 'ok') run.messages.push(toolResultTurn(intent.tool, outcome.result));
     else if (outcome.kind === 'awaiting_approval') return { status: 'awaiting_approval' };
     else if (outcome.kind === 'denied' && outcome.terminal) return { status: 'denied', errorCode: outcome.reason };
+    else if (outcome.kind === 'failed' && outcome.terminal) return { status: 'failed', errorCode: outcome.reason };
     else run.messages.push(serverNoticeTurn(outcome.reason));
   }
   return { status: 'failed', errorCode: 'step_limit_reached' };
@@ -916,7 +1095,10 @@ export async function runTask(env: WorkforceEnv, access: Access, taskId: string)
     }
   } catch (error) {
     if (error instanceof LeaseLostError) return getTask(env, access, taskId);
-    outcome = { status: 'failed', errorCode: isDomainError(error) ? sanitizeCode(error.code) : 'internal_error' };
+    outcome =
+      error instanceof StepLimitError
+        ? { status: 'failed', errorCode: 'step_limit_reached' }
+        : { status: 'failed', errorCode: isDomainError(error) ? sanitizeCode(error.code) : 'internal_error' };
   }
   try {
     if (outcome.status === 'succeeded') await finish(run, 'succeeded', { result: outcome.result });
@@ -1034,6 +1216,19 @@ export async function cancelTask(env: WorkforceEnv, access: Access, taskId: stri
         WHERE workspace_id = $1 AND task_id = $2 AND status IN ('pending', 'approved')`,
       [actor.workspaceId, taskId],
     );
+    // Audited, so an admin cancelling someone else's task leaves a record (review F-6).
+    await recordAudit(tx, {
+      tenantId: actor.tenantId,
+      workspaceId: actor.workspaceId,
+      actorType: 'user',
+      actorId: actor.userId,
+      action: 'agent.task_cancelled',
+      outcome: 'success',
+      targetType: 'agent_task',
+      targetId: taskId,
+      correlationId: access.correlationId,
+      metadata: { byInitiator: task.initiator_user_id === actor.userId, previousStatus: task.status },
+    });
     return toView(rows[0] as TaskRow);
   });
 }
