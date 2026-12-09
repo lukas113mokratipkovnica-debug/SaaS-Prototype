@@ -34,8 +34,9 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - **Priority:** P2 behind F1 (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019); P1 for its own thread
 - **Dependencies:** TASK-0019 (F3 domain actions; base branch `claude/project-thread-fgto52`); TASK-0009/0020 (`apps/api`, sessions, for HTTP ingress and UI); TASK-0013 (manifest, registry, entitlements); OD-5 (model providers, AI budget); OD-8 (legal review)
 - **Acceptance criteria:** the F4 exit gate of FI-0017 (verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`).
-- **Status:** IN_PROGRESS
+- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
 - **Progress updates:**
+  - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-2` (same commits); Claude Code takes it over after F2 (TASK-0022).
   - 2026-12-09T17:25Z: started as a planning task; stopped at 17:27:25Z on the Founder's word; re-scoped to implementation at 2026-12-09T17:27:34Z.
   - 2026-12-09T17:45Z: branch `claude/project-thread-rnzj5f` created from `claude/project-thread-fgto52` at `9fe4901`. Machine inventory: 4 CPU, 15 GB RAM, no GPU; huggingface.co and pypi reachable, ollama.com blocked by the egress proxy. Model download awaits the Founder's answer.
 - **Verified results:** none yet
@@ -89,13 +90,15 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
   - browser tests of the real UI;
   - catalog status mapped to evidence, with gaps explicit;
   - a READY / NOT READY report for F4.
-- **Status:** IN_PROGRESS
+- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
 - **Progress updates:**
+  - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-1` (same commits); Claude Code takes it over after F2 (TASK-0022).
   - 2026-12-09T17:10Z: domain modules and DB done and tested at library level: `modules/{kernel,customers,catalog,inventory,orders,booking}`, migrations `20261220090000`–`092000` (16 tables, forced RLS, no DELETE grants). Workflow A (order → confirm → start → complete, stock at confirmation, compensating reversal) and Workflow B (availability → booking → reschedule/cancel → reminders) run against PostgreSQL 16 as `app_runtime` / `app_worker`. No HTTP API and no UI yet (BLOCKED on TASK-0009 for routes and sessions).
   - 2026-12-09T17:20Z: remaining Phase A domains without F2 dependency built: `modules/{staff,tasks,webchat,overview}` (Employees #31 with basic roster, Task Management #33, Web Chat #01 structured intake and handoff, staff operational overview), migration `20261220093000` (5 tables, forced RLS). CRM beyond profiles (#07) not started. Still no HTTP API or UI (BLOCKED on TASK-0009).
   - 2026-12-09T17:32Z: Founder's plan (thread `fgto52`, 17:29:45Z, verbatim): "Ti to zapocni pa ces poslje i fazu 3 i 4 prepustiti claudu" — this thread starts F3, the Founder's Claude Code session finishes F3 and does F4. Handoff section written in `docs/coordination/threads/fgto52.md` (`872b84c`).
-- **Verified results:** 2026-12-09 on `b601b19`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (121/121, of which F3 58: orders 11, bookings 14, isolation 13, team 20). Earlier on `e8c318b`: `pnpm run verify` exit 0 (unit 243/243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101, of which F3 38: orders 11, bookings 14, isolation 13). Browser E2E: NOT RUN (no UI). CI: NOT RUN for this branch.
-- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b`, `0953941`, `b601b19`, `9fe4901`, `872b84c` on `claude/project-thread-fgto52` (no PR)
+  - 2026-12-09T17:45Z: Founder (17:33Z): "Mozes ti dalje njemu to raditi polagano" — this thread continues slowly for the Claude Code session. Independent `security-auditor` review of `modules/**` and F3 migrations: no critical/high; low/info items fixed in `6341922` (migration `20261220094000`); open: M1 (per-customer abuse caps, needs Founder decision), L1 (reminder consent withdrawal). Human review NOT RUN.
+- **Verified results:** 2026-12-09 on `6341922`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (127/127, F3 64). On `b601b19`: `pnpm run verify` exit 0 (unit 247/247, hooks 190/190); `pnpm run test:integration` exit 0 (121/121, of which F3 58: orders 11, bookings 14, isolation 13, team 20). Earlier on `e8c318b`: `pnpm run verify` exit 0 (unit 243/243, hooks 190/190); `pnpm run test:integration` exit 0 (101/101, of which F3 38: orders 11, bookings 14, isolation 13). Browser E2E: NOT RUN (no UI). CI: NOT RUN for this branch.
+- **Commits / PRs:** `8bba12e`, `9255144`, `e8c318b`, `0953941`, `b601b19`, `9fe4901`, `872b84c`, `6341922`, `532b266` on `claude/project-thread-fgto52` (no PR)
 - **Claimed paths:** see the file-claim table (TASK-0019)
 
 ### TASK-0014 — Coordinate the parallel Phase 03 session with F1/F2

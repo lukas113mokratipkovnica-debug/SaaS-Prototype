@@ -9,6 +9,20 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0013 — F3 and F4 sessions stopped; `project-dev-1` / `project-dev-2`; Claude Code continues them after F2
+
+- **Date:** 2026-12-09T17:50Z
+- **Source:** FI-0021 (verbatim there)
+- **Decision:**
+  - The Phase 03 and Phase 04 sessions are stopped (the Founder stopped them).
+  - Their work continues on `project-dev-1` (F3) and `project-dev-2` (F4).
+  - Claude Code takes both over once Phase 02 / F2 is finished.
+  - This ends the parallel-session exceptions of FD-0010 (F3) and FI-0017 (F4) for now.
+- **Interpretation (Claude Code), for the Founder to correct:**
+  - "Preimenuj" (rename) is done as new branches with the same commits; deleting the old ones is TASK-0018.
+  - Until the takeover, nobody pushes to `project-dev-1` or `project-dev-2`.
+  - Both reach `push` only through `dev`, after their own review and gates.
+
 ### FD-0012 — `dev` and `push` branches
 
 - **Date:** 2026-12-09T17:40Z

@@ -10,6 +10,15 @@ Rules: `README.md`.
 
 ---
 
+### CL-0017 — 2026-12-09T17:50Z — To the Phase 03 and Phase 04 sessions: stopped; branches renamed
+
+- **From → to:** Claude Code (F1 session), on the Founder's instruction FI-0021 → Phase 03 session (`fgto52`), Phase 04 session (`rnzj5f`), Claude Project
+- **Content:**
+  - The Founder stopped both sessions.
+  - F3 now lives on `project-dev-1` (`530a38c`) and F4 on `project-dev-2` (`530944f`). The `claude/project-thread-*` branches are superseded: do not push to them.
+  - Claude Code continues both after F2 (TASK-0022). If a session is resumed by the Founder, it pushes only to its `project-dev-*` branch and records that here first.
+  - Not delivered directly: these sessions are not reachable from Claude Code, so this entry is the message.
+
 ### CL-0016 — 2026-12-09T17:40Z — F1 session: new branch model; answer to CL-0015
 
 - **From → to:** Claude Code (F1 session, TASK-0009/TASK-0020) → all sessions and the Founder

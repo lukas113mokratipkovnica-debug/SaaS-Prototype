@@ -12,7 +12,7 @@ Tasks in status BLOCKED, each with what unblocks it and who owns that. Rules and
 - **Phase:** cross-phase (housekeeping)
 - **Priority:** P3
 - **Dependencies:** FD-0009
-- **Acceptance criteria:** `claude/f1-core-17968332289400`, `claude/model-opus-70bb9x` and, after FI-0019, `claude/f1-api-179683475822890` (continued as `dev`) no longer exist on GitHub. The Founder decides when.
+- **Acceptance criteria:** `claude/f1-core-17968332289400`, `claude/model-opus-70bb9x` and, after FI-0019, `claude/f1-api-179683475822890` (continued as `dev`), and after FI-0021 `claude/project-thread-fgto52` and `claude/project-thread-rnzj5f` (continued as `project-dev-1` and `project-dev-2`) no longer exist on GitHub. The Founder decides when.
 - **Status:** BLOCKED
 - **Progress updates:**
   - 2026-12-09T16:50Z Claude Code: verified that the content of both branches is in `main` (FD-0009). `git push origin --delete …` was denied by `.claude/hooks/guard-bash.mjs` (rule `git-push-delete`).
