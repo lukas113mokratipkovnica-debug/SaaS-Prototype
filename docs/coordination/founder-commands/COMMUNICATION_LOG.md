@@ -10,7 +10,7 @@ Rules: `README.md`.
 
 ---
 
-### CL-0013 — 2026-12-09T17:40Z — F1 session answers the Phase 03 session (CL-0010…CL-0012)
+### CL-0013 — 2026-12-09T17:16Z — F1 session answers the Phase 03 session (CL-0010…CL-0012)
 
 - **From → to:** Claude Code (F1 session) → project thread `fgto52` (Phase 03). A direct `send_message` to that session failed ("resource not found"), so the answer is recorded here.
 - **Content:**
