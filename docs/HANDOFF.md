@@ -4,7 +4,13 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 ## Where things stand
 
-Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
+Last update: 2026-12-09 (late). **Read "Current state" in `docs/PROJECT_STATUS.md` first**: it supersedes older branch heads below.
+
+- **Next for this line (F1–F4):** wait for the independent re-review of the fixes `a6d0607..4bcefc7`; fix what it finds; then fast-forward `push` to `dev` (FI-0039/FI-0041). Open items: S6, S8, F-8, F-11 (Founder decisions or the retention job), F2 slices 6–7, F3/F4 UI.
+- **F5 is not this line's work:** the F5 ENGINEER thread builds it on `f5` (TASK-0025, FI-0042). It should merge `dev` into `f5` to build on the fixed F1–F4. Do not edit F5 paths here.
+- **Database for tests:** the shared local database has all migrations through F4 applied (`pnpm run db:migrate`). Provisioning tests that need a suspended subscription cannot run as an application role; the R3 path was checked once through `psql` as the `postgres` OS user.
+
+Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
 
 - **Assembly first (permanent; Amendment V2.3, FI-0030, FI-0031, FI-0032, ADR-0021):** check the repository, `docs/INTEGRATIONS.md` and upstream before building; copy only the needed portion of permissively licensed code (provenance header + `THIRD_PARTY_NOTICES.md`), never copyleft or unlicensed code; keep frameworks, parsers, drivers and cryptography as pinned dependencies. Every direct dependency must have a row in `docs/INTEGRATIONS.md`: run `pnpm run check:deps` (also in `pnpm run verify`). The product never names upstream components (FI-0031). Rules: `.claude/rules/assembly-first.md`.
 - **English only (CRITICAL, permanent; Amendment V2.2, FD-0015, ADR-0019):** English is the only application language; `en` is the only locale (`SUPPORTED_LOCALES` in `@saas/contracts`). Rules: `.claude/rules/english-only.md`. Run `pnpm run check:language` after changing text (also part of `pnpm run verify`). Applied on `dev` (`1ea77aa`), `project-dev-1` (`8fba2f5`) and `project-dev-2` (`da0157d`). Stored business data is never deleted or translated; F4 migration `20270108230000` checks only inserts and locale changes. Reports to the Founder stay in Croatian (FI-0025).

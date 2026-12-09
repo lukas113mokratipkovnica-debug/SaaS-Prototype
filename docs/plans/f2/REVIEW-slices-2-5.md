@@ -47,6 +47,21 @@ Four regression tests cover N1, N2, N3 and N7. They fail on `f390252` and pass o
 
 `820345f` mounts the F3 routes in `server.ts` behind the production entitlement gate. This is deny by default: with no installation, every route answers `module_not_enabled`.
 
+## Second independent review (F2/F3 on `fd8282b`, findings R1–R8)
+
+These are finding numbers, not phases. No cross-tenant issue was found.
+
+| #   | Severity | Finding                                                                                                              | State                                                                                                                                                                                                           |
+| --- | -------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Medium   | F3 read routes did not check that the module is enabled in the workspace.                                            | Fixed in `a6d0607`: every module read calls `requireEntitlement`; the overview reports `null` for modules that are not enabled. `operations` and `notifications` are workspace-kernel routes, exempt by design. |
+| R2  | Low      | Module commands ran with a role resolved in an earlier transaction.                                                  | Fixed in `bcab598`: `memberCommandScope` resolves the actor again inside the command transaction (`stale_role`); `lockPlan` refuses a suspended tenant (`tenant_not_active`).                                   |
+| R3  | Low      | Two first provisionings with different plans could both write a workspace; a suspended subscription was not refused. | Fixed in `c741872`: the subscription is locked or created in the transaction that creates the workspace (`plan_mismatch`, `subscription_inactive`).                                                             |
+| R4  | Low      | The provisioning owner was checked once, before the steps.                                                           | Fixed in `c741872`: every step re-checks an active owner, user and tenant (`owner_not_member`).                                                                                                                 |
+| R5  | Info     | A repeated start with the same workspace id resumed whatever it asked for.                                           | Fixed in `c741872`: plan, template version and slug must match (`request_mismatch`).                                                                                                                            |
+| R6  | Info     | Module configuration was returned to every member.                                                                   | Fixed in `9cbb691`: only roles with `workspace.update` get `config`.                                                                                                                                            |
+| R7  | Info     | `820345f` does not build on its own (it picked up an agent's deletion of `modules/kernel/src/manifest.ts`).          | Note only: `f6bb4b9` restores the file; bisecting must skip `820345f`. History is never rewritten.                                                                                                              |
+| R8  | Info     | A business module could register under a core path name.                                                             | Fixed in `9cbb691`: `RESERVED_MODULE_NAMES` and `isValidModuleName`.                                                                                                                                            |
+
 ## Gaps: planned scope that is not done (continuation work, not defects)
 
 | Gap                                                                                                                                                                                                 | Plan slice | State                                                                                                                |

@@ -1,6 +1,18 @@
 # Project status
 
-Updated: 2026-12-09, Claude Code cloud session, per the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`, ADR-0017).
+Updated: 2026-12-09 (late), Claude Code cloud session, per the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`, ADR-0017).
+
+## Current state (2026-12-09, late; supersedes older lines below where they differ)
+
+- **Branches:** `main` = `4d88938` (Founder only). `push` = `fd8282b` (F1–F4 promoted under FI-0041, before the review fixes below). `dev` = working branch `claude/f2-kod-zavrsavanje-3u61c1` = `4bcefc7` plus this status update. `f5` = `c37a235`, owned by the F5 ENGINEER thread (TASK-0025, FI-0042); this line does not touch F5 code.
+- **Independent reviews of F1–F4 and their fixes (this session):**
+  - F2/F3 review (R1–R8): R1 `a6d0607`, R2 `bcab598`, R3–R5 `c741872`, R6 and R8 `9cbb691`; R7 is a note (`820345f` does not build on its own; `f6bb4b9` restores it). See `docs/plans/f2/REVIEW-slices-2-5.md`.
+  - F1 review (S1–S8, no critical/high/medium): S1–S5 and S7 fixed in `f65d21b`; S6 (narrower grants) needs a design; S8 (expired receipts) needs the retention job.
+  - F4 review (F-1–F-13): F-1–F-7, F-9, F-10 in `4bcefc7`, F-12 `bf71dea`, F-13 `9df315f`; F-8 and F-11 open for the Founder. See `docs/plans/f4/REVIEW-FIXES.md`.
+  - Every fix has a negative test that failed on the old code in this session.
+  - An independent re-review of all fixes is running; `push` moves to `dev` only after it passes.
+- **Gates on `4bcefc7`:** `pnpm run verify` exit 0 (361 unit, hooks 213/213); `pnpm run test:integration` exit 0 (251/251); `pnpm run check:language` exit 0.
+- **Phase exit gates (honest):** F2 NOT READY (no UI, slice 6; no seed, traceability or gate report, slice 7; OD-1 two-industry templates). F3 NOT READY (no UI). F4 NOT READY (no real-model inference or eval, no UI, no HTTP routes).
 
 **Phase:** Amendment **Phase 01** = F0 + F1.
 
