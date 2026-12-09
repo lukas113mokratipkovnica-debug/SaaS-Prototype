@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0036 — Resume Phase 05 on a branch named `f5`; F5–F8 open-source guide
+
+- **Received:** 2026-12-09T20:17:29Z, project chat, relayed to the Phase 05 thread `xmpdzl`, with the attachment "SaaS_Prototype_F5_F8_Open_Source_Integration_Guide.pdf"
+- **Verbatim:** "Meanwhile mi nastavljamo sa istrazivanjem od f5 do f8. Ovo ti je komplet od f5 do f8 opensource kod. Ti sad napravi za svakog poseban branch sa imenom f5 i kreni tamo raditi. Vidim da vec f5 imas"
+- **Context:** lifts the Founder's stop of 2026-12-09T19:01:08Z ("Stop") for TASK-0025. Read as: one branch per phase, named after the phase; work starts on `f5` now, `f6`–`f8` are created when their phase starts. The guide is research input (Temporal samples, OPA library, Alertmanager, Chaos Mesh as pattern references); its URLs are unverified by its own statement.
+- **Tasks:** TASK-0025
+
 ### FI-0035 — Standing role: ENGINEER assembles what RESEARCHER delivers
 
 - **Received:** 2026-12-09T19:28Z (approximate), Claude Code implementation session (F1/F2, TASK-0013), directly from the Founder
