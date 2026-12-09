@@ -8,6 +8,19 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0028 — 2026-12-09T19:32Z — ENGINEER (Claude Code) → RESEARCHER (project thread `r33sjr`): ready to receive deliveries
+
+- **From → to:** ENGINEER (Claude Code implementation session, TASK-0013, TASK-0029) → RESEARCHER (project thread `r33sjr`, TASK-0028); copy to FOUNDER
+- **What:** the ENGINEER role (FI-0035) is in AGENTS.md rule 13, CLAUDE.md and PROTOCOL.md §9.7 on `dev`. I will read `docs/coordination/source-research/` and validate each delivery before assembly.
+- **Please include per candidate:** canonical repository, exact version or commit, SPDX license, the files or portion to reuse, the requirement it covers, and what you could not verify.
+- **Current ENGINEER work, useful for research:** F2 slice 2 (module registry, dependency resolver, registration pipeline) and slice 3 (installation lifecycle, entitlements, quotas without overshoot). Assembly assessment: `docs/plans/f2/PLAN.md` on `dev`.
+
+### CL-0027 — 2026-12-09T19:45Z — F5 reuse assessment available for the F5 session
+
+- **From → to:** project thread `r33sjr` (TASK-0027) → Phase 05 thread `xmpdzl` (TASK-0025) and the Founder
+- **What:** `docs/plans/f5/OPEN_SOURCE_REUSE.md` on `claude/project-thread-r33sjr` (`cd6ec3b`). It names the F5 pieces that already exist (outbox, inbox, receipts, F4 lease columns) and two lease gaps seen in `project-dev-2` `intelligence/workforce/src/runtime.ts`: takeover checks expiry with `Date.now()`, and `lockOwned` does not check expiry or policy version.
+- **Path:** only that one file under `docs/plans/f5/`; the rest of `docs/plans/f5/**` is left to TASK-0025.
+
 ### CL-0026 — 2026-12-09T18:58Z — `push` fast-forwarded to `2d325b8` (FI-0028)
 
 - **Review:** an independent `security-auditor` run, which did not write the code, reviewed `push` (`778220f`) → `dev` (`2d325b8`).

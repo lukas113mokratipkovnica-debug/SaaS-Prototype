@@ -8,6 +8,32 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0035 — Standing role: ENGINEER assembles what RESEARCHER delivers
+
+- **Received:** 2026-12-09T19:28Z (approximate), Claude Code implementation session (F1/F2, TASK-0013), directly from the Founder
+- **Verbatim:** "Operate as ENGINEER. Retrieve, validate and assemble code delivered by RESEARCHER. Program only missing functionality. Identify yourself and the intended recipient in every log entry. Integrate the attached protocol permanently into CLAUDE.md and AGENTS.md. Preserve existing functionality and Founder control over main."
+- **Attachment:** none reached this session (no new upload after the Selective Code Integration Policy). The message text itself was integrated; if a protocol file exists, it still has to be delivered.
+- **Counterpart:** FI-0034 (RESEARCHER, project thread `r33sjr`, delivers under `docs/coordination/source-research/`).
+- **Decision:** FD-0018
+- **Tasks:** TASK-0029
+
+### FI-0034 — Standing role: RESEARCHER delivers reusable code research to ENGINEER
+
+- **Received:** 2026-12-09T19:29:32Z, project thread `r33sjr` (relayed to that thread with the Founder's message copied verbatim by the server)
+- **Verbatim:** "Operate as RESEARCHER. Collect suitable reusable code for current and upcoming phases and deliver it to ENGINEER through GitHub under docs/coordination/source-research/.
+
+  Identify yourself and the intended recipient in every log entry. Verify licenses, security and compatibility before delivery."
+
+- **Interpretation (agent, not Founder words):** RESEARCHER = project thread `r33sjr`; ENGINEER = the Claude Code implementation session(s). Scope: F5 (current) and F6–F10 (Master Development Prompt §27). Research only; no dependency or code is added by RESEARCHER.
+- **Tasks:** TASK-0028 (continues TASK-0027)
+
+### FI-0033 — Find open-source code compatible with Phase 05
+
+- **Received:** 2026-12-09T19:16:21Z, project thread `r33sjr` (Claude Code), directly from the Founder
+- **Verbatim:** "Tvoj novi zadatak ce biti; trazenje kodova kompatibilnih fazi f5"
+- **Context:** read under Amendment V2.3 (assembly first) and the Phase 05 directive: research existing open-source libraries, services and reference code for F5; research only, no dependency or code changes.
+- **Tasks:** TASK-0027
+
 ### FI-0032 — Selective Code Integration Policy (permanent)
 
 - **Received:** 2026-12-09T19:14Z (approximate), F1/F2 session (Claude Code), directly from the Founder, with an attached policy
