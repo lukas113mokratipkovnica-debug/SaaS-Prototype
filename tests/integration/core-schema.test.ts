@@ -163,6 +163,9 @@ const REGISTRY_TABLES = [
   'template_versions',
   'template_modules',
   'template_industries',
+  'plans',
+  'plan_modules',
+  'plan_quotas',
 ];
 
 describe('schema invariants', () => {

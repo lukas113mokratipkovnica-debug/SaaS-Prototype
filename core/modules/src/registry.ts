@@ -3,7 +3,7 @@ import type { Tx } from '@saas/db';
 import type { CatalogStatus, IndustryTemplate, ModuleManifest } from '@saas/module-sdk';
 import { CATALOG_STATUSES, ENGINE_VERSION, satisfies, validateManifest, validateTemplate } from '@saas/module-sdk';
 import type { FunctionalManifest, FunctionalTemplate } from './digest.js';
-import { joinManifest, splitManifest, splitTemplate } from './digest.js';
+import { canonicalJson, joinManifest, splitManifest, splitTemplate } from './digest.js';
 
 /**
  * Registration pipeline (ADR-0020 §3). Writes the platform registry from the reviewed, first-party
@@ -33,15 +33,26 @@ export const TAXONOMY_ROOTS: readonly TaxonomyNodeInput[] = [
   },
 ];
 
+/** A plan (ADR-0020 §7): entitled modules and quota limits. Plans are immutable: a new plan is a new key. */
+export interface PlanInput {
+  key: string;
+  name: string;
+  preReleaseAllowed: boolean;
+  modules: readonly string[];
+  /** Count quotas (e.g. `active_modules`) and monthly usage quotas, by key. */
+  quotas: Record<string, number>;
+}
+
 export interface CatalogInput {
   taxonomy: readonly TaxonomyNodeInput[];
   modules: readonly unknown[];
   templates: readonly unknown[];
+  plans?: readonly PlanInput[];
 }
 
 export interface SyncReport {
   releaseId: string | null;
-  inserted: { taxonomy: string[]; moduleVersions: string[]; templateVersions: string[] };
+  inserted: { taxonomy: string[]; moduleVersions: string[]; templateVersions: string[]; plans: string[] };
   statusChanges: { item: string; from: CatalogStatus; to: CatalogStatus }[];
   governanceChanges: string[];
   unchanged: number;
@@ -230,10 +241,58 @@ export async function syncRegistry(tx: Tx, input: CatalogInput, sourceRevision: 
   }
   if (issues.length > 0) throw new RegistrySyncError(issues);
 
+  // 5b. Plans: new keys only; an existing plan is never changed.
+  const planWrites: PlanInput[] = [];
+  const knownModules = new Set([...registeredVersions.keys(), ...inputVersions.keys()]);
+  const storedPlans = new Map<
+    string,
+    { name: string; preReleaseAllowed: boolean; modules: string[]; quotas: Record<string, number> }
+  >();
+  for (const r of (
+    await tx.query<{ key: string; name: string; pre_release_allowed: boolean }>(
+      'SELECT key, name, pre_release_allowed FROM app.plans',
+    )
+  ).rows) {
+    const modules = (
+      await tx.query<{ module_id: string }>('SELECT module_id FROM app.plan_modules WHERE plan_key = $1', [r.key])
+    ).rows
+      .map((x) => x.module_id)
+      .sort();
+    const quotaRows = (
+      await tx.query<{ quota_key: string; limit_value: string }>(
+        'SELECT quota_key, limit_value FROM app.plan_quotas WHERE plan_key = $1',
+        [r.key],
+      )
+    ).rows;
+    const quotas: Record<string, number> = {};
+    for (const q of quotaRows) quotas[q.quota_key] = Number(q.limit_value);
+    storedPlans.set(r.key, { name: r.name, preReleaseAllowed: r.pre_release_allowed, modules, quotas });
+  }
+  for (const plan of input.plans ?? []) {
+    if (!/^[a-z][a-z0-9-]{1,63}$/.test(plan.key)) issues.push(`plan ${plan.key}: invalid key`);
+    for (const m of plan.modules)
+      if (!knownModules.has(m)) issues.push(`plan ${plan.key}: module ${m} is not registered`);
+    for (const [k, v] of Object.entries(plan.quotas)) {
+      if (!/^[a-z][a-z0-9_.]{0,62}$/.test(k) || !Number.isInteger(v) || v < 0)
+        issues.push(`plan ${plan.key}: quota ${k} is invalid`);
+    }
+    const stored = storedPlans.get(plan.key);
+    const same =
+      stored !== undefined &&
+      stored.name === plan.name &&
+      stored.preReleaseAllowed === plan.preReleaseAllowed &&
+      canonicalJson(stored.modules) === canonicalJson([...plan.modules].sort()) &&
+      canonicalJson(stored.quotas) === canonicalJson(plan.quotas);
+    if (stored !== undefined && !same)
+      issues.push(`plan ${plan.key}: registered plans are immutable; create a new plan key`);
+    else if (stored === undefined) planWrites.push(plan);
+  }
+  if (issues.length > 0) throw new RegistrySyncError(issues);
+
   // 6. Write.
   const report: SyncReport = {
     releaseId: null,
-    inserted: { taxonomy: [], moduleVersions: [], templateVersions: [] },
+    inserted: { taxonomy: [], moduleVersions: [], templateVersions: [], plans: [] },
     statusChanges: [],
     governanceChanges: [],
     unchanged: 0,
@@ -242,8 +301,7 @@ export async function syncRegistry(tx: Tx, input: CatalogInput, sourceRevision: 
   const moduleChanged = moduleWrites.filter(
     (w) =>
       w.stored &&
-      (w.stored.status !== w.split.status ||
-        JSON.stringify(w.stored.governance) !== JSON.stringify(sortedGovernance(w.split.governance))),
+      (w.stored.status !== w.split.status || canonicalJson(w.stored.governance) !== canonicalJson(w.split.governance)),
   );
   const templateNew = templateWrites.filter((w) => !w.stored);
   const templateChanged = templateWrites.filter((w) => w.stored && w.stored.status !== w.split.status);
@@ -254,7 +312,15 @@ export async function syncRegistry(tx: Tx, input: CatalogInput, sourceRevision: 
     templateWrites.length -
     templateNew.length -
     templateChanged.length;
-  if (newNodes.length + moduleNew.length + moduleChanged.length + templateNew.length + templateChanged.length === 0) {
+  if (
+    newNodes.length +
+      moduleNew.length +
+      moduleChanged.length +
+      templateNew.length +
+      templateChanged.length +
+      planWrites.length ===
+    0
+  ) {
     return report;
   }
 
@@ -376,6 +442,25 @@ export async function syncRegistry(tx: Tx, input: CatalogInput, sourceRevision: 
       'UPDATE app.template_versions SET status = $3, status_release_id = $4 WHERE template_id = $1 AND version = $2',
       [t.id, t.version, split.status, releaseId],
     );
+  }
+  for (const plan of planWrites) {
+    report.inserted.plans.push(plan.key);
+    await tx.query('INSERT INTO app.plans (key, name, pre_release_allowed, introduced_in) VALUES ($1, $2, $3, $4)', [
+      plan.key,
+      plan.name,
+      plan.preReleaseAllowed,
+      releaseId,
+    ]);
+    for (const m of plan.modules) {
+      await tx.query('INSERT INTO app.plan_modules (plan_key, module_id) VALUES ($1, $2)', [plan.key, m]);
+    }
+    for (const [quotaKey, limit] of Object.entries(plan.quotas)) {
+      await tx.query('INSERT INTO app.plan_quotas (plan_key, quota_key, limit_value) VALUES ($1, $2, $3)', [
+        plan.key,
+        quotaKey,
+        limit,
+      ]);
+    }
   }
   return report;
 }

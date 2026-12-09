@@ -19,7 +19,11 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "@saas/audit": "workspace:*",
+    "@saas/authorization": "workspace:*",
     "@saas/db": "workspace:*",
+    "@saas/events": "workspace:*",
+    "@saas/execution": "workspace:*",
     "@saas/module-sdk": "workspace:*"
   }
 }

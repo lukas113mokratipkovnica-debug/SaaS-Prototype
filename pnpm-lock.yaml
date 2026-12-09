@@ -235,9 +235,21 @@ importers:
 
   core/modules:
     dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../authorization
       '@saas/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@saas/events':
+        specifier: workspace:*
+        version: link:../events
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../execution
       '@saas/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
