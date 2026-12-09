@@ -36,6 +36,7 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - **Acceptance criteria:** the F4 exit gate of FI-0017 (verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`).
 - **Status:** PAUSED (by the Founder at 17:59Z, CL-0020; branch `project-dev-2` at `a058893`)
 - **Progress updates:**
+  - 2026-12-09T18:05Z Phase 04 session: FD-0014 (English only) recorded; the HR/SL eval sentences were dropped, only the 12 English ones are kept (project file, not committed). Still paused.
   - 2026-12-09T18:00Z Phase 04 session: paused on the Founder's word (CL-0020). Pushed `a058893` (F4 exit-gate integration tests, two runtime fixes). Verified on that tree: `pnpm run verify` exit 0 (unit 294/294, hooks 190/190); `pnpm run test:integration` exit 0 (148/148, F4 20/20, stub provider). NOT RUN: real-model Tier 2 tests, HR/SL/EN eval, CI, independent security review. BLOCKED: UI screens (no `apps/api` on this branch).
   - 2026-12-09T17:53Z Phase 04 session: resumed ("Mozes krenuti"); pushes only to `project-dev-2`.
   - 2026-12-09T17:52Z Phase 04 session: `project-dev-2` fast-forwarded to `703563a` on the Founder's word (CL-0018).

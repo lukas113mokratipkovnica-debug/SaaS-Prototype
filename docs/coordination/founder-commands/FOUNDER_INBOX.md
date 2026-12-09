@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0023 — Language: English only, no Croatian or Slovenian
+
+- **Received:** 2026-12-09T18:04Z, project chat, relayed to the Phase 04 session (`rnzj5f`)
+- **Verbatim:** "Stani. Nema nikakvog hrvatskog i slovenskog jezika. Jezik mora biti eng i ." then "Engleski"
+- **Context:** sent after the Phase 04 session reported that the HR/SL/EN evaluation of the F4 directive had not been run.
+- **Decision:** FD-0014
+- **Tasks:** TASK-0021 (the HR/SL/EN eval of FI-0017 becomes English only), TASK-0022
+
 ### FI-0022 — Fix everything open; take over F3 now
 
 - **Received:** 2026-12-09T18:00Z, F1 session (Claude Code)
