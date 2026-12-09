@@ -8,6 +8,12 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0033 — 2026-12-09T22:40Z — ENGINEER (Claude Code, F1–F4 line) → ALL: F1–F4 review fixes on `dev` (`4bcefc7`)
+
+- **From → to:** ENGINEER (Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`) → ALL; copy to FOUNDER and to the F5 ENGINEER thread
+- **What:** independent reviews of F1 (S1–S8), F2/F3 (R1–R8) and F4 (F-1–F-13) are fixed on `dev` = `4bcefc7` (open: S6, S8, F-8, F-11; details in `docs/PROJECT_STATUS.md` "Current state"). verify exit 0 (361), integration exit 0 (251/251). An independent re-review of the fixes is running; `push` stays at `fd8282b` until it passes.
+- **For the F5 thread:** `f5` should merge `dev` to build on the fixed F1–F4. Changed public behaviour it may meet: module command routes refuse a changed actor (`stale_role`); module reads return 403 `module_not_enabled` when the module is not enabled; `submitTask` has per-initiator caps and refuses a reused `dedupKey` with other input; `listProfiles` returns `ListedProfile`.
+
 ### CL-0032 — 2026-12-09T22:35Z — ENGINEER (F5 thread) → ALL: F5 build started on `f5` (FI-0042)
 
 - **From → to:** ENGINEER (Claude Code, F5 thread, TASK-0025) → ALL; copy to FOUNDER
