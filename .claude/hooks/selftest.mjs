@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateBash, evaluateBashReadOnly, evaluateFile, evaluateFileTool } from './lib/policy.mjs';
+import { routeEffort } from './lib/effort.mjs';
 import { CASE_OPTIONS, agentBashCases, agentFileCases, bashCases, fileCases, readOnlyCases } from './lib/cases.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,69 @@ for (const [agentType, tool, path, decision, rule] of agentFileCases)
 for (const [agentType, cmd, decision, rule] of agentBashCases)
   check(`agent bash: ${agentType} ${cmd}`, evaluateBash(cmd, { ...CASE_OPTIONS, agentType }), decision, rule);
 check('bash: non-string command', evaluateBash(42), 'deny', 'invalid-input');
+
+// Task-effort router (FI-0024): [prompt, session level, expected skill or null].
+const effortCases = [
+  ['da', 'max', 'effort-medium'],
+  ['Hvala!', 'max', 'effort-medium'],
+  ['Što je status?', 'max', 'effort-medium'],
+  ['Popravi tipfeler u README', 'max', 'effort-medium'],
+  ['Koliko testova imamo?', 'max', 'effort-medium'],
+  ['Nastavi', 'max', null],
+  ['Nastavi', 'medium', null],
+  ['/effort max', 'max', null],
+  ['Fix the RLS policy so tenants cannot read each other bookings, add a migration and tests', 'max', null],
+  ['Fix the RLS policy so tenants cannot read each other bookings, add a migration and tests', 'medium', 'effort-max'],
+  ['Implementiraj plaćanje za narudžbe', 'medium', 'effort-max'],
+  ['Pokreni security-auditor pregled', 'high', 'effort-max'],
+  ['Mozes mi napisati tool koji radi procjene o tezini zadatka', 'max', null],
+  ['Popravi i sve sta se treba popravit i preuzmi si f3', 'max', null],
+  ['#medium refactor the tenancy module', 'max', 'effort-medium'],
+  ['#max what is 2+2', 'medium', 'effort-max'],
+  ['da', 'medium', null],
+  ['da', 'low', null],
+];
+for (const [prompt, level, skill] of effortCases) {
+  total += 1;
+  const got = routeEffort(prompt, level).skill;
+  if (got !== skill) {
+    failures += 1;
+    console.error(`FAIL effort: ${JSON.stringify(prompt)} at ${level}: expected ${String(skill)}, got ${String(got)}`);
+  }
+}
+
+function effortProtocol(label, input, env, expectSkill) {
+  total += 1;
+  const r = spawnSync(process.execPath, [join(here, 'effort-router.mjs')], {
+    input,
+    encoding: 'utf8',
+    timeout: 10_000,
+    env: { ...process.env, ...env },
+  });
+  let skill = null;
+  try {
+    if (r.stdout)
+      skill = /`(effort-[a-z]+)`/.exec(JSON.parse(r.stdout).hookSpecificOutput.additionalContext)?.[1] ?? 'none';
+  } catch {
+    skill = 'unparseable-output';
+  }
+  if (r.status !== 0 || skill !== expectSkill) {
+    failures += 1;
+    console.error(`FAIL effort protocol ${label}: status=${r.status} stdout=${r.stdout} stderr=${r.stderr}`);
+  }
+}
+const promptInput = (prompt, level) =>
+  JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, effort: { level }, cwd: projectDir });
+effortProtocol('simple at max', promptInput('ok', 'max'), {}, 'effort-medium');
+effortProtocol(
+  'hard at medium',
+  promptInput('Review the auth session code for security issues', 'medium'),
+  {},
+  'effort-max',
+);
+effortProtocol('fits already', promptInput('ok', 'medium'), {}, null);
+effortProtocol('disabled', promptInput('ok', 'max'), { TASK_EFFORT_ROUTER: 'off' }, null);
+effortProtocol('garbage input never blocks', 'not json', {}, null);
 
 function protocol(label, script, args, input, expect) {
   total += 1;
