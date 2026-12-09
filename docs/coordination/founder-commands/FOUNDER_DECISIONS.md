@@ -1,0 +1,78 @@
+# Founder decisions
+
+Decisions the Founder made, and questions only the Founder can answer.
+
+- Founder decisions take precedence over every agent proposal.
+- Agents never record a decision the Founder did not make. An agent's reading of an instruction is marked **interpretation**, and the Founder can correct it.
+
+Rules: `README.md`.
+
+## Decisions
+
+### FD-0006 — Order of work: protocol → F1 → Phase 2
+
+- **Date:** 2026-12-09, shortly before 16:38 UTC
+- **Source:** FI-0009, verbatim: "Prvo napravi permanent founder command i task manager protocol pa cemo sa f1 dalje i onda na fazu 2"
+- **Decision:** first the Founder Command protocol (TASK-0008), then the rest of F1 (TASK-0009, TASK-0011), then Phase 02 / F2 (TASK-0013).
+- **Interpretation (Claude Code):**
+  - The Phase 01 directive (FI-0004) still requires an exit-gate report before Phase 02 starts.
+  - A NOT READY gate is reported to the Founder, not silently passed.
+  - Phase 02 then follows on the Founder's word in FD-0006, unless the Founder says otherwise after the report.
+
+### FD-0005 — Founder Command & Task Management Protocol (permanent)
+
+- **Date:** 2026-12-09
+- **Source:** FI-0008 (verbatim in `README.md`)
+- **Decision:** this registry; the agent roles (Claude Project plans, researches, supervises and reviews; Claude Code implements, integrates, tests and optimizes); a dedicated coordination branch; never pushing to `main`.
+- **Record:** ADR-0018 (development branch)
+
+### FD-0004 — Project Synchronization Protocol (permanent)
+
+- **Date:** 2026-12-09
+- **Source:** FI-0007
+- **Decision:** GitHub is the single source of truth. Status docs are updated and pushed after every milestone. `main` is never pushed to.
+- **Record:** ADR-0017 (development branch)
+
+### FD-0003 — Phase 01 (F1) scope, exit gate and reporting
+
+- **Date:** 2026-12-09
+- **Source:** FI-0004
+- **Decision:**
+  - F1 scope and exit gate as quoted in FI-0004.
+  - Report each gate as PASSED / FAILED / NOT RUN / BLOCKED.
+  - Report to the Founder in Croatian; code and technical docs stay in English.
+  - Do not begin the next phase automatically.
+
+### FD-0002 — Git governance: `main` is the Founder's
+
+- **Date:** 2026-12-09 (merged in PR #1 at 15:59:22Z)
+- **Source:** FI-0006
+- **Decision:** `main` is the protected default branch. Agents work on development branches only. The Founder integrates using his own identity.
+- **Record:** ADR-0012
+
+### FD-0001 — Universal, open-ended module ecosystem
+
+- **Date:** 2026-12-09 (merged in PR #1 at 15:59:22Z)
+- **Source:** FI-0005
+- **Decision:**
+  - Amendment V2.1 is controlling.
+  - There is no fixed catalog size.
+  - Phase 02 builds the module engine and the SDK; Phase 03 builds industry modules on them.
+- **Record:** ADR-0011
+
+## Open questions for the Founder
+
+| #   | Question                                                                                                                                  | Needed by                      | Related            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ |
+| Q-1 | Does the Phase 03 session (`fgto52`) work in parallel now, before the F2 module engine exists? If so, on which base and with which paths? | now                            | TASK-0014, FD-0001 |
+| Q-2 | Who does the independent review of F0/F1: Claude Project, or a separate `security-auditor` session?                                       | before merging PR #3           | TASK-0010          |
+| Q-3 | Identity provider (OD-3). It unblocks real MFA                                                                                            | before the first external user | TASK-0015          |
+| Q-4 | Branch protection on `main` (OD-9): upgrade the plan, make the repository public, or accept review by convention?                         | now                            | TASK-0016          |
+| Q-5 | First vertical and the representative modules that prove the module engine (OD-1)                                                         | start of Phase 02              | TASK-0013          |
+| Q-6 | OD-2 (hosting and region), OD-5 (model providers and budget), OD-6 (pricing), OD-7 (RPO/RTO), OD-8 (legal review)                         | see `docs/DECISIONS.md`        | —                  |
+
+## Proposals (agent-generated, not decisions)
+
+- **P-1 (Claude Code):**
+  - Merge `claude/coordination` into `main` whenever convenient. It holds documentation only, so `main` carries the registry too.
+  - Development branches keep merging `claude/coordination` to stay current.

@@ -1,0 +1,112 @@
+# Claude Code tasks
+
+Open tasks assigned to Claude Code: implementation, integration, testing, optimization. Rules and template: `README.md`. Closed tasks are in `COMPLETED_TASKS.md`; blocked ones in `BLOCKED_TASKS.md`.
+
+---
+
+### TASK-0008 — Founder Command & Task Management Protocol
+
+- **Created:** 2026-12-09T16:38:38Z
+- **Founder instruction:** FI-0008 (verbatim in `README.md`); order set by FI-0009 ("Prvo napravi permanent founder command i task manager protocol …")
+- **Assigned agent:** Claude Code (F1 session)
+- **Phase:** cross-phase (process); done before the rest of F1, per FD-0006
+- **Priority:** P0
+- **Dependencies:** TASK-0007 (Synchronization Protocol)
+- **Acceptance criteria:**
+  - The eight registry files plus `README.md` exist under `docs/coordination/founder-commands/` on the coordination branch `claude/coordination`.
+  - Every existing Founder instruction is in `FOUNDER_INBOX.md`, verbatim or as a marked verbatim excerpt.
+  - All open work is registered with all twelve fields.
+  - The file-claim table is in place.
+  - The protocol is integrated into `CLAUDE.md`, `AGENTS.md` and `docs/coordination/PROTOCOL.md` on the development branch, with existing instructions preserved, and recorded as an ADR.
+  - Pushed. Nothing goes to `main`.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T16:38Z Claude Code: synchronized (fetch; `main` = `9895897`; PR #3 open with CI green on `763db40`). Created `claude/coordination` from `main` and wrote the registry.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `docs/coordination/**`, `CLAUDE.md`, `AGENTS.md`, `docs/specifications/README.md`, `docs/specifications/SHA256SUMS`
+
+### TASK-0009 — F1 remainder: contracts, API, worker, dev IdP, fixtures
+
+- **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)
+- **Founder instruction:** FI-0004 — "a minimal authenticated API, fixtures for 2 orgs" (scope summary); order confirmed by FI-0009 ("pa cemo sa f1 dalje")
+- **Assigned agent:** Claude Code (F1 session)
+- **Phase:** F1 / Amendment Phase 01
+- **Priority:** P1
+- **Dependencies:** TASK-0008 (first, per FD-0006); TASK-0004 (core libraries)
+- **Acceptance criteria:**
+  - **Contracts and API:**
+    - `packages/contracts` holds Zod schemas for every `/v1` route and the error shape.
+    - `apps/api` (Fastify) has OIDC authorization code + PKCE against a loopback-only dev IdP, server-side sessions, logout and revoke-all, CSRF (token + `Origin`), rate limits, correlation IDs, and the structured error shape. It has no stack traces in responses.
+    - The routes cover my workspaces, the workspace profile, members (cursor pagination), invitations (create, revoke, accept), role change and deactivation (`Idempotency-Key`), the audit log, and support access (MFA step-up, failing closed).
+  - **Worker:** `apps/worker` delivers the outbox as `app_worker`, with graceful shutdown.
+  - **Fixtures:** two organizations with members in every workspace role.
+  - **Process:**
+    - Every new dependency is verified and recorded in `docs/INTEGRATIONS.md` before it is added.
+    - Every route has a positive test and a negative test (unauthenticated, unauthorized, cross-tenant).
+    - `pnpm run verify` and `pnpm run test:integration` pass.
+- **Status:** ASSIGNED
+- **Progress updates:**
+  - 2026-12-09T16:38Z Claude Code: waiting for TASK-0008. Libraries it builds on are done (TASK-0004).
+- **Verified results:** none yet
+- **Commits / PRs:** will land on `claude/f1-core-17968332289400` (PR #3)
+- **Claimed paths:** see `SHARED_TASKS.md` → file claims (TASK-0009)
+
+### TASK-0011 — F1 exit gate: HTTP-level tests, build/start, threat model, READY / NOT READY report
+
+- **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)
+- **Founder instruction:** FI-0004 — "Stop at this phase's exit gate and report readiness for the next phase; do not begin the next phase automatically. A critical failed or unexecuted gate means NOT READY."
+- **Assigned agent:** Claude Code. The review part is shared with Claude Project (TASK-0010).
+- **Phase:** F1 / Amendment Phase 01
+- **Priority:** P1
+- **Dependencies:** TASK-0009, TASK-0010
+- **Acceptance criteria:**
+  - Over HTTP: cross-tenant, IDOR, unauthenticated/unauthorized, RLS, pooled-connection context, outbox atomicity and dedup, and idempotency replay/conflict tests all pass.
+  - Lint, typecheck, unit, integration and build pass locally and in CI. The API and worker start.
+  - A threat model is in `docs/SECURITY.md`.
+  - A report in Croatian to the Founder states READY or NOT READY for Phase 02 / F2, with each gate as PASSED / FAILED / NOT RUN / BLOCKED.
+- **Status:** PENDING
+- **Progress updates:**
+  - 2026-12-09 Claude Code: library-level versions of the isolation, IDOR, pooling, outbox and idempotency tests exist (63/63 integration). The HTTP-level ones do not.
+- **Verified results:** none yet for the exit gate
+- **Commits / PRs:** none yet
+- **Claimed paths:** see TASK-0009
+
+### TASK-0003 — Fix the confirmed F0 security-audit findings
+
+- **Created:** 2026-12-09, time not recorded
+- **Founder instruction:** FI-0003 — "fix the confirmed findings once the audit finishes"
+- **Assigned agent:** Claude Code (implementation); independent review in TASK-0010 (Claude Project)
+- **Phase:** F0 → F1
+- **Priority:** P1
+- **Dependencies:** TASK-0002
+- **Acceptance criteria:**
+  - Every confirmed finding is fixed or explicitly deferred with a reason.
+  - Gates pass.
+  - Someone other than the author reviews the fixes.
+- **Status:** UNDER_REVIEW
+- **Progress updates:**
+  - 2026-12-09 Claude Code: fixed H1, H2, M1–M5, L1–L9, I2, I4 and I5. Deferred to the backlog: the image digest pin and the moderate advisories. I1, I3 and I6 are informational. An independent re-review was started and interrupted before it reported.
+- **Verified results:** CI on PR #2 merge; on the current branch: `pnpm run verify` exit 0 (hooks 190/190); GitHub CI on `763db40`: all 3 jobs success
+- **Commits / PRs:** `7fec562`, `89e56cd` (merged in PR #2 by the Founder)
+- **Claimed paths:** none (closed work)
+
+### TASK-0004 — F1 core schema and core libraries
+
+- **Created:** 2026-12-09, time not recorded
+- **Founder instruction:** FI-0004 — "Forced RLS, a non-owner app role, append-only audit, atomic outbox with dedup" (scope summary)
+- **Assigned agent:** Claude Code (implementation); independent review in TASK-0010
+- **Phase:** F1 / Amendment Phase 01
+- **Priority:** P1
+- **Dependencies:** TASK-0003
+- **Acceptance criteria:**
+  - The migration covers tenancy, identity, authorization catalog, audit, outbox, processed events and receipts, with forced RLS.
+  - `packages/db` and `core/{authorization,identity,tenancy,audit,events,execution}` exist.
+  - Integration tests use the real roles and include cross-tenant and IDOR negatives.
+  - Independently reviewed.
+- **Status:** UNDER_REVIEW
+- **Progress updates:**
+  - 2026-12-09 Claude Code: complete, with 63/63 integration tests. Found and fixed a stale-build test setup and an idempotency race. Waiting for independent review.
+- **Verified results:** `pnpm run verify` exit 0 (unit 229/229, hooks 190/190); `pnpm run test:integration` exit 0 (63/63); GitHub CI on `763db40`: 3/3 jobs success
+- **Commits / PRs:** `19e1f51`, `630ac6e`, `763db40` on `claude/f1-core-17968332289400` (PR #3, open)
+- **Claimed paths:** `core/**`, `packages/db/**`, `database/migrations/20261209150000_core_foundation.sql` (held by TASK-0009 while F1 continues)
