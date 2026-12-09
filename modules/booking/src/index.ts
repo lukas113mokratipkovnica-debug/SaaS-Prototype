@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceActor } from '@saas/authorization';
 import type { Tx } from '@saas/db';
-import { lockItemsForSale } from '@saas/mod-catalog';
+import { lockItemsForSale, readItems } from '@saas/mod-catalog';
 import type { CustomerProfile } from '@saas/mod-customer-profiles';
 import { findProfileForUser, getProfileById, resolveCustomerFor } from '@saas/mod-customer-profiles';
 import type { CommandMeta, ModuleDeps, ModuleManifestDraft } from '@saas/module-kernel';
@@ -268,7 +268,7 @@ export async function getAvailability(
     await requireEntitlement(deps.entitlements, tx, actor.workspaceId, MODULE_ID);
     const settings = await loadSettings(tx, actor.workspaceId);
     await lockResource(tx, actor.workspaceId, input.resourceId);
-    const service = (await lockItemsForSale(tx, actor.workspaceId, [input.serviceId])).get(input.serviceId);
+    const service = (await readItems(tx, actor.workspaceId, [input.serviceId])).get(input.serviceId);
     if (!service?.active || service.durationMinutes === null || service.currency !== settings.currency)
       throw notFound('service');
     const { rows } = await tx.query<{ starts_at: Date; ends_at: Date; problem: SlotProblem | null }>(CANDIDATES_SQL, [

@@ -152,6 +152,20 @@ export async function lockItemsForSale(
   return new Map(rows.map((r) => [r.id, toItem(r)]));
 }
 
+/** Same as lockItemsForSale without the lock, for read-only queries (availability). */
+export async function readItems(
+  tx: Tx,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<Map<string, CatalogItem>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await tx.query<ItemRow>(
+    `SELECT ${COLUMNS} FROM app.catalog_items WHERE workspace_id = $1 AND id = ANY($2::uuid[])`,
+    [workspaceId, ids],
+  );
+  return new Map(rows.map((r) => [r.id, toItem(r)]));
+}
+
 // ---- Commands ----------------------------------------------------------------------------------
 
 export async function createCatalogItem(
