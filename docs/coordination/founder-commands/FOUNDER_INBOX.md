@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0018 — The Founder will push to `main` himself
+
+- **Received:** 2026-12-09T17:36:27Z, F1 session (Claude Code)
+- **Verbatim:** Founder: "Moze push na main?" Claude Code: no, agents never push to `main` (ADR-0012); it offered to open a PR after the re-review and CI. Founder: "Ne. Ja cu pushati na main."
+- **Reading:** no PR from Claude Code. The Founder integrates `claude/f1-api-179683475822890` into `main` himself. Claude Code keeps working on the development branch and reports state before he integrates.
+- **State at that moment:** branch head `7ca85b0` (fixes for review findings M1, L1–L5, I3; local gates PASSED). The independent re-review of those fixes (BL-SEC-10) is still running; CI for `7ca85b0` has not been checked. F1 verdict: NOT READY until the re-review reports.
+- **Tasks:** TASK-0020 (progress note); no new task
+
 ### FI-0017 — Phase 04 directive (Digital Workforce & Model-Agnostic Execution) and assignment to thread `rnzj5f`
 
 - **Received:** 2026-12-09T17:27:34Z, project thread `rnzj5f` (relayed verbatim by the project coordinator). Preceded at 17:27:25Z by "Stani pa plan imam ja" (stop the planning-only task).
