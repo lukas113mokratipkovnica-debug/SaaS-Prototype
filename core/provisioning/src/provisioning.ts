@@ -92,13 +92,16 @@ interface RunRow {
 }
 
 interface StepContext {
-  scope: TransactionScope;
   input: RunContext;
   run: RunRow;
 }
 
 function scopeFor(pool: DbPool, input: RunContext): TransactionScope {
   return contextScope(pool, { tenantId: input.tenantId, workspaceId: input.workspaceId, userId: input.ownerUserId });
+}
+
+function workspaceConflict(): ProvisioningError {
+  return new ProvisioningError('workspace_conflict', 'the workspace id or slug is already in use');
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -112,6 +115,46 @@ async function lockRun(tx: Tx, workspaceId: string): Promise<RunRow | undefined>
     [workspaceId],
   );
   return r.rows[0];
+}
+
+/**
+ * Whether the user is an active owner of the workspace. A run is resumed, retried or read only by
+ * an owner of its own workspace, never by an owner of another workspace in the same tenant.
+ */
+async function isActiveOwner(tx: Tx, workspaceId: string, userId: string): Promise<boolean> {
+  const r = await tx.query(
+    `SELECT 1 FROM app.memberships m
+       JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
+      WHERE m.workspace_id = $1 AND m.user_id = $2 AND m.status = 'active' AND rb.role_key = 'owner'`,
+    [workspaceId, userId],
+  );
+  return r.rows.length > 0;
+}
+
+async function stepRecorded(tx: Tx, workspaceId: string, runId: string, step: StepName): Promise<boolean> {
+  const r = await tx.query(
+    `SELECT 1 FROM app.provisioning_steps WHERE workspace_id = $1 AND run_id = $2 AND step = $3`,
+    [workspaceId, runId, step],
+  );
+  return r.rows.length > 0;
+}
+
+async function recordStep(
+  tx: Tx,
+  input: RunContext,
+  run: RunRow,
+  step: StepName,
+  outcome: 'done' | 'skipped',
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO app.provisioning_steps (tenant_id, workspace_id, run_id, step, outcome, attempt)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [input.tenantId, input.workspaceId, run.id, step, outcome, run.attempts],
+  );
+  await tx.query(`UPDATE app.provisioning_runs SET current_step = $2, updated_at = now() WHERE id = $1`, [
+    run.id,
+    step,
+  ]);
 }
 
 async function templateModules(
@@ -130,7 +173,10 @@ async function templateModules(
 /** Start a run: the workspace, the owner's membership and role, the run row and the first step, in one transaction. */
 async function createRun(scope: TransactionScope, input: ProvisioningInput): Promise<void> {
   await scope(async (tx) => {
-    if (await lockRun(tx, input.workspaceId)) return;
+    if (await lockRun(tx, input.workspaceId)) {
+      if (!(await isActiveOwner(tx, input.workspaceId, input.ownerUserId))) throw workspaceConflict();
+      return;
+    }
     const runId = randomUUID();
     await tx.query(
       `INSERT INTO app.workspaces (tenant_id, id, slug, name, status) VALUES ($1, $2, $3, $4, 'provisioning')`,
@@ -160,7 +206,7 @@ async function createRun(scope: TransactionScope, input: ProvisioningInput): Pro
 }
 
 async function runBody(step: StepName, tx: Tx, ctx: StepContext): Promise<'done' | 'skipped'> {
-  const { input, run, scope } = ctx;
+  const { input, run } = ctx;
   switch (step) {
     case 'workspace':
       return 'done';
@@ -177,25 +223,6 @@ async function runBody(step: StepName, tx: Tx, ctx: StepContext): Promise<'done'
       if (sub.rows[0]?.plan_key !== run.plan_key) {
         throw new ProvisioningError('plan_mismatch', 'the tenant is subscribed to a different plan');
       }
-      return 'done';
-    }
-    case 'modules': {
-      const modules = await templateModules(tx, run.template_id, run.template_version);
-      // The run created this owner membership and binding in its first transaction. resolveActor
-      // needs an active workspace, so the saga states the actor it created instead.
-      const actor: WorkspaceActor = {
-        kind: 'member',
-        userId: input.ownerUserId,
-        tenantId: input.tenantId,
-        workspaceId: input.workspaceId,
-        role: 'owner',
-      };
-      // A separate transaction, keyed per run: a replay returns the recorded response.
-      await installModules(scope, actor, {
-        idempotencyKey: `provision-${run.id}-modules`,
-        correlationId: input.correlationId,
-        modules: modules.map((m) => ({ module: m.module_id, range: m.version_range })),
-      });
       return 'done';
     }
     case 'readiness': {
@@ -248,26 +275,57 @@ async function runBody(step: StepName, tx: Tx, ctx: StepContext): Promise<'done'
 
 /** One step: lock the run, skip when already recorded, run the body and record the step, atomically. */
 async function runStep(scope: TransactionScope, input: RunContext, step: StepName): Promise<void> {
+  if (step === 'modules') {
+    await runModulesStep(scope, input);
+    return;
+  }
   await scope(async (tx) => {
     const run = await lockRun(tx, input.workspaceId);
     if (!run) throw new ProvisioningError('not_found', 'no provisioning run for this workspace');
     if (run.status !== 'running') return;
-    const recorded = await tx.query(
-      `SELECT 1 FROM app.provisioning_steps WHERE workspace_id = $1 AND run_id = $2 AND step = $3`,
-      [input.workspaceId, run.id, step],
-    );
-    if (recorded.rows.length > 0) return;
+    if (await stepRecorded(tx, input.workspaceId, run.id, step)) return;
     input.fault?.(step, run.attempts);
-    const outcome = await runBody(step, tx, { scope, input, run });
-    await tx.query(
-      `INSERT INTO app.provisioning_steps (tenant_id, workspace_id, run_id, step, outcome, attempt)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [input.tenantId, input.workspaceId, run.id, step, outcome, run.attempts],
-    );
-    await tx.query(`UPDATE app.provisioning_runs SET current_step = $2, updated_at = now() WHERE id = $1`, [
-      run.id,
-      step,
-    ]);
+    const outcome = await runBody(step, tx, { input, run });
+    await recordStep(tx, input, run, step, outcome);
+  });
+}
+
+/**
+ * The modules step installs through the module engine, which opens its own idempotent transaction.
+ * It runs between two short transactions instead of inside one: holding a pooled connection and the
+ * run lock while waiting for a second connection could exhaust the pool under load. The install is
+ * keyed per run, so a concurrent or repeated runner replays it instead of repeating it, and the step
+ * is recorded once, under the run lock.
+ */
+async function runModulesStep(scope: TransactionScope, input: RunContext): Promise<void> {
+  const pending = await scope(async (tx) => {
+    const run = await lockRun(tx, input.workspaceId);
+    if (!run) throw new ProvisioningError('not_found', 'no provisioning run for this workspace');
+    if (run.status !== 'running' || (await stepRecorded(tx, input.workspaceId, run.id, 'modules'))) return undefined;
+    return { run, modules: await templateModules(tx, run.template_id, run.template_version) };
+  });
+  if (!pending) return;
+  const { run, modules } = pending;
+  input.fault?.('modules', run.attempts);
+  // The owner was verified (isActiveOwner) before any step runs. resolveActor needs an active
+  // workspace, so the saga states the owner actor instead of resolving it.
+  const actor: WorkspaceActor = {
+    kind: 'member',
+    userId: input.ownerUserId,
+    tenantId: input.tenantId,
+    workspaceId: input.workspaceId,
+    role: 'owner',
+  };
+  await installModules(scope, actor, {
+    idempotencyKey: `provision-${run.id}-modules`,
+    correlationId: input.correlationId,
+    modules: modules.map((m) => ({ module: m.module_id, range: m.version_range })),
+  });
+  await scope(async (tx) => {
+    const current = await lockRun(tx, input.workspaceId);
+    if (current?.id !== run.id || current.status !== 'running') return;
+    if (await stepRecorded(tx, input.workspaceId, run.id, 'modules')) return;
+    await recordStep(tx, input, current, 'modules', 'done');
   });
 }
 
@@ -347,9 +405,19 @@ export async function provisionWorkspace(pool: DbPool, input: ProvisioningInput)
     );
     const row = plan.rows[0];
     if (!row) throw new ProvisioningError('unknown_plan', 'the plan does not exist');
+    // One subscription per tenant: a later workspace uses the tenant's plan. Checked before anything
+    // is written, so a mismatch never leaves a failed workspace behind.
+    const sub = await tx.query<{ plan_key: string }>(
+      `SELECT plan_key FROM app.tenant_subscriptions WHERE tenant_id = $1`,
+      [input.tenantId],
+    );
+    const current = sub.rows[0]?.plan_key;
+    if (current !== undefined && current !== input.planKey) {
+      throw new ProvisioningError('plan_mismatch', 'the tenant is subscribed to a different plan');
+    }
     // A pre-release plan activates `tested` modules. The platform assigns it to pilot tenants; a
-    // tenant never selects it for itself during self-service onboarding (ADR-0020 §7).
-    if (row.pre_release_allowed) {
+    // tenant never selects it for itself (ADR-0020 §7). A pilot tenant keeps using the plan it has.
+    if (row.pre_release_allowed && current !== input.planKey) {
       throw new ProvisioningError('plan_not_selectable', 'this plan is assigned by the platform, not selected');
     }
   });
@@ -357,12 +425,14 @@ export async function provisionWorkspace(pool: DbPool, input: ProvisioningInput)
     await createRun(scope, input);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    // A concurrent start created the workspace first: resume its run. Without a run, the id or the
-    // slug belongs to a workspace that was not created by provisioning: refuse instead of guessing.
-    const hasRun = await scope(async (tx) => (await lockRun(tx, input.workspaceId)) !== undefined);
-    if (!hasRun) {
-      throw new ProvisioningError('workspace_conflict', 'the workspace id or slug is already in use');
-    }
+    // A concurrent start by an owner of this workspace created it first: resume its run. Otherwise
+    // the id or slug belongs to another workspace, which is never resumed by someone else: refuse.
+    const resumable = await scope(
+      async (tx) =>
+        (await lockRun(tx, input.workspaceId)) !== undefined &&
+        (await isActiveOwner(tx, input.workspaceId, input.ownerUserId)),
+    );
+    if (!resumable) throw workspaceConflict();
   }
   return runSteps(pool, input);
 }
@@ -372,7 +442,9 @@ export async function retryProvisioning(pool: DbPool, input: RunContext): Promis
   const scope = scopeFor(pool, input);
   await scope(async (tx) => {
     const run = await lockRun(tx, input.workspaceId);
-    if (!run) throw new ProvisioningError('not_found', 'no provisioning run for this workspace');
+    if (!run || !(await isActiveOwner(tx, input.workspaceId, input.ownerUserId))) {
+      throw new ProvisioningError('not_found', 'no provisioning run for this workspace');
+    }
     if (run.status !== 'failed') throw new ProvisioningError('retry_not_allowed', 'only a failed run can be retried');
     if (run.attempts >= run.max_attempts) {
       throw new ProvisioningError('retry_budget_exhausted', 'the attempt budget for this run is used up');
@@ -393,5 +465,11 @@ export async function retryProvisioning(pool: DbPool, input: RunContext): Promis
 
 /** The run's state for its owner: status, attempts, completed steps. A read; it changes nothing. */
 export async function provisioningStatus(pool: DbPool, input: RunContext): Promise<ProvisioningResult> {
-  return { ...(await snapshot(scopeFor(pool, input), input)) };
+  const scope = scopeFor(pool, input);
+  await scope(async (tx) => {
+    if (!(await isActiveOwner(tx, input.workspaceId, input.ownerUserId))) {
+      throw new ProvisioningError('not_found', 'no provisioning run for this workspace');
+    }
+  });
+  return { ...(await snapshot(scope, input)) };
 }

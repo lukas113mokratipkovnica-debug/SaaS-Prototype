@@ -1161,6 +1161,18 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     expect(errorOf(crossTenant).code).toBe('forbidden');
   });
 
+  it('refuses provisioning for an owner whose tenant is suspended', async () => {
+    const c = await newOrg('f2suspended');
+    await withContext(runtime, { tenantId: c.tenantId, workspaceId: c.workspaceId, userId: c.owner.userId }, (tx) =>
+      tx.query(`UPDATE app.tenants SET status = 'suspended' WHERE id = $1`, [c.tenantId]),
+    );
+    const res = await call('POST', '/v1/provisioning/workspaces', c.owner, {
+      key: key(),
+      body: { ...provisionBody(randomUUID(), 'suspended'), tenantId: c.tenantId },
+    });
+    expect(errorOf(res).code).toBe('forbidden');
+  });
+
   it('shows run status and allows retry to owners of that workspace only', async () => {
     const anonymous = await call('GET', `/v1/provisioning/workspaces/${ws}`, null);
     expect(anonymous.statusCode).toBe(401);

@@ -667,6 +667,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       tx.query(
         `SELECT 1 FROM app.memberships m
            JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
+           JOIN app.workspaces w ON w.id = m.workspace_id AND w.status = 'active'
+           JOIN app.tenants t ON t.id = m.tenant_id AND t.status = 'active'
           WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND rb.role_key = 'owner' LIMIT 1`,
         [body.tenantId, a.session.userId],
       ),

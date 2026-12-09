@@ -19,7 +19,7 @@ import {
   transitionModule,
   upgradeModule,
 } from '@saas/modules';
-import { ProvisioningError, provisionWorkspace } from '@saas/provisioning';
+import { ProvisioningError, provisioningStatus, provisionWorkspace, retryProvisioning } from '@saas/provisioning';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Org } from './f3/fixtures.js';
 import { readAs, resolveActor, runtimePool, seedOrg } from './f3/fixtures.js';
@@ -48,6 +48,7 @@ const capability = `capability.lr${tag}`;
 const industry = `industry.lr${tag}`;
 const base = `mod.lr${tag}-base`;
 const dep = `mod.lr${tag}-dep`;
+const old = `mod.lr${tag}-old`;
 const planStd = `plan-lr${tag}`;
 const planPre = `plan-lr1${tag}`;
 const templateId = `tpl.lr${tag}`;
@@ -107,6 +108,7 @@ await withContext(migrator, {}, (tx) =>
         manifest({ id: base, version: '0.2.0', operatorGrants: [] }),
         manifest({ id: base, version: '1.0.0' }),
         manifest({ id: dep, version: '0.1.0', requires: [{ module: base, range: '>=0.1.0 <1.0.0' }] }),
+        manifest({ id: old, version: '0.1.0' }),
       ],
       templates: [
         {
@@ -127,10 +129,16 @@ await withContext(migrator, {}, (tx) =>
           key: planStd,
           name: 'Standard',
           preReleaseAllowed: false,
-          modules: [base, dep],
+          modules: [base, dep, old],
           quotas: { active_modules: 5 },
         },
-        { key: planPre, name: 'Pilot', preReleaseAllowed: true, modules: [base, dep], quotas: { active_modules: 5 } },
+        {
+          key: planPre,
+          name: 'Pilot',
+          preReleaseAllowed: true,
+          modules: [base, dep, old],
+          quotas: { active_modules: 5 },
+        },
       ],
     },
     'local',
@@ -267,5 +275,78 @@ describe('module lifecycle rules', () => {
     expect((await refusal(provisionWorkspace(runtimePool, taken))).code).toBe('workspace_conflict');
     const subs = await readAs<{ n: number }>(org, `SELECT count(*)::int AS n FROM app.tenant_subscriptions`);
     expect(subs[0]?.n).toBe(0);
+  });
+
+  it('refuses to re-activate a disabled installation whose version was deprecated since', async () => {
+    const { org, owner, scope } = await subscribed('f');
+    await installModules(scope, owner, { ...cmd(), modules: [{ module: old }] });
+    await transitionModule(scope, owner, { ...cmd(), module: old, action: 'disable' });
+    await withContext(migrator, {}, (tx) =>
+      syncRegistry(
+        tx,
+        { taxonomy: [], modules: [manifest({ id: old, version: '0.1.0', status: 'deprecated' })], templates: [] },
+        'local',
+      ),
+    );
+    const viaInstall = await refusal(installModules(scope, owner, { ...cmd(), modules: [{ module: old }] }));
+    expect(viaInstall.code).toBe('not_entitled');
+    const viaEnable = await refusal(transitionModule(scope, owner, { ...cmd(), module: old, action: 'enable' }));
+    expect(viaEnable.code).toBe('not_entitled');
+    expect((await installation(org, old))?.status).toBe('disabled');
+  });
+
+  it('lets only an owner of the workspace resume, retry or read its run, not an owner of another workspace', async () => {
+    const org = await seedOrg(`lr-g-${tag}`, { owner: 'owner', other: 'owner' });
+    const workspaceId = randomUUID();
+    const start = (userId: string) =>
+      provisionWorkspace(runtimePool, {
+        tenantId: org.tenantId,
+        workspaceId,
+        ownerUserId: userId,
+        slug: 'ops',
+        name: 'Operations',
+        planKey: planStd,
+        templateId,
+        templateVersion: '0.1.0',
+        correlationId: 'corr-lr-g',
+      });
+    const run = await start(org.users.owner?.userId ?? '');
+    expect(run.status).toBe('succeeded');
+
+    // "other" owns the tenant's first workspace, but is not a member of this one.
+    const otherId = org.users.other?.userId ?? '';
+    expect((await refusal(start(otherId))).code).toBe('workspace_conflict');
+    const ctx = { tenantId: org.tenantId, workspaceId, ownerUserId: otherId, correlationId: 'corr-lr-g2' };
+    expect((await refusal(retryProvisioning(runtimePool, ctx))).code).toBe('not_found');
+    expect((await refusal(provisioningStatus(runtimePool, ctx))).code).toBe('not_found');
+  });
+
+  it('lets a pilot tenant provision another workspace on its own plan and refuses another plan before writing', async () => {
+    const org = await seedOrg(`lr-h-${tag}`, { owner: 'owner' });
+    await withContext(runtimePool, { tenantId: org.tenantId, workspaceId: org.workspaceId }, (tx) =>
+      tx.query(`INSERT INTO app.tenant_subscriptions (tenant_id, plan_key, status) VALUES ($1, $2, 'active')`, [
+        org.tenantId,
+        planPre,
+      ]),
+    );
+    const input = (planKey: string, slug: string) => ({
+      tenantId: org.tenantId,
+      workspaceId: randomUUID(),
+      ownerUserId: org.users.owner?.userId ?? '',
+      slug,
+      name: 'Operations',
+      planKey,
+      templateId,
+      templateVersion: '0.1.0',
+      correlationId: 'corr-lr-h',
+    });
+    expect((await provisionWorkspace(runtimePool, input(planPre, 'pilot'))).status).toBe('succeeded');
+
+    const mismatch = input(planStd, 'public');
+    expect((await refusal(provisionWorkspace(runtimePool, mismatch))).code).toBe('plan_mismatch');
+    const rows = await withContext(runtimePool, { tenantId: org.tenantId, workspaceId: mismatch.workspaceId }, (tx) =>
+      tx.query(`SELECT 1 FROM app.workspaces WHERE id = $1`, [mismatch.workspaceId]),
+    );
+    expect(rows.rows).toHaveLength(0);
   });
 });

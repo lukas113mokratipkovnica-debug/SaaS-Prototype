@@ -285,6 +285,20 @@ export async function installModules(
       if (notEntitled.length > 0) {
         throw new ModuleError('not_entitled', `the plan does not include ${notEntitled.join(', ')}`, notEntitled);
       }
+      // A disabled or failed installation keeps its pinned version, which the resolver accepts even
+      // when its catalog status moved on. Re-activating it follows the enable rule: only an
+      // activatable version runs again (a deprecated or retired version takes an upgrade first).
+      const stale = changes
+        .filter((p) => {
+          const existing = byModule.get(p.module);
+          if (!existing || existing.status === 'retired') return false;
+          const manifest = versionOf(snapshot.modules, p.module, p.version);
+          return !manifest || !activatable(manifest.identity.status, plan);
+        })
+        .map((p) => `${p.module}@${p.version}`);
+      if (stale.length > 0) {
+        throw new ModuleError('not_entitled', `these versions cannot be activated again: ${stale.join(', ')}`, stale);
+      }
       assertQuota(plan, await activeCount(tx), changes.length);
 
       for (const p of changes) {
