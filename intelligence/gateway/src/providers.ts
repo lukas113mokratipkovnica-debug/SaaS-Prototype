@@ -71,10 +71,43 @@ export interface OpenAICompatibleOptions {
   allowedHosts?: readonly string[];
   /** Engine-specific request fields from server configuration (e.g. disabling a thinking mode). */
   extraBody?: Readonly<Record<string, unknown>>;
+  /** Largest response body read from the engine, in bytes (default 256 KiB). */
+  maxResponseBytes?: number;
   fetchImpl?: typeof fetch;
 }
 
 const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
+
+/** Default response cap: far above any bounded completion, far below a memory problem. */
+export const DEFAULT_MAX_RESPONSE_BYTES = 256 * 1024;
+
+/**
+ * Read a response body up to `maxBytes` (review F-12). A declared or streamed body above the cap
+ * is refused without buffering the rest, so a misbehaving engine cannot exhaust server memory.
+ */
+async function readCapped(response: Response, maxBytes: number): Promise<string> {
+  const declared = Number(response.headers.get('content-length') ?? Number.NaN);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new ProviderError('bad_response', `model response exceeds ${maxBytes} bytes`);
+  }
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new ProviderError('bad_response', `model response exceeds ${maxBytes} bytes`);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
 
 export class OpenAICompatibleProvider implements ModelProvider {
   readonly name: string;
@@ -83,6 +116,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
   private readonly served: Readonly<Record<string, string>>;
   private readonly fetchImpl: typeof fetch;
   private readonly extraBody: Readonly<Record<string, unknown>>;
+  private readonly maxResponseBytes: number;
 
   constructor(options: OpenAICompatibleOptions) {
     const base = new URL(options.baseUrl);
@@ -96,6 +130,11 @@ export class OpenAICompatibleProvider implements ModelProvider {
     this.served = options.servedModels;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.extraBody = options.extraBody ?? {};
+    const cap = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
+    if (!Number.isInteger(cap) || cap < 1024 || cap > 16 * 1024 * 1024) {
+      throw new Error('maxResponseBytes must be an integer between 1 KiB and 16 MiB');
+    }
+    this.maxResponseBytes = cap;
   }
 
   private servedName(modelId: string): string {
@@ -137,10 +176,22 @@ export class OpenAICompatibleProvider implements ModelProvider {
       if (timeout.aborted) throw new ProviderError('timeout', `model call exceeded ${request.timeoutMs} ms`);
       throw new ProviderError('unavailable', `model endpoint unreachable: ${(error as Error).name}`);
     }
-    if (!response.ok) throw new ProviderError('unavailable', `model endpoint answered HTTP ${response.status}`);
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new ProviderError('unavailable', `model endpoint answered HTTP ${response.status}`);
+    }
+    let raw: string;
+    try {
+      raw = await readCapped(response, this.maxResponseBytes);
+    } catch (error) {
+      if (error instanceof ProviderError) throw error;
+      if (request.signal?.aborted) throw new ProviderError('cancelled', 'model call cancelled');
+      if (timeout.aborted) throw new ProviderError('timeout', `model call exceeded ${request.timeoutMs} ms`);
+      throw new ProviderError('bad_response', 'model response could not be read');
+    }
     let json: unknown;
     try {
-      json = await response.json();
+      json = JSON.parse(raw);
     } catch {
       throw new ProviderError('bad_response', 'model endpoint returned invalid JSON');
     }

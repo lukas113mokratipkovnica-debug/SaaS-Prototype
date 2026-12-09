@@ -198,6 +198,41 @@ describe('gateway', () => {
     expect(gw.circuitState('a')).toBe('closed');
   });
 
+  it('charges an estimate for failed and timed-out attempts, labelled as not measured (review F-12)', async () => {
+    const failing = new StubProvider(() => 'x', { failWith: 'unavailable' });
+    const slow = new StubProvider(() => 'x', { latencyMs: 500 });
+    const gw = new ModelGateway({ providers: { a: failing, b: slow }, retriesPerModel: 0 });
+    const result = await gw.complete([model('a'), model('b')], { ...req, timeoutMs: 50 });
+    expect(result.ok).toBe(false);
+    const [error, timeout] = result.attempts;
+    expect(error).toMatchObject({ outcome: 'error', measured: false });
+    expect(error?.tokensIn).toBeGreaterThan(0);
+    expect(timeout).toMatchObject({ outcome: 'timeout', measured: false, tokensOut: 50 });
+    expect(timeout?.tokensIn).toBeGreaterThan(0);
+  });
+
+  it('counts charged attempts against the task budget before trying a fallback (review F-12)', async () => {
+    const failing = new StubProvider(() => 'x', { failWith: 'unavailable' });
+    const ok = new StubProvider(() => '{"action":"reply","message":"ok"}');
+    const gw = new ModelGateway({ providers: { a: failing, b: ok }, retriesPerModel: 2 });
+    // Each attempt is charged about 2 prompt tokens; 3 failed attempts leave too little for b.
+    const result = await gw.complete([model('a'), model('b')], { ...req, maxOutputTokens: 10, remainingTokens: 15 });
+    expect(result).toMatchObject({ ok: false, reason: 'budget_exhausted' });
+    expect(ok.calls).toBe(0);
+  });
+
+  it('shares one deadline across fallback attempts (review F-12)', async () => {
+    const slow = new StubProvider(() => 'x', { latencyMs: 500 });
+    const fast = new StubProvider(() => '{"action":"reply","message":"ok"}', { latencyMs: 60 });
+    const gw = new ModelGateway({ providers: { a: slow, b: fast }, retriesPerModel: 0 });
+    const started = Date.now();
+    const result = await gw.complete([model('a'), model('b')], { ...req, timeoutMs: 80 });
+    // Model a used the whole 80 ms; b may not get a fresh 80 ms window.
+    expect(result.ok).toBe(false);
+    expect(fast.calls).toBe(0);
+    expect(Date.now() - started).toBeLessThan(300);
+  });
+
   it('reports cancellation without counting it as a model failure', async () => {
     const cancelled = new StubProvider(() => 'x', { failWith: 'cancelled' });
     const gw = new ModelGateway({ providers: { a: cancelled } });
@@ -259,6 +294,62 @@ describe('OpenAI-compatible adapter', () => {
     await expect(
       p.chat({ modelId: 'unknown', messages: [], maxOutputTokens: 1, temperature: 0, timeoutMs: 10 }),
     ).rejects.toBeInstanceOf(ProviderError);
+  });
+
+  it('refuses a response body above the size cap, declared or streamed (review F-12)', async () => {
+    const huge = JSON.stringify({ choices: [{ message: { content: 'x'.repeat(300_000) } }] });
+    const request = {
+      modelId: 'm',
+      messages: [{ role: 'user' as const, content: 'hi' }],
+      maxOutputTokens: 5,
+      temperature: 0,
+      timeoutMs: 1000,
+    };
+    // Streamed without a content-length header.
+    const streamed = (() =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(huge));
+              controller.close();
+            },
+          }),
+          { status: 200 },
+        ),
+      )) as unknown as typeof fetch;
+    const p1 = new OpenAICompatibleProvider({
+      name: 'llama',
+      baseUrl: 'http://127.0.0.1:9/',
+      servedModels: { m: 'm' },
+      fetchImpl: streamed,
+    });
+    await expect(p1.chat(request)).rejects.toMatchObject({ code: 'bad_response' });
+    // Declared too large.
+    const declared = (() =>
+      Promise.resolve(
+        new Response('{}', { status: 200, headers: { 'content-length': String(10_000_000) } }),
+      )) as unknown as typeof fetch;
+    const p2 = new OpenAICompatibleProvider({
+      name: 'llama',
+      baseUrl: 'http://127.0.0.1:9/',
+      servedModels: { m: 'm' },
+      fetchImpl: declared,
+    });
+    await expect(p2.chat(request)).rejects.toMatchObject({ code: 'bad_response' });
+    // A small body under a configured cap still works.
+    const small = (() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 }),
+      )) as unknown as typeof fetch;
+    const p3 = new OpenAICompatibleProvider({
+      name: 'llama',
+      baseUrl: 'http://127.0.0.1:9/',
+      servedModels: { m: 'm' },
+      fetchImpl: small,
+      maxResponseBytes: 1024,
+    });
+    expect((await p3.chat(request)).content).toBe('ok');
   });
 });
 

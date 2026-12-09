@@ -44,6 +44,7 @@ export interface CompletionRequest {
   maxOutputTokens: number;
   /** Tokens still available to this task. The call is refused if the estimate exceeds it. */
   remainingTokens: number;
+  /** Wall-clock bound for the whole call, shared by every attempt and fallback. */
   timeoutMs: number;
   signal?: AbortSignal;
 }
@@ -61,7 +62,11 @@ export interface Attempt {
 
 export type CompletionResult =
   | { ok: true; model: ModelEntry; response: ChatResponse; attempts: Attempt[] }
-  | { ok: false; reason: 'budget_exhausted' | 'all_models_failed' | 'cancelled'; attempts: Attempt[] };
+  | {
+      ok: false;
+      reason: 'budget_exhausted' | 'all_models_failed' | 'deadline_exceeded' | 'cancelled';
+      attempts: Attempt[];
+    };
 
 export interface GatewayOptions {
   /** Provider by registry `provider` value or by model id (model id wins). */
@@ -103,18 +108,28 @@ export class ModelGateway {
   async complete(models: readonly ModelEntry[], request: CompletionRequest): Promise<CompletionResult> {
     const attempts: Attempt[] = [];
     const promptTokens = estimateTokens(request.messages.map((m) => m.content).join('\n'));
+    // One deadline for the whole call, fallbacks included (review F-12): a fallback never gets a
+    // fresh timeout window, so the caller's wall-clock bound holds whatever the number of models.
+    const deadline = Date.now() + request.timeoutMs;
+    // Tokens charged to the attempts of this call so far; a failed attempt is charged an estimate.
+    let charged = 0;
     for (const model of models) {
       const maxOut = Math.min(request.maxOutputTokens, model.maxOutputTokens);
-      if (promptTokens + maxOut > request.remainingTokens) {
+      if (promptTokens + maxOut > request.remainingTokens - charged) {
         return { ok: false, reason: 'budget_exhausted', attempts };
       }
       const provider = this.providerFor(model);
       const circuit = this.circuit(model.id);
       if (!provider || !circuit.allow()) {
-        attempts.push(blankAttempt(model, provider, 'circuit_open'));
+        attempts.push(blankAttempt(model, provider, 'circuit_open', 0, 0));
         continue;
       }
       for (let attempt = 0; attempt <= this.retries; attempt++) {
+        if (promptTokens + maxOut > request.remainingTokens - charged) {
+          return { ok: false, reason: 'budget_exhausted', attempts };
+        }
+        const timeoutMs = deadline - Date.now();
+        if (timeoutMs <= 0) return { ok: false, reason: 'deadline_exceeded', attempts };
         try {
           const response = await provider.chat({
             modelId: model.id,
@@ -122,7 +137,7 @@ export class ModelGateway {
             ...(request.jsonSchema ? { jsonSchema: request.jsonSchema } : {}),
             maxOutputTokens: maxOut,
             temperature: 0,
-            timeoutMs: request.timeoutMs,
+            timeoutMs,
             ...(request.signal ? { signal: request.signal } : {}),
           });
           circuit.success();
@@ -141,7 +156,15 @@ export class ModelGateway {
           const code = error instanceof ProviderError ? error.code : 'unavailable';
           if (code === 'cancelled') return { ok: false, reason: 'cancelled', attempts };
           circuit.failure();
-          attempts.push(blankAttempt(model, provider, code === 'timeout' ? 'timeout' : 'error'));
+          // The engine may have read the prompt and generated up to the output limit before the
+          // failure became visible. Charge a labelled estimate (measured: false) so budgets are
+          // not undercounted (review F-12): the prompt for an unavailable engine; the prompt and
+          // the full output limit for a timeout or an unusable response.
+          const tokensOut = code === 'unavailable' ? 0 : maxOut;
+          charged += promptTokens + tokensOut;
+          attempts.push(
+            blankAttempt(model, provider, code === 'timeout' ? 'timeout' : 'error', promptTokens, tokensOut),
+          );
           // A timeout already spent the wall-clock budget for this model: go to the next one.
           if (code === 'timeout' || !circuit.allow()) break;
         }
@@ -151,14 +174,20 @@ export class ModelGateway {
   }
 }
 
-function blankAttempt(model: ModelEntry, provider: ModelProvider | undefined, outcome: Attempt['outcome']): Attempt {
+function blankAttempt(
+  model: ModelEntry,
+  provider: ModelProvider | undefined,
+  outcome: Attempt['outcome'],
+  tokensIn: number,
+  tokensOut: number,
+): Attempt {
   return {
     modelId: model.id,
     provider: provider?.name ?? 'none',
     outcome,
     latencyMs: 0,
-    tokensIn: 0,
-    tokensOut: 0,
+    tokensIn,
+    tokensOut,
     measured: false,
     stub: provider?.stub ?? false,
   };
