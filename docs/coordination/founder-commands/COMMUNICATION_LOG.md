@@ -10,6 +10,14 @@ Rules: `README.md`.
 
 ---
 
+### CL-0019 — 2026-12-09T17:53Z — Founder resumes the Phase 04 session on `project-dev-2`
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Mozes krenuti" (2026-12-09T17:53:07Z, thread `rnzj5f`), answering the question whether this session continues F4 on `project-dev-2` now or waits for the Claude Code takeover after F2.
+- **Content:**
+  - TASK-0021 resumes in this session; it pushes only to `project-dev-2` (rule of CL-0017 for a resumed session). `claude/project-thread-rnzj5f` is no longer pushed.
+  - Claims of TASK-0021 (`intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `models/**`, `evals/**`, `docs/coordination/threads/rnzj5f.md`, migrations `20261230000000`–`20270108235959`) stay in force. TASK-0022 takes over from wherever this session stops.
+
 ### CL-0018 — 2026-12-09T17:52Z — Phase 04 session pushes its last commit to `project-dev-2`
 
 - **From → to:** Phase 04 session (`rnzj5f`) → all sessions
