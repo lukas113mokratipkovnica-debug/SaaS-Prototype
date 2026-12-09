@@ -33,6 +33,10 @@ GitHub is the single source of truth between Claude Project and Claude Code. The
 - A push that failed or was not attempted means the work is **not synchronized**. Say so. Never assume another session, Claude Project or the Founder can see uncommitted or unpushed work.
 - Report every synchronization limit explicitly, such as no GitHub access, a refused push, or a branch that diverged from `main`.
 
+### English-only application (permanent, Amendment V2.2, ADR-0019)
+
+English is the only application language; `en` is the only locale (`@saas/contracts`). Rules: `.claude/rules/english-only.md`. Check with `pnpm run check:language`; `pnpm run verify` runs the same scan. Reports to the Founder stay in Croatian (FI-0025).
+
 ### Project agents (`.claude/agents/`)
 
 Use them only when they add value; each spawn re-reads context and costs budget.
@@ -41,7 +45,7 @@ Use them only when they add value; each spawn re-reads context and costs budget.
 | ------------------------- | ------------------------------------------- | ------------------- |
 | `principal-architect`     | architecture decisions, ADRs, phase gates   | no (read-only Bash) |
 | `backend-engineer`        | Fastify routes, domain services, migrations | yes                 |
-| `frontend-engineer`       | Next.js UI, a11y, i18n                      | yes                 |
+| `frontend-engineer`       | Next.js UI, a11y, English copy              | yes                 |
 | `ai-engineer`             | gateway, router, tool registry, evals       | yes                 |
 | `data-engineer`           | schema, RLS, migrations, query plans        | yes                 |
 | `infrastructure-engineer` | compose, CI, supply chain tooling           | yes                 |
@@ -65,6 +69,14 @@ Implementation and review are separate: the agent (or session) that wrote securi
 ### Guard hooks
 
 `.claude/hooks/guard-bash.mjs` and `guard-files.mjs` run before Bash and file tools: they block destructive git, destructive SQL, remote script execution, production targets and secret access, and ask a human before edits to security-sensitive paths. They are defense in depth, not the security boundary. Test them with `pnpm run test:hooks` after any change.
+
+### Task-effort router (FI-0024)
+
+`.claude/hooks/effort-router.mjs` (UserPromptSubmit) rates each prompt with `.claude/hooks/lib/effort.mjs` and, when the session effort does not fit, asks Claude to load the `effort-medium` or `effort-max` skill first; the skill's `effort` frontmatter sets the level for the rest of that turn (hooks cannot set effort themselves).
+
+- Set the session to max with `/effort max` (or `claude --effort max`). Do not use `CLAUDE_CODE_EFFORT_LEVEL`: it overrides skills, so simple prompts could not drop to medium.
+- Simple prompts (acknowledgements, lookups, cosmetic edits) run at medium; demanding ones (security, tenancy, migrations, concurrency, billing, reviews, phase work) at max; unclear ones keep the session level.
+- Per prompt: add `#max` or `#medium`. Turn it off with `TASK_EFFORT_ROUTER=off`. Cases live in `.claude/hooks/selftest.mjs`.
 
 ### Budget discipline
 

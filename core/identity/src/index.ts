@@ -238,10 +238,11 @@ export async function resolveSession(
 export type RevokeReason = 'logout' | 'revoke_all' | 'user_deactivated' | 'security';
 
 /** Revoke one session by token (logout). Idempotent. */
-export async function revokeSession(pool: Pool, token: string, correlationId: string): Promise<void> {
-  if (!isWellFormedToken(token)) return;
+/** Revoke one session by its token. Returns the session's user, or null if nothing was revoked. */
+export async function revokeSession(pool: Pool, token: string, correlationId: string): Promise<string | null> {
+  if (!isWellFormedToken(token)) return null;
   const tokenHash = sha256Hex(token);
-  await withContext(pool, { sessionTokenHash: tokenHash }, async (tx) => {
+  return withContext(pool, { sessionTokenHash: tokenHash }, async (tx) => {
     const { rows } = await tx.query<{ user_id: string }>(
       `UPDATE app.sessions SET revoked_at = now(), revoked_reason = 'logout'
         WHERE token_hash = $1 AND revoked_at IS NULL RETURNING user_id`,
@@ -252,6 +253,7 @@ export async function revokeSession(pool: Pool, token: string, correlationId: st
       await tx.setContext({ userId });
       await recordSecurityEvent(tx, { userId, eventType: 'auth.logout', outcome: 'success', correlationId });
     }
+    return userId ?? null;
   });
 }
 

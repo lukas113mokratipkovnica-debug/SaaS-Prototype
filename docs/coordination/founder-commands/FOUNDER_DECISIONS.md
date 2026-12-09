@@ -9,6 +9,34 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0015 — CRITICAL, permanent: English-Only Amendment V2.2
+
+- **Date:** 2026-12-09
+- **Source:** FI-0026 (verbatim there) and the amendment text in `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt`
+- **Decision:**
+  - English is the sole supported application language; `en` is the only locale. It applies to interfaces, digital assistants, notifications, templates, modules, manifests, seeds, configuration and documentation, permanently and in all phases.
+  - No Croatian, Slovenian or other locale, locale selector, translation pack or multilingual feature unless the Founder authorizes it.
+  - Conflicting passages of the historical specifications are marked superseded; the originals are kept.
+  - Existing business data, customer content, legal records, licenses and third-party material are never deleted or translated automatically.
+  - Never automatically merge or push into `main`.
+- **Refines:** FD-0014. **Interpretation** (Claude Code; the Founder can correct it): FD-0014's "HRVATSKI I SLOVENSKI SE BRISE" applies to platform-owned code, configuration, tests and docs; stored rows are kept, as the amendment requires.
+- **Implemented by:** ADR-0019, TASK-0024
+
+### FD-0014 — CRITICAL: English is the only language
+
+- **Priority:** CRITICAL, highest priority. Founder's emphasis, verbatim: "Ovo naglasi da je jako bitno" (2026-12-09T18:05:57Z).
+
+- **Date:** 2026-12-09T18:04Z
+- **Source:** FI-0023 (verbatim there)
+- **Decision:**
+  - No Croatian and no Slovenian; the language is English.
+  - It replaces the HR/SL/EN evaluation of the F4 directive (FI-0017): the F4 eval and assistant are English only.
+- **Scope confirmed by the Founder (verbatim, 2026-12-09T18:14:48Z):** "Dakle samo engleski mu reci", in answer to the question whether English only also applies to the screens or only to the assistant.
+  - Followed by "HRVATSKI I SLOVENSKI SE BRISE" (2026-12-09T18:14:57Z): existing Croatian and Slovenian are deleted.
+  - English only everywhere: assistant, eval, UI and all user-facing text. No hr or sl localization.
+  - This supersedes the hr/sl/en UI rule in `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md`; the Claude Code session updates those files and the i18n work accordingly.
+- **Clarified by the Founder (FI-0025, 2026-12-09T18:22Z, verbatim):** "Mislio sam na jezik u aplikaciji. English only". The rule is about the application; reports to the Founder stay in Croatian.
+
 ### FD-0013 — F3 and F4 sessions stopped; `project-dev-1` / `project-dev-2`; Claude Code continues them after F2
 
 - **Date:** 2026-12-09T17:50Z

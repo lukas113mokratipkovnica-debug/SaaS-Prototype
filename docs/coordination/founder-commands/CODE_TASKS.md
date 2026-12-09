@@ -4,6 +4,29 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
+
+- **Created:** 2026-12-09T18:45Z
+- **Founder instruction:** FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
+- **Assigned agent:** Claude Code, project thread `xmpdzl` (Founder-approved parallel session, like FD-0010). Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Phase:** F5 (Amendment Phase 05), reduced scope F5a, started before the F2–F4 gates
+- **Priority:** P2 behind F2 (TASK-0013) and F3/F4 (TASK-0022); P1 for its own thread
+- **Dependencies:** F1 core (`dev`); no F3/F4 internals. Path and branch answer from the Claude Code session (TASK-0022) before any code edit.
+- **Acceptance criteria:**
+  - Durable task state machine (queued, running, retry_wait, succeeded, failed, cancelled, unknown_outcome) on PostgreSQL; every transition atomic, idempotent, authorized, audited; deadline, retry budget, max steps, cancellation, priority, correlation ID, workspace scope, policy version; bounded exponential backoff with jitter, fair tenant limits, DLQ with controlled replay; no infinite retry.
+  - One primary lease per critical task: atomic acquire/renew/revoke/transfer, monotonic fencing token, database time; the effect transaction locks and checks tenant, holder, status, token, expiry and policy; a stale holder cannot write after takeover.
+  - Durable, minimal, versioned, tenant-scoped checkpoint with integrity check; no secrets.
+  - Transactional outbox, dedup inbox, idempotency keys scoped to workspace and operation; crash-before/after-commit tests; unknown outcome of an irreversible action escalates, never blind retry.
+  - Decision PostgreSQL vs Temporal recorded as an ADR.
+  - Forced RLS, cross-tenant negative tests; `pnpm run verify` and `pnpm run test:integration` pass; English only.
+  - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
+- **Status:** IN_PROGRESS (registration and coordination; code waits for the Claude Code session's path answer)
+- **Progress updates:**
+  - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** none yet. Proposed (pending the Claude Code session): a new top-level package for the execution core, migrations `20270109000000`–`20270118235959`, ADRs `ADR-0050`–`ADR-0059`, `tests/integration/f5/**`, `docs/coordination/threads/xmpdzl.md`.
+
 ### TASK-0022 — Take over F3 (`project-dev-1`) and F4 (`project-dev-2`) after F2
 
 - **Created:** 2026-12-09T17:50Z
@@ -19,12 +42,14 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Replace the F3 kernel's draft manifest and test-only entitlement gate with the F2 Module SDK and registry.
   - Merge `project-dev-1` into `dev` (and later `project-dev-2`) when the entry gates allow it.
   - Independent review of security-critical code before promotion to `push`.
-- **Status:** PENDING
+- **Status:** IN_PROGRESS (F3 part, brought forward by FI-0022; F4 part still waits for F2)
 - **Progress updates:**
+  - 2026-12-09T18:45Z Claude Code: on `project-dev-1`, `/v1` adapters for Workflow A and B written (`apps/api/src/business.ts`, contracts in `packages/contracts/src/business.ts`, `DomainError` → HTTP in `errors.ts`); HTTP tests in progress. Not mounted in `server.ts` (no entitlement adapter until F2). FD-0014 read: the planned hr/sl/en UI waits for the Founder to confirm the UI language scope.
+  - 2026-12-09T18:00Z Claude Code: per FI-0022, F3 takeover starts now, before F2. Plan: merge `dev` into `project-dev-1` (F1 API and review fixes), re-run the F3 gates, then the `/v1` routes for the F3 modules (handoff list in `docs/coordination/threads/fgto52.md`). Entitlements stay on the labelled F3 fixture until F2.
   - 2026-12-09T17:50Z Claude Code: branches created and verified (`project-dev-1` = `530a38c`, `project-dev-2` = `530944f`). Earlier F3 review notes on `project-dev-1` mention "M1 deferral" (commit `530a38c`), which must be read at takeover.
 - **Verified results:** none yet
 - **Commits / PRs:** none yet
-- **Claimed paths:** none until takeover
+- **Claimed paths:** on `project-dev-1`: `modules/**`, `tests/integration/f3/**`, F3 migrations `2026122x`, `docs/coordination/threads/fgto52.md`; F3 routes in `apps/api/**` and contracts in `packages/contracts/**` (same session as TASK-0020)
 
 ### TASK-0020 — Fix the F1 independent-review findings (M1, L1–L5)
 
@@ -45,11 +70,18 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - **L4:** in-workspace 403/404 denials are stored as security events in a separate transaction.
   - **L5:** an outbox event that reached its attempt limit is dead-lettered on claim and never re-run.
   - Each fix has a positive and a negative test. `pnpm run verify` and `pnpm run test:integration` pass. `docs/SECURITY.md`, `docs/TEST_REPORT.md` and `docs/PROJECT_STATUS.md` are updated.
-- **Status:** IN_PROGRESS
+- **Status:** COMPLETED (reviewed by agents other than the author; Founder integration into `main` pending)
 - **Progress updates:**
+  - 2026-12-09T18:45Z Claude Code: fourth review (of `fff624c`, `778220f`) found nothing above Info; `push` fast-forwarded to `778220f`. Info fixes I-A, I-C, I-D, I-E, I-G on `dev` (`3b58eae`), not yet promoted.
+  - 2026-12-09T18:10Z Claude Code: third review (of `0cd9884`) verified N1–N8; one Low (L-1) and Info items, fixed in `778220f`.
+  - 2026-12-09T17:55Z Claude Code: second review verified M1, L1–L5, I3; its N1–N8 fixed in `0cd9884`.
   - 2026-12-09T17:24Z Claude Code: started on `claude/f1-api-179683475822890`.
-- **Verified results:** none yet
-- **Commits / PRs:** none yet
+- **Verified results:**
+  - `pnpm run verify`: PASSED, exit 0 (242 unit tests, 190 hook selftests) on `778220f` and `3b58eae`.
+  - `pnpm run test:integration`: PASSED, exit 0, 102/102 on `778220f` and `3b58eae` (local PostgreSQL 16).
+  - GitHub CI on `778220f`: quality, integration and security jobs all success.
+  - Reviews: `security-auditor` runs on the fixes; dispositions in `docs/SECURITY.md` ("F1 independent review" through "Fourth review").
+- **Commits / PRs:** `0cd9884`, `fff624c`, `778220f` (on `push`), `3b58eae`, `c58aa71` (on `dev`); no PR (the Founder integrates `push` into `main`)
 - **Claimed paths:** `core/tenancy/**`, `core/identity/**`, `core/events/**`, `apps/api/**`, `packages/contracts/**`, `database/migrations/**` (F1 range), `tests/integration/**` (TASK-0009 rows; same session)
 
 ### TASK-0009 — F1 remainder: contracts, API, worker, dev IdP, fixtures

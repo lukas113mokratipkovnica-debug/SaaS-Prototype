@@ -525,7 +525,20 @@ describe('support access (founder/platform)', () => {
         one.session.sessionId,
       ]),
     );
+    // Another admin's grant of an ended session is not touched by this user's sweep (review I-G).
+    const stranger = await adminWithGrant(b);
+    await withContext(runtime, { userId: stranger.admin.userId }, (tx) =>
+      tx.query(`UPDATE app.sessions SET revoked_at = now(), revoked_reason = 'logout' WHERE id = $1`, [
+        stranger.session.sessionId,
+      ]),
+    );
     await expect(closeSupportGrantsForSessions(runtime, { userId: one.admin.userId }, cid())).resolves.toBe(1);
+    const strangerOpen = await withContext(runtime, { userId: stranger.admin.userId }, (tx) =>
+      tx.query(`SELECT 1 FROM app.support_access_grants WHERE id = $1 AND revoked_at IS NULL`, [
+        stranger.grant.grantId,
+      ]),
+    );
+    expect(strangerOpen.rowCount).toBe(1);
     await expect(closeSupportGrantsForSessions(runtime, { userId: one.admin.userId }, cid())).resolves.toBe(0);
     const liveAccess = { ...as(b, one.admin.userId), sessionId: live.sessionId };
     await expect(withWorkspace(runtime, liveAccess, () => Promise.resolve('reached'))).resolves.toBe('reached');

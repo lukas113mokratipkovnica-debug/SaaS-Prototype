@@ -8,6 +8,53 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0027 — Start Phase 05 (F5) now, reduced scope; ask the Claude Code session what not to touch
+
+- **Received:** 2026-12-09T18:39:20Z, project thread `xmpdzl` (Claude project session), directly from the Founder
+- **Verbatim:** "Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete"
+- **Context:** answer to the project coordinator's proposal (2026-12-09T18:37Z): start F5 now on a separate branch, limited to the parts that do not depend on F3/F4 (durable task queue and state machine, lease and fencing, checkpoint, outbox/inbox dedup, failure-injection tests); supervisors, health engine, panels and anything bound to F3/F4 internals wait. The Phase 05 directive was given at 18:35:46Z as the project file `SaaS_Prototype_Faza_05.txt` (Croatian; not committed here because of the English-only check; summary goes into the F5 ADR).
+- **Tasks:** TASK-0025
+
+### FI-0026 — CRITICAL: English-Only Amendment V2.2
+
+- **Received:** 2026-12-09, before 18:34Z (exact minute not recorded), F1 session (Claude Code), directly from the Founder, with the attached amendment
+- **Verbatim:** "Integrate the attached English-Only Amendment V2.2 immediately. Audit the entire repository and remove all conflicting Croatian, Slovenian and multilingual implementation requirements. English must be the sole supported application language. Apply this correction to all interfaces, digital assistants, notifications, templates, modules, configurations and documentation. Update CLAUDE.md, AGENTS.md, permanent engineering rules and project specifications. Preserve existing business data and functional components. Verify the changes through appropriate tests. Register this Founder decision, update PROJECT_STATUS.md and HANDOFF.md, and publish verified changes to the current development branch. Never automatically merge or push into main. Continue the assigned development phase under the corrected specification."
+- **Attachment:** `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt` (verbatim, checksum in `SHA256SUMS`)
+- **Decision:** FD-0015
+- **Tasks:** TASK-0024
+
+### FI-0025 — English only means the application's language
+
+- **Received:** 2026-12-09T18:22Z, F1 session (Claude Code), directly from the Founder
+- **Verbatim:** "Mislio sam na jezik u aplikaciji. English only"
+- **Context:** answer to Claude Code switching its own reports to the Founder into English after FI-0023.
+- **Decision:** clarifies FD-0014: the rule covers the application (UI, assistant, evals, user-facing text). Reports to the Founder stay in Croatian.
+- **Tasks:** TASK-0024
+
+### FI-0024 — Effort router: max for demanding tasks, medium for simple ones
+
+- **Received:** 2026-12-09T18:19Z, F1 session (Claude Code), directly from the Founder
+- **Verbatim:** "Mozes mi napisati tool koji radi procjene o tezini zadatka pa da te mogu staviti na max a kad su jednostavni ides na medium"
+- **Tasks:** TASK-0023
+
+### FI-0023 — CRITICAL: Language is English only, no Croatian or Slovenian
+
+- **Received:** 2026-12-09T18:04Z, project chat, relayed to the Phase 04 session (`rnzj5f`)
+- **Verbatim:** "Stani. Nema nikakvog hrvatskog i slovenskog jezika. Jezik mora biti eng i ." then "Engleski"
+- **Context:** sent after the Phase 04 session reported that the HR/SL/EN evaluation of the F4 directive had not been run.
+- **Emphasis (verbatim, 2026-12-09T18:05:57Z):** "Ovo naglasi da je jako bitno". Priority: CRITICAL.
+- **To the Claude Code session (TASK-0022, F1/F2/F3 work on `dev`, `project-dev-1`):** read FD-0014 at your next sync and apply it to all new work; the scope is confirmed: English only everywhere, UI included ("Dakle samo engleski mu reci", 18:14:48Z). Update `AGENTS.md` rule 8, the rules files and the i18n work.
+- **Decision:** FD-0014
+- **Tasks:** TASK-0021 (the HR/SL/EN eval of FI-0017 becomes English only), TASK-0022
+
+### FI-0022 — Fix everything open; take over F3 now
+
+- **Received:** 2026-12-09T18:00Z, F1 session (Claude Code)
+- **Verbatim:** "Popra i sve sta se treba popravit i preuzmu si f3"
+- **Context:** sent in reply to Claude Code's question whether to fix the re-review items N1–N8 before promoting `dev` to `push`. It brings the F3 takeover of FI-0021 ("Kasnije ces ti preuzeti to kada zavrsimo sa fazom 2") forward to now. Also: "Sada zelim da mi poredas kronoloski grane prvi odozgo main default pa ide push grana zatim dev pa project 2 i project 1" (branch tables ordered that way, `c1eb749`; GitHub itself cannot order branches manually).
+- **Done so far:** N1–N8 and the accept-status gap fixed in `0cd9884` on `dev` (integration 100/100, verify exit 0); independent review of it started.
+- **Tasks:** TASK-0022 (F3 part now IN_PROGRESS), TASK-0019 reassigned to Claude Code
+
 ### FI-0021 — Stop the Phase 03 and Phase 04 sessions; rename their branches; Claude Code takes over after F2
 
 - **Received:** 2026-12-09T17:50Z, F1 session (Claude Code), in four messages:

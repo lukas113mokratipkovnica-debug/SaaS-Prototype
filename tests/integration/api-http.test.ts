@@ -261,7 +261,10 @@ afterAll(async () => {
 
 describe('platform behavior', () => {
   it('serves health and readiness without a session', async () => {
-    expect((await call('GET', '/healthz', null)).json()).toEqual({ status: 'ok' });
+    const health = await call('GET', '/healthz', null);
+    expect(health.json()).toEqual({ status: 'ok' });
+    // English is the only application language (Amendment V2.2).
+    expect(health.headers['content-language']).toBe('en');
     expect((await call('GET', '/readyz', null)).statusCode).toBe(200);
   });
 

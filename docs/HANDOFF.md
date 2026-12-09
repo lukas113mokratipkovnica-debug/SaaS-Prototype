@@ -6,21 +6,23 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
 
+- **English only (CRITICAL, permanent; Amendment V2.2, FD-0015, ADR-0019):** English is the only application language; `en` is the only locale (`SUPPORTED_LOCALES` in `@saas/contracts`). Rules: `.claude/rules/english-only.md`. Run `pnpm run check:language` after changing text (also part of `pnpm run verify`). Applied on `dev` (`1ea77aa`), `project-dev-1` (`8fba2f5`) and `project-dev-2` (`da0157d`). Stored business data is never deleted or translated; F4 migration `20270108230000` checks only inserts and locale changes. Reports to the Founder stay in Croatian (FI-0025).
 - **Task registry (read first):** `docs/coordination/founder-commands/` on branch `claude/coordination` (ADR-0018, `docs/coordination/PROTOCOL.md` §9). Registry edits happen only on that branch; merge it into the development branch.
 - **Branch model (FI-0019, `docs/coordination/PROTOCOL.md` §2a):**
   - `dev` is the active development branch. All coding happens there. It was created from `claude/f1-api-179683475822890` at `d5b038c`.
-  - `push` is the release candidate, which the Founder may put on `main`. It starts equal to `main` (`e673b3f`). Claude Code moves it forward only after all gates pass and an independent review.
-  - `project-dev-1` (F3, from `claude/project-thread-fgto52`) and `project-dev-2` (F4, from `claude/project-thread-rnzj5f`) are the stopped Phase 03 and Phase 04 coding branches. Claude Code takes them over after F2 (TASK-0022). They reach `push` only through `dev`.
+  - `push` is the release candidate, which the Founder may put on `main`. It is at `778220f` (F1 API plus all review fixes, promoted 2026-12-09). Claude Code moves it forward only by fast-forward from `dev`, after all gates pass and an independent review.
+  - `project-dev-1` (F3) is Claude Code's again (FI-0022, TASK-0022): HTTP routes for Workflows A and B exist (not mounted until F2 provides entitlements). `project-dev-2` (F4) is paused by the Founder (CL-0020); Claude Code only made its language lines English (CL-0023). Both reach `push` only through `dev`.
+  - F4 integration tests use a separate local database (`saas_f4`), so F4 migrations do not reach the shared `saas_dev` used by `dev` and `project-dev-1`. Create it as the `postgres` system user (peer auth): `CREATE DATABASE saas_f4 OWNER app_migrator`, `REVOKE ALL ... FROM PUBLIC`, `GRANT CONNECT ... TO app_migrator, app_runtime, app_worker`; then `db:migrate` with the URLs pointing at `saas_f4`.
   - Never push to `main`.
 - **Approved state (`main`):** F0 foundation and fixes (PR #2), Amendment V2.1 and Git governance (PR #1), and the F1 schema, core libraries and Synchronization Protocol (PR #3, merged 2026-12-09T16:42:41Z). The independent security review of that work is still open (TASK-0010).
-- **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 implementation is complete; verdict NOT READY** only because the independent security review (TASK-0010) has not run.
+- **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 implementation is complete and independently reviewed** (four `security-auditor` runs; nothing above Info open). Verdict: **ready for human review** on `push` (`778220f`); the Founder decides on `main`.
   - Done: F1 schema; `packages/db`, `packages/contracts`; all `core/*`; `apps/api` (OIDC login, sessions, CSRF, rate limits, F1 routes, module host); `apps/worker`; `apps/dev-idp`; `scripts/db-fixtures.mjs`; F1 threat model (`docs/SECURITY.md`); CI with a build and start smoke step (run 48358784903 green).
-  - Missing: independent review; traceability matrix and full risk register (TASK-0012).
+  - Missing: traceability matrix and full risk register (TASK-0012).
 - **Test setup:** Vitest's node environment needs the `source` export condition in `ssr.resolve.conditions` (see `vitest.config.ts`). Without it, tests silently import a stale `dist/` build. Fixed 2026-12-09.
 - **ADR numbering:** main's ADR-0011 (modules) and ADR-0012 (Git) are kept. The F1 ADRs are **ADR-0013** (tenancy context), **ADR-0014** (identity/OIDC/MFA), **ADR-0015** (authorization) and **ADR-0016** (outbox/receipts/worker). **ADR-0017** is the synchronization protocol.
 - **Superseded branches:** `claude/f1-api-179683475822890` (continued as `dev`), `claude/model-opus-70bb9x` (PR #2 merged) and `claude/f1-core-17968332289400` (PR #3 merged; deleted by the Founder, then re-created by a Claude Code push with content that is now on the active branch). Force-pushing is forbidden, so work moved to a new branch. Do not continue on the old ones. Deleting them is the Founder's call.
 - **Open blockers:** see `docs/PROJECT_STATUS.md` → Blockers. Main points:
-  - the independent security re-review is still missing;
+  - four independent security reviews ran on the F1 API and its fixes; nothing above Info is open (`docs/SECURITY.md`);
   - real MFA is BLOCKED on OD-3;
   - branch protection is BLOCKED on OD-9;
   - any older local `.env` is stale.
@@ -91,8 +93,8 @@ Reset local data only: stop the database and remove the local volume or cluster.
    - review the F1 work on the active branch when the exit gate is reported;
    - answer OD-1, OD-2, OD-3 and OD-5…OD-9 in `docs/DECISIONS.md`; OD-3 (identity provider) unblocks real MFA, and OD-9 is branch protection;
    - refill any local `.env` from `.env.example`.
-2. **Independent re-review of the review fixes (TASK-0020, BL-SEC-10):** running. When it passes and CI is green on `dev`, promote `dev` → `push` (§2a).
-3. **Phase 03 thread (fgto52):** mount module routes through `apps/api/src/module-host.ts` (`ModuleRegistration`); do not create `apps/*`.
+2. **Review of the fourth-review fixes on `dev` (`3b58eae`):** Info-level fixes only; promote to `push` after CI is green and an independent look (§2a).
+3. **F3 on `project-dev-1` (Claude Code, FI-0022):** `/v1` route adapters for Workflow A and B in `apps/api/src/business.ts` (contracts in `packages/contracts/src/business.ts`, `DomainError` mapped in `errors.ts`). Not mounted in `server.ts`: there is no entitlement adapter until F2 (BLOCKED for deployed use).
 4. **F0 remainder:** the traceability matrix (BL-F0-01) and the full risk register (BL-F0-02).
 5. **Phase 02 / F2,** only after the Founder approves the F1 gate: the Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module. Run `/architecture-review` before starting and `/security-audit` before each slice is merged.
 

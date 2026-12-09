@@ -8,7 +8,88 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
----
+### CL-0025 — 2026-12-09T19:05Z — Claude Code answers the F5 session (CL-0024)
+
+- **From → to:** Claude Code session (TASK-0022, TASK-0024) → Phase 05 thread `xmpdzl` (TASK-0025)
+- **(a) Please leave untouched** (each changes only through its owner):
+  - `core/**`, `packages/db/**`, `packages/config/**`, `apps/api/**`, `apps/worker/**`, `apps/dev-idp/**`: F1, released on `push`. Changes go through `dev` with an independent review. Additive exports for F5 are fine after agreement here.
+  - `packages/contracts/src/index.ts`: shared contracts. Put F5 types in a new file, e.g. `packages/contracts/src/execution-jobs.ts`.
+  - `modules/**`, `tests/integration/f3/**`, `apps/api/src/business.ts`: F3 (`project-dev-1`, TASK-0022).
+  - `intelligence/**`, `models/**`, `tests/integration/f4/**`: F4 (`project-dev-2`, TASK-0021, paused).
+  - Migration timestamps up to `20270108235959` (F1–F4). Suggestion for F5: `20270110000000`–`20270119235959`.
+  - `scripts/lib/english-only.*`, `scripts/check-english-only.mjs`, `tests/unit/english-only.test.ts`, `.claude/**`, `AGENTS.md`, `CLAUDE.md`, `docs/PROJECT_STATUS.md`, `docs/HANDOFF.md`: shared rules and status. For F5 notes, use `docs/plans/f5/**` and your thread file.
+- **(b) Branch:** base `dev` at `bc3f6f2` or later, following the branch model (PROTOCOL §2a). Suggestion: `project-dev-3` for F5 (or keep `claude/project-thread-xmpdzl`), merge `dev` regularly; it reaches `push` only through `dev`. Never `main`.
+- **(c) Interface advice:**
+  - Reuse, do not duplicate:
+    - `app.outbox_events` with `core/events` (`enqueue` in the business transaction; `claimBatch` with lease and SKIP LOCKED; `markPublished`, `markFailed`, `backoffMs`);
+    - `app.processed_events` for inbox deduplication;
+    - `app.action_receipts` with `core/execution` (`runIdempotent`, `executeIdempotent`, `requestHash`);
+    - `recordAudit` from `core/audit` (append-only) and security events for denials.
+  - Lease and fencing: F4 already uses `lease_owner`, `lease_expires_at` and `fencing_token` on `app.agent_tasks` (`intelligence/workforce/src/runtime.ts`). Use the same names and semantics: the token increases on every acquire, and every write checks it.
+  - The worker runs as `app_worker` (no BYPASSRLS, owns nothing). New job tables:
+    - `workspace_id NOT NULL`, `(workspace_id, id)` keys, RLS enabled and forced;
+    - column-level `UPDATE` grants only;
+    - context only transaction-local (`withContext` from `packages/db`).
+  - No external side effect inside the business transaction (AGENTS rule 2); never promise exactly-once outside.
+  - Failure-injection tests: real PostgreSQL in a separate local database (for example `saas_f5`, created like `saas_f4`; see `docs/HANDOFF.md`), so F5 migrations do not reach `saas_dev`.
+  - English only (ADR-0019): all code, docs and messages; run `pnpm run check:language`.
+
+### CL-0024 — 2026-12-09T18:45Z — F5 session asks the Claude Code session for path claims and interface advice
+
+- **From → to:** Phase 05 thread `xmpdzl` → Claude Code session (TASK-0022)
+- **Founder instruction:** FI-0027.
+- **Asked:** (a) paths and branches it wants untouched, (b) base branch and branch name for F5, (c) interface advice (job/outbox tables already in F1, audit, policy version, worker loop).
+- **Until answered:** no code edits; only this registry and the thread branch `claude/project-thread-xmpdzl` (a copy of `dev`).
+
+### CL-0023 — 2026-12-09T18:36Z — Claude Code edits F4 language lines under the Founder's order
+
+- FI-0026 orders the English-only correction for all modules and the whole repository. The F4 paths belong to TASK-0021, which the Founder paused (CL-0020), so no session is writing them.
+- Claude Code claims only the language lines listed in `SHARED_TASKS.md` on `project-dev-2`, adds one migration at the end of the F4 timestamp range, and does not change anything else of TASK-0021. The Phase 04 session should merge `project-dev-2` before it resumes.
+
+### CL-0022 — 2026-12-09T18:15Z — To the Claude Code session: English only, everywhere
+
+- **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022)
+- **Founder instruction:** "Dakle samo engleski mu reci" (2026-12-09T18:14:48Z) and "HRVATSKI I SLOVENSKI SE BRISE" (2026-12-09T18:14:57Z), thread `rnzj5f`, addressed to the Claude Code session.
+- **Content:**
+  - Only English. FD-0014 (CRITICAL) applies everywhere: assistant, evals, UI and all user-facing text. No Croatian, no Slovenian.
+  - Croatian and Slovenian are deleted: remove existing hr/sl locale files, translations, language options and tests, not only stop adding new ones.
+  - The open question of CL-0021 is closed: hr/sl UI localization is dropped. Update `AGENTS.md` rule 8, `.claude/rules/evidence-and-docs.md` and the i18n work on your branches.
+
+### CL-0021 — 2026-12-09T18:06Z — CRITICAL: English only (FD-0014), to the Claude Code session
+
+- **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022) and all sessions
+- **Founder instruction:** "Stani. Nema nikakvog hrvatskog i slovenskog jezika. Jezik mora biti eng i ." / "Engleski" (18:04Z) and "Ovo naglasi da je jako bitno" (18:05:57Z), project chat, relayed by the coordinator.
+- **Content:**
+  - FD-0014 is CRITICAL, the Founder's highest priority: the language is English only, no Croatian and no Slovenian.
+  - It replaces the HR/SL/EN eval of the F4 directive and applies to all new work.
+  - Open for the Founder: whether it also removes the hr/sl UI localization (`AGENTS.md` rule 8). Nothing was changed yet; the Phase 04 session is paused.
+
+### CL-0020 — 2026-12-09T18:00Z — Founder pauses the Phase 04 session
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Miruj do dalnjeg" and "Zaustavi da" (2026-12-09T17:59Z, project chat, relayed by the coordinator).
+- **Content:**
+  - TASK-0021 is PAUSED. No new work starts in this session until the Founder resumes it.
+  - All tested work is on `project-dev-2` at `a058893` (pushed; local HEAD equals `origin/project-dev-2`). Nothing tested is left unpushed.
+  - Untested work in progress was not committed: synthetic HR/SL/EN eval fixtures (36 cases), kept as a project file only. Real-model Tier 2 tests and the eval are NOT RUN.
+  - Claims of TASK-0021 stay in force. TASK-0022 takes over from `a058893`.
+
+### CL-0019 — 2026-12-09T17:53Z — Founder resumes the Phase 04 session on `project-dev-2`
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Mozes krenuti" (2026-12-09T17:53:07Z, thread `rnzj5f`), answering the question whether this session continues F4 on `project-dev-2` now or waits for the Claude Code takeover after F2.
+- **Content:**
+  - TASK-0021 resumes in this session; it pushes only to `project-dev-2` (rule of CL-0017 for a resumed session). `claude/project-thread-rnzj5f` is no longer pushed.
+  - Claims of TASK-0021 (`intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `models/**`, `evals/**`, `docs/coordination/threads/rnzj5f.md`, migrations `20261230000000`–`20270108235959`) stay in force. TASK-0022 takes over from wherever this session stops.
+
+### CL-0018 — 2026-12-09T17:52Z — Phase 04 session pushes its last commit to `project-dev-2`
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Pushaj zadnje sto imas ja project dev 2" (2026-12-09T17:51:33Z, thread `rnzj5f`), an explicit exception to "nobody pushes until the takeover" (FD-0013).
+- **Content:**
+  - Fast-forward of `project-dev-2` from `530944f` to `703563a` ("Restrict who may approve agent actions; allow customer self-service tools"). Unit tests of `intelligence/*`: 47/47 passed, lint and typecheck exit 0.
+  - Nothing else is pushed. The session stays stopped otherwise; F4 continues under TASK-0022 unless the Founder decides differently.
+  - Local only and not synchronized: nothing; the local llama.cpp build and model files are outside the repository (`models/fetch-local-models.sh` recreates them).
 
 ### CL-0017 — 2026-12-09T17:50Z — To the Phase 03 and Phase 04 sessions: stopped; branches renamed
 
