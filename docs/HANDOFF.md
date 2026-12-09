@@ -4,7 +4,7 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 ## Where things stand
 
-F0 bootstrap is complete on branch `claude/model-opus-70bb9x`. The repository contains the engineering foundation only: toolchain, Claude Code configuration, database role and RLS foundation, CI, research registry, and docs. **No product code exists. Do not start platform construction until the owner issues the Master Construction Directive.**
+F0 bootstrap is complete on branch `claude/model-opus-70bb9x`. **Architecture Amendment V2.1 is the controlling requirement for modules** (ADR-0011): the catalog is open-ended, the 60 directive modules are `proposed` seed entries in `docs/product/module-catalog.md`, and the phases follow `docs/ARCHITECTURE.md` §8. Git governance follows ADR-0012: `main` is the Founder's; work on a development branch and open a PR. The amendment integration lives on `claude/project-thread-d5tggk`. The repository contains the engineering foundation only: toolchain, Claude Code configuration, database role and RLS foundation, CI, research registry, and docs. **No product code exists. Do not start platform construction until the owner issues the Master Construction Directive.**
 
 ## Set up a development machine
 
@@ -57,6 +57,7 @@ Reset local data only: stop the database and remove the local volume or cluster.
 
 ## Next steps (in order, once the directive arrives)
 
-1. Owner: create `main` from this branch and make it the default (today the default branch is `claude/model-opus-70bb9x`); enable branch protection or rulesets (needs GitHub Pro or a public repository) on `main` with required checks `quality`, `integration`, `security` (OD-9), and answer OD-1…OD-5 in `docs/DECISIONS.md`.
+1. Owner: `main` exists; make it the default branch (today the default is `claude/model-opus-70bb9x`) and integrate the amendment PR; enable branch protection or rulesets (needs GitHub Pro or a public repository) on `main` with required checks `quality`, `integration`, `security` (OD-9), and answer OD-1…OD-5 in `docs/DECISIONS.md`.
 2. F0 remainder: specification traceability matrix (BL-F0-01) and the full-field risk register (BL-F0-02).
-3. F1 Foundation, in this order: query-layer spike (ADR-0004) → identity/tenancy/membership tables with RLS + cross-tenant negative tests → policy/authorization → audit log → action receipts + outbox + worker → Fastify API skeleton with OpenAPI and health probes. Run `/architecture-review` before starting and `/security-audit` before merging each slice.
+3. F1 Foundation, in this order: query-layer spike (ADR-0004) → identity/tenancy/membership tables with RLS + cross-tenant negative tests → policy/authorization → audit log → action receipts + outbox + worker → Fastify API skeleton with OpenAPI and health probes.
+4. Phase 02 / F2: Universal Module Engine and Module SDK (BL-MOD-01…10) before any business module; prove them with representative modules and a cross-industry workspace. Run `/architecture-review` before starting and `/security-audit` before merging each slice.

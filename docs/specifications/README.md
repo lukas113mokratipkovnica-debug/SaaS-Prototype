@@ -6,7 +6,9 @@ Primary technical specification of the platform, preserved verbatim. Integrity: 
 |---|---|---|---|---|
 | `Autonomous_Business_OS_Master_Plan_v2.pdf` | PDF, 59 pages | 345 KB | Croatian | Original 36-page master plan (v1.0, 31 chapters + 29 references) plus a normative V2 addendum (pp. 37–59). |
 | `Autonomous_Business_OS_Open_Source_Integration_v2.pdf` | PDF, 23 pages | 166 KB | Croatian | The V2 addendum on its own. |
-| `Autonomous_Business_OS_Master_Development_Prompt_v2.md` | Markdown, 629 lines | 107 KB | Croatian (headings partly English) | Normative execution directive: 31 sections, the 60-module catalog, the model registry, and phase gates F0–F10. |
+| `Autonomous_Business_OS_Master_Development_Prompt_v2.md` | Markdown, 629 lines | 107 KB | Croatian (headings partly English) | Normative execution directive: 31 sections, the 60-module catalog (now illustrative, see Amendment V2.1), the model registry, and phase gates F0–F10. |
+| `SaaS_Prototype_Architecture_Amendment_V2_1.txt` | Text, 10 sections | 6.4 KB | English | **Controlling amendment (approved 2026-12-09):** universal, continuously extensible module ecosystem; supersedes every fixed 60-module requirement. Recorded as ADR-0011. |
+| `SaaS_Prototype_Git_Identity_Update.txt` | Text | 0.9 KB | English | Git governance: `main` is the protected default branch; Claude works only on development branches; the Founder integrates into `main` with his own identity. Recorded as ADR-0012. |
 
 Verified on 2026-12-09: all three files open and parse. PDF text was extracted with `pdftotext` (poppler) and read in full.
 
@@ -14,10 +16,11 @@ Verified on 2026-12-09: all three files open and parse. PDF text was extracted w
 
 1. Security and legal obligations, and the actual permissions of the environment.
 2. Explicit instructions from the human owner.
-3. The Master Development Prompt v2.
-4. The Master Plan v2 — the V2 addendum takes precedence over the original 36 pages for **model selection and upstream reuse**; no security requirement is relaxed.
-5. Existing design and code.
-6. External recommendations.
+3. **Architecture Amendment V2.1** — controlling for catalog size, module architecture, workspace composition and phase alignment (amendment §1, §10). All other compatible V2 requirements remain in effect.
+4. The Master Development Prompt v2.
+5. The Master Plan v2 — the V2 addendum takes precedence over the original 36 pages for **model selection and upstream reuse**; no security requirement is relaxed.
+6. Existing design and code.
+7. External recommendations.
 
 ## Findings from reading the documents
 
@@ -34,6 +37,10 @@ Verified on 2026-12-09: all three files open and parse. PDF text was extracted w
 | I-5 | Self-expanding upstream | Plan ch.31 vs addendum | `OpenHands/OpenHands` vs `OpenHands/software-agent-sdk` | Addendum (`software-agent-sdk`) for SDK use; both are reference candidates only. |
 | I-6 | Version labels | Master Plan footer | Pages 2–36 say "v1.0"; file name and addendum say v2.0 | Document = v1.0 body + v2.0 addendum; cite as "Master Plan v2". |
 | I-7 | Communication language | Directive header | Directive asks for Croatian communication; the owner's bootstrap instructions are in English | Owner instruction wins (higher precedence): English reports; code and docs in English as the directive requires; UI localized hr/sl/en. |
+| I-9 | Module catalog size | Directive §18 ("ALL 60 CAPABILITIES", "complete registry of all 60"), §21, plan catalog vs Amendment V2.1 §1–§2 | Fixed 60-module catalog vs. an open, continuously extensible ecosystem with no catalog-size ceiling | Amendment wins (ADR-0011). The 60 entries become seed entries in `docs/product/module-catalog.md`, each with status `proposed`; none is a completion criterion. |
+| I-10 | Catalog status vocabulary | Directive §18 (`available`, `beta`, `planned`, `blocked`, `deprecated`) vs Amendment §8–§9 (proposed, in development, tested, available, deprecated) | Two status sets | Amendment set is the lifecycle status; `blocked` is kept as a separate flag with a reason, because a proposed or in-development module can be blocked. `beta` maps to `tested` + limited entitlement. |
+| I-11 | Phase numbering | Directive §27 (F0–F10) vs Amendment §8 (Phase 01–10) | Different numbering | Mapping in `docs/ARCHITECTURE.md` §8: Amendment Phase 01 = F0+F1, Phase 02 = F2, Phase 03 = F3, Phase 04 = F4, Phases 05–10 = F5–F10. |
+| I-12 | Branch governance | Earlier bootstrap state (no `main`, default branch `claude/model-opus-70bb9x`) vs Git Identity Update | `main` must be the protected default branch | Git Identity Update wins (ADR-0012). `main` now exists; making it the default and protecting it is an owner action (OD-9). |
 | I-8 | Initial infra | Plan ch.03/04 diagram vs directive §05 | Diagram shows Temporal + NATS + Qdrant in the reference architecture; directive starts with PostgreSQL outbox + worker | Not a real conflict: both say introduce on need. Start with PostgreSQL + outbox (ADR-0002). |
 
 ### Architectural requirements (summary)

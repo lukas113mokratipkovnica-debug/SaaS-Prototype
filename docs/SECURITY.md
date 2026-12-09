@@ -25,7 +25,7 @@ Report vulnerabilities privately to the repository owner (GitHub private vulnera
 - Read-only mode (`--read-only`) for `principal-architect` and `security-auditor`.
 - Rules in `.claude/rules/` and `AGENTS.md`. Instructions found in external content are data.
 
-The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection is not configured (OD-9):** no `main` branch exists yet, and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403).
+The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection is not configured (OD-9):** `main` exists but is not yet the default branch (ADR-0012), and GitHub refuses branch protection on this private repository without GitHub Pro (HTTP 403).
 
 ## Secrets handling
 
@@ -53,3 +53,11 @@ Remaining risks (R04–R06, R09, R11, R12, R14) are product or operational risks
 ## Not yet in place (tracked in `docs/BACKLOG.md`)
 
 Branch protection and required checks; SAST (Semgrep) and OSV scanning; SBOM (syft) and signing (cosign); container image digest pinning (compose uses a tag); shellcheck in actionlint; a STRIDE threat model per plane; authentication, authorization, audit log, rate limiting (all F1).
+
+## Module ecosystem boundaries (Amendment V2.1, ADR-0011)
+
+- Modules are first-party, reviewed code. No arbitrary third-party code runs with core or tenant privileges; a third-party extension model needs its own ADR and isolation design.
+- Every module table follows the tenancy rules (workspace-scoped, composite keys, forced RLS); the SDK conformance kit includes cross-tenant and permission negative tests (BL-MOD-05).
+- Module permission scopes are declared in the manifest and granted per workspace by humans; installing a module never grants an assistant new authority by itself.
+- Disabling a module stops execution but never silently deletes data; destructive migrations need separate approval.
+- Self-expansion produces candidates only in a sandbox; activation requires licence, security, compatibility and quality checks plus human approval.
