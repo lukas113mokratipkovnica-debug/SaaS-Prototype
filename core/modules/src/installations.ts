@@ -47,7 +47,8 @@ export type ModuleErrorCode =
   | 'invalid_transition'
   | 'invalid_config'
   | 'upgrade_refused'
-  | 'workspace_not_active';
+  | 'workspace_not_active'
+  | 'tenant_not_active';
 
 /** A refused command. The API maps `code` to a status and a structured error body. */
 export class ModuleError extends Error {
@@ -101,15 +102,19 @@ function requireAdmin(actor: WorkspaceActor): void {
 
 /** Lock the tenant subscription and read its plan. Every entitlement and quota decision runs after this. */
 async function lockPlan(tx: Tx, tenantId: string, workspaceId: string): Promise<PlanState> {
-  // Module commands run only for an active or provisioning workspace; a failed one refuses them.
-  const ws = await tx.query<{ status: string }>('SELECT status FROM app.workspaces WHERE tenant_id = $1 AND id = $2', [
-    tenantId,
-    workspaceId,
-  ]);
+  // Module commands run only for an active or provisioning workspace of an active tenant; a failed
+  // workspace or a suspended tenant refuses them (review finding R2), also on the provisioning path.
+  const ws = await tx.query<{ status: string; tenant_status: string }>(
+    `SELECT w.status, t.status AS tenant_status
+       FROM app.workspaces w JOIN app.tenants t ON t.id = w.tenant_id
+      WHERE w.tenant_id = $1 AND w.id = $2`,
+    [tenantId, workspaceId],
+  );
   const wsStatus = ws.rows[0]?.status;
   if (wsStatus !== 'active' && wsStatus !== 'provisioning') {
     throw new ModuleError('workspace_not_active', `the workspace is ${wsStatus ?? 'missing'}`);
   }
+  if (ws.rows[0]?.tenant_status !== 'active') throw new ModuleError('tenant_not_active', 'the tenant is not active');
   const sub = await tx.query<{ plan_key: string; status: string }>(
     'SELECT plan_key, status FROM app.tenant_subscriptions WHERE tenant_id = $1 FOR UPDATE',
     [tenantId],

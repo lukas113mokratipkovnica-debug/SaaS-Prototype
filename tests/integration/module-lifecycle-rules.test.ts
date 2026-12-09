@@ -20,6 +20,7 @@ import {
   upgradeModule,
 } from '@saas/modules';
 import { ProvisioningError, provisioningStatus, provisionWorkspace, retryProvisioning } from '@saas/provisioning';
+import { memberCommandScope } from '@saas/api';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Org } from './f3/fixtures.js';
 import { readAs, resolveActor, runtimePool, seedOrg } from './f3/fixtures.js';
@@ -348,5 +349,78 @@ describe('module lifecycle rules', () => {
       tx.query(`SELECT 1 FROM app.workspaces WHERE id = $1`, [mismatch.workspaceId]),
     );
     expect(rows.rows).toHaveLength(0);
+  });
+});
+
+describe('module commands re-check the actor in their own transaction (review R2)', () => {
+  /** Demote a member the way an owner would: revoke the active binding, then bind the new role. */
+  async function demote(org: Org, userId: string, role: string): Promise<void> {
+    await withContext(runtimePool, { tenantId: org.tenantId, workspaceId: org.workspaceId, userId }, async (tx) => {
+      await tx.query(
+        `UPDATE app.role_bindings SET revoked_at = now(), revoked_by = $2
+          WHERE workspace_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+        [org.workspaceId, userId],
+      );
+      await tx.query(
+        `INSERT INTO app.role_bindings (tenant_id, workspace_id, id, user_id, role_key, granted_by)
+         VALUES ($1, $2, $3, $4, $5, $4)`,
+        [org.tenantId, org.workspaceId, randomUUID(), userId, role],
+      );
+    });
+  }
+
+  it('refuses a command from an owner demoted after the route resolved them, and runs it while unchanged', async () => {
+    const { org, owner } = await subscribed('r2a');
+    const access = { userId: owner.userId, workspaceId: org.workspaceId, correlationId: 'corr-r2' };
+    await installModules(memberCommandScope(runtimePool, access, owner), owner, {
+      ...cmd(),
+      modules: [{ module: base, range: '^0.1.0' }],
+    });
+    expect((await installation(org, base))?.status).toBe('active');
+
+    await demote(org, owner.userId, 'operator');
+    // `owner` is the decision the route made before the demotion committed.
+    await expect(
+      transitionModule(memberCommandScope(runtimePool, access, owner), owner, {
+        ...cmd(),
+        module: base,
+        action: 'disable',
+      }),
+    ).rejects.toMatchObject({ code: 'stale_role' });
+    expect((await installation(org, base))?.status).toBe('active');
+
+    // The demoted user's fresh actor is refused by the engine's own role check.
+    const fresh = await resolveActor(org, 'owner');
+    expect(fresh.role).toBe('operator');
+    const forbidden = await refusal(
+      transitionModule(memberCommandScope(runtimePool, access, fresh), fresh, {
+        ...cmd(),
+        module: base,
+        action: 'disable',
+      }),
+    );
+    expect(forbidden.code).toBe('forbidden');
+  });
+
+  it('refuses module commands for a suspended tenant, also on the provisioning path without a session', async () => {
+    const { org, owner, scope } = await subscribed('r2b');
+    await installModules(scope, owner, { ...cmd(), modules: [{ module: base, range: '^0.1.0' }] });
+    const suspended = await withContext(
+      runtimePool,
+      { tenantId: org.tenantId, workspaceId: org.workspaceId, userId: owner.userId },
+      (tx) => tx.query(`UPDATE app.tenants SET status = 'suspended' WHERE id = $1`, [org.tenantId]),
+    );
+    expect(suspended.rowCount).toBe(1);
+    const access = { userId: owner.userId, workspaceId: org.workspaceId, correlationId: 'corr-r2b' };
+    await expect(
+      transitionModule(memberCommandScope(runtimePool, access, owner), owner, {
+        ...cmd(),
+        module: base,
+        action: 'disable',
+      }),
+    ).rejects.toThrow();
+    const refused = await refusal(transitionModule(scope, owner, { ...cmd(), module: base, action: 'disable' }));
+    expect(refused.code).toBe('tenant_not_active');
+    expect((await installation(org, base))?.status).toBe('active');
   });
 });

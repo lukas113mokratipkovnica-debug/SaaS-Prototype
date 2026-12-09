@@ -48,7 +48,7 @@ import {
   WorkspaceResponse,
 } from '@saas/contracts';
 import { withContext, type Pool, type Tx } from '@saas/db';
-import { contextScope, retryOnReceiptRace, runIdempotent, type CommandResponse } from '@saas/execution';
+import { retryOnReceiptRace, runIdempotent, type CommandResponse } from '@saas/execution';
 import { compareVersions } from '@saas/module-sdk';
 import { configureModule, installModules, transitionModule, upgradeModule } from '@saas/modules';
 import { provisionWorkspace, provisioningStatus, retryProvisioning } from '@saas/provisioning';
@@ -86,6 +86,7 @@ import { createDenialLimiter, type DenialLimiter } from './denials.js';
 import { HttpError, loggableError, toPublicError } from './errors.js';
 import { DomainError } from '@saas/module-kernel';
 import { MODULE_NAME, type ModuleRegistration } from './module-host.js';
+import { memberCommandScope } from './module-scope.js';
 import { decodeTransaction, encodeTransaction, type OidcLogin } from './oidc.js';
 import {
   clearSessionCookie,
@@ -802,6 +803,19 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const moduleActor = (request: FastifyRequest, a: AuthenticatedRequest) =>
     inWorkspace(request, a, (_tx, actor) => Promise.resolve(actor));
 
+  /** The command's own transaction resolves the actor again and refuses a changed one (review R2). */
+  const moduleScope = (request: FastifyRequest, a: AuthenticatedRequest, actor: WorkspaceActor) =>
+    memberCommandScope(
+      pool,
+      {
+        userId: a.session.userId,
+        sessionId: a.session.sessionId,
+        workspaceId: actor.workspaceId,
+        correlationId: request.id,
+      },
+      actor,
+    );
+
   app.post(
     '/v1/workspaces/:workspaceId/modules/install',
     { config: { rateLimit: RATE.sensitive } },
@@ -811,15 +825,11 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       const { workspaceId } = WorkspaceIdParams.parse(request.params);
       const body = InstallModulesRequest.parse(request.body);
       const actor = await moduleActor(request, a);
-      const result = await installModules(
-        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
-        actor,
-        {
-          idempotencyKey: key,
-          correlationId: request.id,
-          modules: body.modules,
-        },
-      );
+      const result = await installModules(moduleScope(request, a, actor), actor, {
+        idempotencyKey: key,
+        correlationId: request.id,
+        modules: body.modules,
+      });
       const changed = (result.body as { changed: string[] }).changed;
       return send(reply, 200, InstallModulesResponse, { changed, replayed: result.replayed });
     },
@@ -833,16 +843,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       const key = idempotencyKey(request);
       const { workspaceId, moduleId, action } = ModuleActionParams.parse(request.params);
       const actor = await moduleActor(request, a);
-      const result = await transitionModule(
-        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
-        actor,
-        {
-          idempotencyKey: key,
-          correlationId: request.id,
-          module: moduleId,
-          action,
-        },
-      );
+      const result = await transitionModule(moduleScope(request, a, actor), actor, {
+        idempotencyKey: key,
+        correlationId: request.id,
+        module: moduleId,
+        action,
+      });
       return send(
         reply,
         200,
@@ -861,16 +867,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       const { workspaceId, moduleId } = ModuleParams.parse(request.params);
       const body = ConfigureModuleRequest.parse(request.body);
       const actor = await moduleActor(request, a);
-      const result = await configureModule(
-        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
-        actor,
-        {
-          idempotencyKey: key,
-          correlationId: request.id,
-          module: moduleId,
-          overrides: body.overrides,
-        },
-      );
+      const result = await configureModule(moduleScope(request, a, actor), actor, {
+        idempotencyKey: key,
+        correlationId: request.id,
+        module: moduleId,
+        overrides: body.overrides,
+      });
       return send(
         reply,
         200,
@@ -889,16 +891,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       const { workspaceId, moduleId } = ModuleParams.parse(request.params);
       const body = UpgradeModuleRequest.parse(request.body);
       const actor = await moduleActor(request, a);
-      const result = await upgradeModule(
-        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
-        actor,
-        {
-          idempotencyKey: key,
-          correlationId: request.id,
-          module: moduleId,
-          toVersion: body.toVersion,
-        },
-      );
+      const result = await upgradeModule(moduleScope(request, a, actor), actor, {
+        idempotencyKey: key,
+        correlationId: request.id,
+        module: moduleId,
+        toVersion: body.toVersion,
+      });
       return send(
         reply,
         200,
