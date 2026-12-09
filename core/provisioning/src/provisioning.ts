@@ -36,7 +36,9 @@ export type StepName = (typeof PROVISIONING_STEPS)[number];
 export type ProvisioningErrorCode =
   | 'template_not_available'
   | 'unknown_plan'
+  | 'plan_not_selectable'
   | 'plan_mismatch'
+  | 'workspace_conflict'
   | 'owner_not_member'
   | 'readiness_failed'
   | 'not_found'
@@ -339,14 +341,28 @@ export async function provisionWorkspace(pool: DbPool, input: ProvisioningInput)
     if (template.rows[0]?.status !== 'available') {
       throw new ProvisioningError('template_not_available', 'the template version is not available');
     }
-    const plan = await tx.query(`SELECT 1 FROM app.plans WHERE key = $1`, [input.planKey]);
-    if (plan.rows.length === 0) throw new ProvisioningError('unknown_plan', 'the plan does not exist');
+    const plan = await tx.query<{ pre_release_allowed: boolean }>(
+      `SELECT pre_release_allowed FROM app.plans WHERE key = $1`,
+      [input.planKey],
+    );
+    const row = plan.rows[0];
+    if (!row) throw new ProvisioningError('unknown_plan', 'the plan does not exist');
+    // A pre-release plan activates `tested` modules. The platform assigns it to pilot tenants; a
+    // tenant never selects it for itself during self-service onboarding (ADR-0020 §7).
+    if (row.pre_release_allowed) {
+      throw new ProvisioningError('plan_not_selectable', 'this plan is assigned by the platform, not selected');
+    }
   });
   try {
     await createRun(scope, input);
   } catch (error) {
-    // A concurrent start created the workspace first; resume its run instead.
     if (!isUniqueViolation(error)) throw error;
+    // A concurrent start created the workspace first: resume its run. Without a run, the id or the
+    // slug belongs to a workspace that was not created by provisioning: refuse instead of guessing.
+    const hasRun = await scope(async (tx) => (await lockRun(tx, input.workspaceId)) !== undefined);
+    if (!hasRun) {
+      throw new ProvisioningError('workspace_conflict', 'the workspace id or slug is already in use');
+    }
   }
   return runSteps(pool, input);
 }

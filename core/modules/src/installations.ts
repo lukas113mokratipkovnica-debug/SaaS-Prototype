@@ -13,6 +13,7 @@ import {
   isVersion,
   majorOf,
   parseOverrides,
+  satisfies,
   upgradeOverrides,
 } from '@saas/module-sdk';
 import { loadRegistry } from './registry.js';
@@ -291,11 +292,33 @@ export async function installModules(
         if (!manifest) throw new ModuleError('plan_refused', `${p.module}@${p.version} is not registered`);
         const existing = byModule.get(p.module);
         if (existing) {
+          // A retired installation is not pinned, so the resolver may pick another version. Its kept
+          // data and overrides belong to the old version: the same rules as an upgrade apply.
+          let config = existing.config;
+          if (existing.module_version !== p.version) {
+            if (compareVersions(p.version, existing.module_version) < 0) {
+              throw new ModuleError(
+                'plan_refused',
+                `${p.module} was installed at ${existing.module_version}; reinstalling ${p.version} would downgrade it`,
+              );
+            }
+            if (majorOf(p.version) !== majorOf(existing.module_version)) {
+              throw new ModuleError(
+                'plan_refused',
+                `${p.module} was installed at ${existing.module_version}; a major version change needs a reviewed migration plan`,
+              );
+            }
+            const carried = upgradeOverrides(manifest.configuration.fields, existing.config);
+            if (carried.conflicts.length > 0) {
+              throw new ModuleError('plan_refused', 'the new version rejects current overrides', carried.conflicts);
+            }
+            config = carried.kept;
+          }
           await tx.query(
             `UPDATE app.module_installations
-              SET module_version = $2, status = 'active', grants = $3, version = version + 1, updated_at = now()
+              SET module_version = $2, status = 'active', grants = $3, config = $4, version = version + 1, updated_at = now()
             WHERE id = $1`,
-            [existing.id, p.version, JSON.stringify(manifest.policy.defaultGrants)],
+            [existing.id, p.version, JSON.stringify(manifest.policy.defaultGrants), JSON.stringify(config)],
           );
           await logChange(tx, m, cmd.correlationId, {
             installationId: existing.id,
@@ -370,6 +393,25 @@ export async function transitionModule(
           throw new ModuleError(
             'not_entitled',
             `${row.module_id}@${row.module_version} cannot be enabled under this plan`,
+          );
+        }
+        // The mirror of the disable rule: a module never runs while a module it requires is not active
+        // at a version its range accepts. Install re-activates dependencies; enable does not.
+        const active = await tx.query<{ module_id: string; module_version: string }>(
+          "SELECT module_id, module_version FROM app.module_installations WHERE status = 'active'",
+        );
+        const activeVersions = new Map(active.rows.map((a) => [a.module_id, a.module_version]));
+        const unmet = manifest.dependencies.requires
+          .filter((d) => {
+            const v = activeVersions.get(d.module);
+            return v === undefined || !satisfies(v, d.range);
+          })
+          .map((d) => d.module);
+        if (unmet.length > 0) {
+          throw new ModuleError(
+            'invalid_transition',
+            `${row.module_id} requires ${unmet.join(', ')} to be active; install or enable it first`,
+            unmet,
           );
         }
         assertQuota(plan, await activeCount(tx), 1);
@@ -513,9 +555,13 @@ export async function upgradeModule(
       if (missing.length > 0) {
         throw new ModuleError('upgrade_refused', `install these dependencies first: ${missing.join(', ')}`, missing);
       }
+      // Grants follow the installed version: the registry validated the new version's defaults
+      // against the role ceilings, and the old version's grants may name permissions that no longer exist.
       await tx.query(
-        `UPDATE app.module_installations SET module_version = $2, config = $3, version = version + 1, updated_at = now() WHERE id = $1`,
-        [row.id, cmd.toVersion, JSON.stringify(carried.kept)],
+        `UPDATE app.module_installations
+            SET module_version = $2, config = $3, grants = $4, version = version + 1, updated_at = now()
+          WHERE id = $1`,
+        [row.id, cmd.toVersion, JSON.stringify(carried.kept), JSON.stringify(next.policy.defaultGrants)],
       );
       await logChange(tx, m, cmd.correlationId, {
         installationId: row.id,
@@ -532,7 +578,8 @@ export async function upgradeModule(
 }
 
 /**
- * Production entitlement gate (ADR-0020 §7). A module is enabled for a workspace only when an active
+ * Production entitlement gate (ADR-0020 §7). A module is enabled for a workspace only when the
+ * workspace is active (a provisioning or failed workspace cannot operate), an active
  * installation exists, the tenant subscription is active, the plan includes the module, and the
  * installed version is activatable (or tested under a pre-release plan). Replaces the kernel's
  * test fixture behind the same `isEnabled` shape.
@@ -545,6 +592,7 @@ export async function isEntitled(tx: Tx, workspaceId: string, moduleId: string):
        JOIN app.tenant_subscriptions s ON s.tenant_id = i.tenant_id AND s.status = 'active'
        JOIN app.plan_modules pm ON pm.plan_key = s.plan_key AND pm.module_id = i.module_id
        JOIN app.plans p ON p.key = s.plan_key
+       JOIN app.workspaces w ON w.tenant_id = i.tenant_id AND w.id = i.workspace_id AND w.status = 'active'
       WHERE i.workspace_id = $1 AND i.module_id = $2 AND i.status = 'active'
         AND (v.status IN ('available', 'deprecated') OR (v.status = 'tested' AND p.pre_release_allowed))
       LIMIT 1`,
