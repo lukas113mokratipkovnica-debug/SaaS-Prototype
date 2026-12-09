@@ -4,6 +4,22 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0030 — F6 Learning: independent foundation on branch `f6`
+
+- **Created:** 2026-12-09T20:35Z
+- **Founder instruction:** FI-0036 (one branch per phase F5–F8; Founder-approved)
+- **Assigned agent:** ENGINEER (Claude Code, F6 project thread). Review: security-auditor agent, then the Founder.
+- **Phase:** F6 Learning
+- **Priority:** P2 (F4 and F5 are unfinished)
+- **Dependencies:** F4 (`project-dev-2`, TASK-0021) model gateway and memory; F5 (TASK-0025) durable tasks. F6 builds against interfaces only and marks dependent parts BLOCKED.
+- **Acceptance criteria (§27 F6 row):** validated feedback (consent, redaction), knowledge provenance and workspace-scoped RAG retrieval, forecasting baseline with backtest, evaluation registry with frozen suites and a promotion gate. Exit gate: measurable improvement or a documented no-go without regression. No model download or training without the Founder's approval.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T20:35Z ENGINEER → FOUNDER: branch `f6` from `dev` `2f37aa3`; task and paths claimed.
+- **Verified results:** none yet
+- **Commits / PRs:** `f6`
+- **Claimed paths:** `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`; additive root-file lines (CL-0030)
+
 ### TASK-0029 — ENGINEER: retrieve, validate and assemble RESEARCHER deliveries (standing)
 
 - **Created:** 2026-12-09T19:32Z
@@ -66,7 +82,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 ### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
 
 - **Created:** 2026-12-09T18:45Z
-- **Founder instruction:** FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
+- **Founder instruction:** FI-0036 (resume on `f5`); FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
 - **Assigned agent:** Claude Code, project thread `xmpdzl` (Founder-approved parallel session, like FD-0010). Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
 - **Phase:** F5 (Amendment Phase 05), reduced scope F5a, started before the F2–F4 gates
 - **Priority:** P2 behind F2 (TASK-0013) and F3/F4 (TASK-0022); P1 for its own thread
@@ -79,12 +95,14 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Decision PostgreSQL vs Temporal recorded as an ADR.
   - Forced RLS, cross-tenant negative tests; `pnpm run verify` and `pnpm run test:integration` pass; English only.
   - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
-- **Status:** IN_PROGRESS (registration and coordination; code waits for the Claude Code session's path answer)
+- **Status:** IN_PROGRESS (branch `f5`, base `dev` `2f37aa3`)
 - **Progress updates:**
+  - 2026-12-09T20:30Z thread `xmpdzl`: resumed per FI-0036 on branch `f5`. Answer CL-0025 adopted (reuse `core/events`, `processed_events`, `action_receipts`, `recordAudit`; F4 lease names; separate database `saas_f5`). Engine decision: in-house PostgreSQL tables, not pg-boss (its job tables are global and not under forced RLS) and not Temporal (ADR-0050 in `docs/plans/f5/`). Grant requested for a new package `core/durable-tasks/**` and three additive root lines (CL-0029).
+  - 2026-12-09T19:01Z Founder: "Stop". Work stopped; only the registry entry `1ea7dee` had been pushed.
   - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
 - **Verified results:** none yet
 - **Commits / PRs:** none yet
-- **Claimed paths:** none yet. Proposed (pending the Claude Code session): a new top-level package for the execution core, migrations `20270109000000`–`20270118235959`, ADRs `ADR-0050`–`ADR-0059`, `tests/integration/f5/**`, `docs/coordination/threads/xmpdzl.md`.
+- **Claimed paths:** see the file-claim table (TASK-0025 row).
 
 ### TASK-0022 — Take over F3 (`project-dev-1`) and F4 (`project-dev-2`) after F2
 
