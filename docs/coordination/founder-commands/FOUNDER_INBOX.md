@@ -8,6 +8,18 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0021 — Stop the Phase 03 and Phase 04 sessions; rename their branches; Claude Code takes over after F2
+
+- **Received:** 2026-12-09T17:50Z, F1 session (Claude Code), in four messages:
+  - "Ovako. A project dev branch stavi da bude od onog drugog grana za programiranje"
+  - Answer to Claude Code's clarifying question: "Ovako onaj njegov branch preimenujes u project dev i onda stavi pravilo. Ali prvo ga zaustavi jer nesto radi"
+  - After Claude Code reported that it cannot reach that session: "Uredu. Stali su. Napravi ovako. Preimenuj branch u project dev i provjeru kojem se radi faza 3 s u kom faza 4. Kasnije ces ti preuzeti to kada zavrsimo sa fazom 2... zatim ako imaju dva brancha stavi project dev 1 za fazu 3 i project dev 2 za fazu 4"
+- **Done:**
+  - Checked the two branches. `claude/project-thread-fgto52` holds F3: `modules/*` and the F3 gate report. `claude/project-thread-rnzj5f` holds F4: `intelligence/{gateway,tools,workforce}`, branched from F3 at `9fe4901`.
+  - `project-dev-1` was created at `530a38c` (F3) and `project-dev-2` at `530944f` (F4).
+  - The rule is in PROTOCOL.md §2a; CI now runs on these branches (`fe724bb` on `dev`). The old branches were not deleted.
+- **Tasks / decisions:** FD-0013; TASK-0022 (takeover after F2); TASK-0019 and TASK-0021 set to BLOCKED; TASK-0018 extended
+
 ### FI-0019 — Branch model: `dev` for coding, `push` for what may go to `main`
 
 - **Received:** 2026-12-09T17:40Z, F1 session (Claude Code)

@@ -4,6 +4,28 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0022 — Take over F3 (`project-dev-1`) and F4 (`project-dev-2`) after F2
+
+- **Created:** 2026-12-09T17:50Z
+- **Founder instruction:** FI-0021: "Kasnije ces ti preuzeti to kada zavrsimo sa fazom 2"
+- **Assigned agent:** Claude Code
+- **Phase:** F3 / F4, after F2
+- **Priority:** P2 (after TASK-0020 and TASK-0013)
+- **Dependencies:**
+  - TASK-0013 (F2 module engine, manifest, registry, entitlements), finished and approved.
+  - TASK-0019 and TASK-0021 as they stand on their branches.
+- **Acceptance criteria:**
+  - Read each branch's status file and gate report, without rebuilding what exists. Re-run its gates on `project-dev-1` and `project-dev-2`.
+  - Replace the F3 kernel's draft manifest and test-only entitlement gate with the F2 Module SDK and registry.
+  - Merge `project-dev-1` into `dev` (and later `project-dev-2`) when the entry gates allow it.
+  - Independent review of security-critical code before promotion to `push`.
+- **Status:** PENDING
+- **Progress updates:**
+  - 2026-12-09T17:50Z Claude Code: branches created and verified (`project-dev-1` = `530a38c`, `project-dev-2` = `530944f`). Earlier F3 review notes on `project-dev-1` mention "M1 deferral" (commit `530a38c`), which must be read at takeover.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** none until takeover
+
 ### TASK-0020 — Fix the F1 independent-review findings (M1, L1–L5)
 
 - **Created:** 2026-12-09T17:24Z
