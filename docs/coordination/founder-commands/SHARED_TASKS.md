@@ -15,7 +15,7 @@ Before editing a shared path, add or extend a row here, push it to `claude/coord
 | `packages/module-sdk/**`, `core/modules/**`, `core/provisioning/**`, `apps/web/**`, `docs/product/**`, `docs/requirements/**`, `docs/guides/**`                                                                                                                                                        | TASK-0013 (Claude Code)                           | `claude/f1-api-179683475822890` | 2026-12-09T17:21Z |
 | `modules/**`, `tests/integration/f3/**`, `docs/coordination/threads/fgto52.md`                                                                                                                                                                                                                         | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
 | `database/migrations/` with timestamps `20261220000000`–`20261229235959`                                                                                                                                                                                                                               | TASK-0019 (Phase 03 session `fgto52`)             | `claude/project-thread-fgto52`  | 2026-12-09T17:10Z |
-| `docs/plans/f4/**` (planning only; F4 migrations later reserve `20261230000000`–`20270108235959`, ADR proposals `ADR-0040`–`ADR-0049`)                                                                                                                                                                 | TASK-0021 (Claude Project, thread `rnzj5f`)       | `claude/project-thread-rnzj5f`  | 2026-12-09T17:40Z |
+| `intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `docs/coordination/threads/rnzj5f.md`, `models/**`, `evals/**`, `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`; migrations `20261230000000`–`20270108235959`; ADRs `ADR-0040`–`ADR-0049`                                 | TASK-0021 (Phase 04 session `rnzj5f`)             | `project-dev-2`                 | 2026-12-09T18:00Z |
 
 Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 
@@ -34,13 +34,17 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
 - **Priority:** P2 behind F1 (TASK-0020), F2 (TASK-0013) and F3 (TASK-0019); P1 for its own thread
 - **Dependencies:** TASK-0019 (F3 domain actions; base branch `claude/project-thread-fgto52`); TASK-0009/0020 (`apps/api`, sessions, for HTTP ingress and UI); TASK-0013 (manifest, registry, entitlements); OD-5 (model providers, AI budget); OD-8 (legal review)
 - **Acceptance criteria:** the F4 exit gate of FI-0017 (verbatim in `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`).
-- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
+- **Status:** PAUSED (by the Founder at 17:59Z, CL-0020; branch `project-dev-2` at `a058893`)
 - **Progress updates:**
+  - 2026-12-09T18:05Z Phase 04 session: FD-0014 (English only) recorded; the HR/SL eval sentences were dropped, only the 12 English ones are kept (project file, not committed). Still paused.
+  - 2026-12-09T18:00Z Phase 04 session: paused on the Founder's word (CL-0020). Pushed `a058893` (F4 exit-gate integration tests, two runtime fixes). Verified on that tree: `pnpm run verify` exit 0 (unit 294/294, hooks 190/190); `pnpm run test:integration` exit 0 (148/148, F4 20/20, stub provider). NOT RUN: real-model Tier 2 tests, HR/SL/EN eval, CI, independent security review. BLOCKED: UI screens (no `apps/api` on this branch).
+  - 2026-12-09T17:53Z Phase 04 session: resumed ("Mozes krenuti"); pushes only to `project-dev-2`.
+  - 2026-12-09T17:52Z Phase 04 session: `project-dev-2` fast-forwarded to `703563a` on the Founder's word (CL-0018).
   - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-2` (same commits); Claude Code takes it over after F2 (TASK-0022).
   - 2026-12-09T17:25Z: started as a planning task; stopped at 17:27:25Z on the Founder's word; re-scoped to implementation at 2026-12-09T17:27:34Z.
   - 2026-12-09T17:45Z: branch `claude/project-thread-rnzj5f` created from `claude/project-thread-fgto52` at `9fe4901`. Machine inventory: 4 CPU, 15 GB RAM, no GPU; huggingface.co and pypi reachable, ollama.com blocked by the egress proxy. Model download awaits the Founder's answer.
 - **Verified results:** none yet
-- **Commits / PRs:** none yet
+- **Commits / PRs:** `530944f`, `703563a`, `b7f15b1`, `a058893` on `project-dev-2` (no PR)
 - **Claimed paths:** `intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `docs/coordination/threads/rnzj5f.md`, `docs/specifications/SaaS_Prototype_Phase04_Directive.txt`, `models/**`, `evals/**`; migrations `20261230000000`–`20270108235959`; ADRs `ADR-0040`–`ADR-0049`. Root config: additive `intelligence/*` lines only, requested in CL-0015 on the CL-0013 pattern.
 
 ---
@@ -90,8 +94,9 @@ Convention for any parallel session (adopted by the Phase 03 session, CL-0010):
   - browser tests of the real UI;
   - catalog status mapped to evidence, with gaps explicit;
   - a READY / NOT READY report for F4.
-- **Status:** BLOCKED (stopped by the Founder, FI-0021; continues under TASK-0022 after F2)
+- **Status:** IN_PROGRESS (taken over by Claude Code, FI-0022; work under TASK-0022)
 - **Progress updates:**
+  - 2026-12-09T18:00Z Claude Code: taken over per FI-0022 on `project-dev-1`. The Phase 03 session stays stopped.
   - 2026-12-09T17:50Z Claude Code: the Founder stopped this session (FI-0021). Work continues on `project-dev-1` (same commits); Claude Code takes it over after F2 (TASK-0022).
   - 2026-12-09T17:10Z: domain modules and DB done and tested at library level: `modules/{kernel,customers,catalog,inventory,orders,booking}`, migrations `20261220090000`–`092000` (16 tables, forced RLS, no DELETE grants). Workflow A (order → confirm → start → complete, stock at confirmation, compensating reversal) and Workflow B (availability → booking → reschedule/cancel → reminders) run against PostgreSQL 16 as `app_runtime` / `app_worker`. No HTTP API and no UI yet (BLOCKED on TASK-0009 for routes and sessions).
   - 2026-12-09T17:20Z: remaining Phase A domains without F2 dependency built: `modules/{staff,tasks,webchat,overview}` (Employees #31 with basic roster, Task Management #33, Web Chat #01 structured intake and handoff, staff operational overview), migration `20261220093000` (5 tables, forced RLS). CRM beyond profiles (#07) not started. Still no HTTP API or UI (BLOCKED on TASK-0009).
