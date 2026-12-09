@@ -30,6 +30,7 @@ const migrator = new pg.Pool({ connectionString: requireEnv('DATABASE_MIGRATION_
 const API_ORIGIN = 'http://127.0.0.1:39001';
 const WEB_ORIGIN = 'http://127.0.0.1:39002';
 const CLIENT_ID = 'saas-api-test';
+const NO_AUTH_TIME_CLIENT = 'saas-api-test-no-auth-time';
 const ISSUER = 'https://idp.api-test.invalid';
 const suffix = () => randomUUID().slice(0, 8);
 
@@ -79,7 +80,7 @@ const probeModule: ModuleRegistration = {
   },
 };
 
-async function newApp(): Promise<FastifyInstance> {
+async function newApp(clientId = CLIENT_ID): Promise<FastifyInstance> {
   return buildApp({
     config,
     pool: runtime,
@@ -87,7 +88,7 @@ async function newApp(): Promise<FastifyInstance> {
     modules: [probeModule],
     oidc: createOidcLogin({
       issuer: new URL(config.OIDC_ISSUER),
-      clientId: CLIENT_ID,
+      clientId,
       redirectUri: `${API_ORIGIN}/v1/auth/callback`,
       allowInsecure: true,
     }),
@@ -101,7 +102,15 @@ interface User {
   email: string;
   cookie: string;
   csrf: string;
+  /** Each test user is its own client, as for real users; per-client rate limits stay in force. */
+  ip: string;
 }
+
+let clients = 0;
+const nextClientIp = (): string => {
+  clients += 1;
+  return `10.${(clients >> 16) & 255}.${(clients >> 8) & 255}.${clients & 255}`;
+};
 
 function login(subject: string, email: string, overrides: Partial<VerifiedLogin> = {}): VerifiedLogin {
   return {
@@ -123,7 +132,7 @@ async function newUser(label: string, overrides: Partial<VerifiedLogin> = {}): P
   const l = login(`${label}-${randomUUID()}`, email, overrides);
   const result = await provisionUser(runtime, l, `test-${randomUUID()}`);
   if (!result.ok) throw new Error('provisioning failed');
-  return { userId: result.userId, email, ...(await sessionFor(result.userId, l)) };
+  return { userId: result.userId, email, ip: nextClientIp(), ...(await sessionFor(result.userId, l)) };
 }
 
 async function sessionFor(userId: string, l: VerifiedLogin): Promise<{ cookie: string; csrf: string }> {
@@ -149,7 +158,12 @@ function call(
     }
   }
   if (options.key !== undefined) headers['idempotency-key'] = options.key;
-  const request: InjectOptions = { method, url, headers: { ...headers, ...options.headers } };
+  const request: InjectOptions = {
+    method,
+    url,
+    headers: { ...headers, ...options.headers },
+    ...(user ? { remoteAddress: user.ip } : {}),
+  };
   if (options.body !== undefined) request.payload = options.body as NonNullable<InjectOptions['payload']>;
   return (options.target ?? app).inject(request);
 }
@@ -208,7 +222,11 @@ let b: Org;
 
 beforeAll(async () => {
   idp = await startDevIdp({
-    clients: [{ clientId: CLIENT_ID, redirectUris: [`${API_ORIGIN}/v1/auth/callback`] }],
+    clients: [
+      { clientId: CLIENT_ID, redirectUris: [`${API_ORIGIN}/v1/auth/callback`] },
+      // Emulates an IdP that omits auth_time (review finding L2).
+      { clientId: NO_AUTH_TIME_CLIENT, redirectUris: [`${API_ORIGIN}/v1/auth/callback`], requireAuthTime: false },
+    ],
     accounts: [{ id: `dev-${suffix()}`, email: `dev-${suffix()}@example.test`, name: 'Dev User' }],
   });
   config = configFor(idp.issuer);
@@ -375,6 +393,24 @@ describe('authentication and sessions', () => {
       headers: { cookie: otherCookie },
     });
     expect(errorOf(res).code).toBe('login_failed');
+  });
+
+  it('refuses an ID token without auth_time, so SSO reuse never looks like a fresh login', async () => {
+    const strict = await newApp(NO_AUTH_TIME_CLIENT);
+    try {
+      const begin = await strict.inject({ method: 'GET', url: '/v1/auth/login' });
+      expect(begin.statusCode).toBe(302);
+      const loginCookie = String(begin.headers['set-cookie']).split(';')[0] ?? '';
+      const callback = await signInAtDevIdp(new URL(String(begin.headers.location)));
+      const res = await strict.inject({
+        method: 'GET',
+        url: callback.pathname + callback.search,
+        headers: { cookie: loginCookie },
+      });
+      expect(errorOf(res).code).toBe('login_failed');
+    } finally {
+      await strict.close();
+    }
   });
 
   it('rate-limits the login endpoints per client', async () => {
@@ -591,6 +627,94 @@ describe('members and invitations', () => {
     expect(errorOf(again).details).toEqual({ reason: 'invitation_closed' });
   });
 
+  it('lists open invitations to members.read holders only, without tokens', async () => {
+    const email = `listed-${suffix()}@example.test`;
+    await invite(a, a.owner, email, 'customer');
+    const page = await call('GET', `/v1/workspaces/${a.workspaceId}/invitations?limit=100`, a.owner);
+    expect(page.statusCode).toBe(200);
+    const items = page.json<{ items: { email: string; role: string; invitedBy: string }[] }>().items;
+    expect(items.find((i) => i.email === email)).toMatchObject({ role: 'customer', invitedBy: a.owner.userId });
+    expect(page.body).not.toContain('token');
+    const customer = await addMember(a, 'inv-cust', 'customer');
+    expect((await call('GET', `/v1/workspaces/${a.workspaceId}/invitations`, customer)).statusCode).toBe(403);
+    expect((await call('GET', `/v1/workspaces/${b.workspaceId}/invitations`, a.owner)).statusCode).toBe(404);
+    expect((await call('GET', `/v1/workspaces/${a.workspaceId}/invitations`, null)).statusCode).toBe(401);
+  });
+
+  it('an invitation dies with its inviter’s authority (review finding M1)', async () => {
+    const org = await newOrg('m1');
+    const rogue = await addMember(org, 'rogue', 'owner');
+    // Deactivation revokes the open invitations the member created.
+    const toSelf = await newUser('rogue-alt');
+    const token = await invite(org, rogue, toSelf.email, 'owner');
+    const deactivated = await call(
+      'POST',
+      `/v1/workspaces/${org.workspaceId}/members/${rogue.userId}/deactivate`,
+      org.owner,
+      {
+        key: key(),
+      },
+    );
+    expect(deactivated.statusCode).toBe(200);
+    const accept = await call('POST', '/v1/invitations/accept', toSelf, { body: { token } });
+    expect(errorOf(accept)).toMatchObject({ code: 'conflict', details: { reason: 'invitation_closed' } });
+    expect((await call('GET', `/v1/workspaces/${org.workspaceId}`, toSelf)).statusCode).toBe(404);
+
+    // Demotion revokes only what the new role can no longer grant: a demoted owner keeps
+    // invitations a manager may still send.
+    const second = await addMember(org, 'second-owner', 'owner');
+    const ownerInvitee = await newUser('owner-invitee');
+    const leadInvitee = await newUser('lead-invitee');
+    const ownerToken = await invite(org, second, ownerInvitee.email, 'owner');
+    const leadToken = await invite(org, second, leadInvitee.email, 'shift_lead');
+    const demoted = await call('PUT', `/v1/workspaces/${org.workspaceId}/members/${second.userId}/role`, org.owner, {
+      key: key(),
+      body: { role: 'manager' },
+    });
+    expect(demoted.statusCode).toBe(200);
+    const high = await call('POST', '/v1/invitations/accept', ownerInvitee, { body: { token: ownerToken } });
+    expect(errorOf(high)).toMatchObject({ details: { reason: 'invitation_closed' } });
+    expect((await call('POST', '/v1/invitations/accept', leadInvitee, { body: { token: leadToken } })).statusCode).toBe(
+      200,
+    );
+
+    // A role without members.invite keeps no invitations at all.
+    const manager = await addMember(org, 'to-lead', 'manager');
+    const custInvitee = await newUser('cust-invitee');
+    const custToken = await invite(org, manager, custInvitee.email, 'customer');
+    await call('PUT', `/v1/workspaces/${org.workspaceId}/members/${manager.userId}/role`, org.owner, {
+      key: key(),
+      body: { role: 'shift_lead' },
+    });
+    const cust = await call('POST', '/v1/invitations/accept', custInvitee, { body: { token: custToken } });
+    expect(errorOf(cust)).toMatchObject({ details: { reason: 'invitation_closed' } });
+  });
+
+  it('accept re-checks the inviter even when the invitation row was left open', async () => {
+    const org = await newOrg('m1b');
+    const inviter = await addMember(org, 'inviter', 'manager');
+    const invitee = await newUser('m1b-invitee');
+    const token = await invite(org, inviter, invitee.email, 'operator');
+    // Simulate a path that removed the inviter without touching invitations (defense in depth):
+    // revoke the role binding directly as the workspace's own runtime context.
+    await asWorkspace(org, (tx) =>
+      tx.query(
+        `UPDATE app.role_bindings SET revoked_at = now(), revoked_by = $3
+          WHERE workspace_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+        [org.workspaceId, inviter.userId, org.owner.userId],
+      ),
+    );
+    const accept = await call('POST', '/v1/invitations/accept', invitee, { body: { token } });
+    expect(errorOf(accept)).toMatchObject({ details: { reason: 'invitation_closed' } });
+    const open = await asWorkspace(org, (tx) =>
+      tx.query<{ revoked_at: Date | null }>(
+        `SELECT revoked_at FROM app.invitations WHERE workspace_id = $1 AND accepted_at IS NULL`,
+        [org.workspaceId],
+      ),
+    );
+    expect(open.rows.filter((r) => r.revoked_at !== null)).toHaveLength(1);
+  });
+
   it('changes roles within rank, refuses IDOR through another workspace', async () => {
     const member = await addMember(a, 'role', 'operator');
     const url = `/v1/workspaces/${a.workspaceId}/members/${member.userId}/role`;
@@ -674,25 +798,74 @@ describe('audit and support access', () => {
     expect(errorOf(noMfa).code).toBe('mfa_required');
     expect((await call('GET', `/v1/workspaces/${a.workspaceId}`, admin)).statusCode).toBe(404);
 
-    const mfaLogin = login(`admin-mfa-${randomUUID()}`, admin.email, { amr: ['pwd', 'otp'] });
+    // A single method such as `otp` is not a second factor by itself (review finding L2).
+    const otpOnly = {
+      ...admin,
+      ...(await sessionFor(admin.userId, login(`a-${randomUUID()}`, admin.email, { amr: ['otp'] }))),
+    };
+    expect(errorOf(await call('POST', '/v1/support/access', otpOnly, { body })).code).toBe('mfa_required');
+    const mfaLogin = login(`admin-mfa-${randomUUID()}`, admin.email, { amr: ['pwd', 'mfa'] });
     const stepped = { ...admin, ...(await sessionFor(admin.userId, mfaLogin)) };
     const tooLong = await call('POST', '/v1/support/access', stepped, { body: { ...body, minutes: 241 } });
     expect(tooLong.statusCode).toBe(400);
     const opened = await call('POST', '/v1/support/access', stepped, { body });
     expect(opened.statusCode).toBe(201);
+    const { grantId } = opened.json<{ grantId: string }>();
 
-    const view = await call('GET', `/v1/workspaces/${a.workspaceId}`, admin);
+    const view = await call('GET', `/v1/workspaces/${a.workspaceId}`, stepped);
     expect(view.json()).toMatchObject({ access: { kind: 'support', role: 'support_readonly' } });
-    const write = await call('POST', `/v1/workspaces/${a.workspaceId}/invitations`, admin, {
+    // Bound to the session that passed the step-up (review finding L3).
+    expect((await call('GET', `/v1/workspaces/${a.workspaceId}`, admin)).statusCode).toBe(404);
+    const write = await call('POST', `/v1/workspaces/${a.workspaceId}/invitations`, stepped, {
       key: key(),
       body: { email: `s-${suffix()}@example.test`, role: 'customer' },
     });
     expect(write.statusCode).toBe(403);
-    expect((await call('GET', `/v1/workspaces/${b.workspaceId}`, admin)).statusCode).toBe(404);
+    // Module commands are refused for support actors too (review finding L1).
+    const moduleWrite = await call('POST', `/v1/workspaces/${a.workspaceId}/probe/ping`, stepped, {
+      key: key(),
+      body: { n: 1 },
+    });
+    expect(moduleWrite.statusCode).toBe(403);
+    expect((await call('GET', `/v1/workspaces/${b.workspaceId}`, stepped)).statusCode).toBe(404);
     const audit = (await call('GET', `/v1/workspaces/${a.workspaceId}/audit?limit=100`, a.owner)).json<{
       items: { action: string; actorId: string | null }[];
     }>();
     expect(audit.items.some((i) => i.action === 'support.access_used' && i.actorId === admin.userId)).toBe(true);
+    expect(audit.items.some((i) => i.action === 'probe.pinged' && i.actorId === admin.userId)).toBe(false);
+
+    // Only the holder can revoke; afterwards the grant is gone.
+    const strangerRevoke = await call('POST', `/v1/support/access/${grantId}/revoke`, a.owner);
+    expect(strangerRevoke.statusCode).toBe(404);
+    expect((await call('POST', `/v1/support/access/not-a-uuid/revoke`, stepped)).statusCode).toBe(400);
+    expect((await call('POST', `/v1/support/access/${grantId}/revoke`, stepped)).statusCode).toBe(204);
+    expect((await call('GET', `/v1/workspaces/${a.workspaceId}`, stepped)).statusCode).toBe(404);
+  });
+
+  it('records in-workspace and cross-tenant denials as security events (review finding L4)', async () => {
+    const op = await addMember(a, 'denied-op', 'operator');
+    const forbidden = await call('GET', `/v1/workspaces/${a.workspaceId}/audit`, op);
+    expect(forbidden.statusCode).toBe(403);
+    const foreign = await call('GET', `/v1/workspaces/${b.workspaceId}/members`, op);
+    expect(foreign.statusCode).toBe(404);
+    const { rows } = await migrator.query<{ correlation_id: string; metadata: Record<string, unknown> }>(
+      `SELECT correlation_id, metadata FROM app.security_events
+        WHERE user_id = $1 AND event_type = 'authz.denied' ORDER BY occurred_at`,
+      [op.userId],
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      correlation_id: errorOf(forbidden).correlationId,
+      metadata: { status: 403, method: 'GET', route: '/v1/workspaces/:workspaceId/audit', workspaceId: a.workspaceId },
+    });
+    expect(rows[1]).toMatchObject({
+      correlation_id: errorOf(foreign).correlationId,
+      metadata: { status: 404, route: '/v1/workspaces/:workspaceId/members', workspaceId: b.workspaceId },
+    });
+    // The API role still cannot read security events.
+    await expect(
+      withContext(runtime, { userId: op.userId }, (tx) => tx.query('SELECT 1 FROM app.security_events')),
+    ).rejects.toMatchObject({ code: '42501' });
   });
 });
 

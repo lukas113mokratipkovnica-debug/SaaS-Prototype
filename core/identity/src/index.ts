@@ -278,8 +278,12 @@ export async function revokeAllSessions(
   });
 }
 
-/** Methods that count as a second factor in `amr` (RFC 8176). */
-const MFA_METHODS = new Set(['mfa', 'otp', 'hwk', 'swk', 'sms', 'fpt', 'face', 'iris', 'retina', 'pin', 'sc']);
+/**
+ * Only `mfa` (RFC 8176: multiple-factor authentication) counts. A single method such as `otp`,
+ * `pin`, `sms` or `fpt` says nothing about a second factor on its own, and IdPs differ in what
+ * they report; accepting more needs an explicit, per-IdP decision (OD-3).
+ */
+const MFA_METHODS = new Set(['mfa']);
 
 /**
  * Step-up check for privileged actions: the session's authentication used a second factor and is

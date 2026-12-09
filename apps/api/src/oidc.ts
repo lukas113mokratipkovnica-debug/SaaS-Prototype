@@ -59,7 +59,13 @@ export function createOidcLogin(settings: OidcSettings): OidcLogin {
       .discovery(
         settings.issuer,
         settings.clientId,
-        settings.clientSecret,
+        // `require_auth_time`: the ID token must carry `auth_time`. Without it a single-sign-on
+        // session at the IdP would look like a fresh authentication (`iat`), which the MFA
+        // step-up for privileged actions relies on.
+        {
+          require_auth_time: true,
+          ...(settings.clientSecret === undefined ? {} : { client_secret: settings.clientSecret }),
+        },
         settings.clientSecret === undefined ? client.None() : client.ClientSecretPost(settings.clientSecret),
         {
           timeout: 10,
@@ -123,6 +129,8 @@ export function createOidcLogin(settings: OidcSettings): OidcLogin {
           throw new LoginFailedError(reason.slice(0, 300));
         }
       }
+      const authTimeSeconds = claims.auth_time;
+      if (typeof authTimeSeconds !== 'number') throw new LoginFailedError('ID token without auth_time');
       const email = optionalString(profile.email);
       const amr = Array.isArray(claims.amr) ? claims.amr.filter((m): m is string => typeof m === 'string') : [];
       return {
@@ -131,7 +139,7 @@ export function createOidcLogin(settings: OidcSettings): OidcLogin {
         email: email !== null && email.length <= 320 ? email.toLowerCase() : null,
         emailVerified: email !== null && profile.email_verified === true,
         name: optionalString(profile.name),
-        authTime: new Date((typeof claims.auth_time === 'number' ? claims.auth_time : claims.iat) * 1000),
+        authTime: new Date(authTimeSeconds * 1000),
         acr: optionalString(claims.acr),
         amr,
       };

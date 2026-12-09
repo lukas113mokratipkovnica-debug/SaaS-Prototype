@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
-import { listAudit } from '@saas/audit';
+import { listAudit, recordSecurityEvent } from '@saas/audit';
 import { authorize } from '@saas/authorization';
 import {
   AcceptInvitationRequest,
@@ -20,16 +20,18 @@ import {
   InvitationParams,
   LogoutResponse,
   MeResponse,
+  InvitationPage,
   MemberPage,
   MemberParams,
   MyWorkspacesResponse,
   PageQuery,
   SupportAccessRequest,
   SupportAccessResponse,
+  SupportGrantParams,
   WorkspaceParams,
   WorkspaceResponse,
 } from '@saas/contracts';
-import type { Pool, Tx } from '@saas/db';
+import { withContext, type Pool, type Tx } from '@saas/db';
 import { retryOnReceiptRace, runIdempotent, type CommandResponse } from '@saas/execution';
 import {
   createSession,
@@ -48,11 +50,14 @@ import {
   deactivateMember,
   ForbiddenError,
   getWorkspace,
+  listInvitations,
   listMembers,
   listMyWorkspaces,
   openSupportAccess,
   revokeInvitation,
+  revokeSupportAccess,
   withWorkspace,
+  WorkspaceAccessDeniedError,
 } from '@saas/tenancy';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { z } from 'zod';
@@ -81,6 +86,21 @@ export interface AppDependencies {
 const CORRELATION_ID = /^[A-Za-z0-9._-]{8,64}$/;
 const LOGIN_TTL_SECONDS = 600;
 /** Rate-limit classes (per client IP, per process; see docs/SECURITY.md for the shared-store gap). */
+/**
+ * Server log view of an unexpected error: name, code, message and stack only. PostgreSQL errors also
+ * carry `detail`, `where` and parameter values that can contain row data (review finding I3).
+ */
+function loggableError(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { type: typeof error };
+  const code = (error as { code?: unknown }).code;
+  return {
+    type: error.name,
+    message: error.message.slice(0, 500),
+    ...(typeof code === 'string' ? { code } : {}),
+    ...(error.stack === undefined ? {} : { stack: error.stack }),
+  };
+}
+
 const RATE = {
   default: { max: 600, timeWindow: '1 minute' },
   auth: { max: 20, timeWindow: '1 minute' },
@@ -161,9 +181,44 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     return payload;
   });
 
-  app.setErrorHandler((error, request, reply) => {
+  /** Session user per request, so the error handler can attribute denials (review finding L4). */
+  const requestUser = new WeakMap<FastifyRequest, string>();
+
+  /**
+   * Persist an authorization denial as a security event in its own transaction: the request's
+   * transaction rolled back with the error. Bounded by the per-client rate limit; a failure to
+   * record is logged and never changes the response.
+   */
+  const recordDenial = async (request: FastifyRequest, statusCode: number, reason?: string): Promise<void> => {
+    const userId = requestUser.get(request);
+    if (userId === undefined) return;
+    const workspaceId = WorkspaceParams.loose().safeParse(request.params).data?.workspaceId;
+    try {
+      await withContext(pool, { userId }, (tx) =>
+        recordSecurityEvent(tx, {
+          userId,
+          eventType: 'authz.denied',
+          outcome: 'denied',
+          correlationId: request.id,
+          metadata: {
+            status: statusCode,
+            method: request.method,
+            route: request.routeOptions.url ?? 'unknown',
+            ...(workspaceId === undefined ? {} : { workspaceId }),
+            ...(reason === undefined ? {} : { reason: reason.slice(0, 200) }),
+          },
+        }),
+      );
+    } catch (recordError) {
+      request.log.error({ err: recordError }, 'could not record denial');
+    }
+  };
+
+  app.setErrorHandler(async (error, request, reply) => {
     const mapped = toPublicError(error);
-    if (mapped.statusCode >= 500) request.log.error({ err: error }, 'request failed');
+    if (error instanceof ForbiddenError) await recordDenial(request, mapped.statusCode, error.reason);
+    else if (error instanceof WorkspaceAccessDeniedError) await recordDenial(request, mapped.statusCode);
+    if (mapped.statusCode >= 500) request.log.error({ err: loggableError(error) }, 'request failed');
     else if (mapped.logReason !== undefined) request.log.info({ reason: mapped.logReason }, mapped.code);
     return reply.code(mapped.statusCode).send(
       ErrorBody.parse({
@@ -182,7 +237,11 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       .send(ErrorBody.parse({ error: { code: 'not_found', message: 'Route not found.', correlationId: request.id } })),
   );
 
-  const auth = (request: FastifyRequest): Promise<AuthenticatedRequest> => requireSession(guard, request);
+  const auth = async (request: FastifyRequest): Promise<AuthenticatedRequest> => {
+    const a = await requireSession(guard, request);
+    requestUser.set(request, a.session.userId);
+    return a;
+  };
 
   /** Run `fn` in the workspace the request names, as the actor the server resolves for the session user. */
   const inWorkspace = <T>(
@@ -191,7 +250,11 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     fn: (tx: Tx, actor: WorkspaceActor) => Promise<T>,
   ): Promise<T> => {
     const { workspaceId } = WorkspaceParams.loose().parse(request.params);
-    return withWorkspace(pool, { userId: a.session.userId, workspaceId, correlationId: request.id }, fn);
+    return withWorkspace(
+      pool,
+      { userId: a.session.userId, sessionId: a.session.sessionId, workspaceId, correlationId: request.id },
+      fn,
+    );
   };
 
   /** A workspace write with its receipt, business change, audit and outbox event in one transaction. */
@@ -204,9 +267,12 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   ): Promise<CommandResponse & { replayed: boolean }> => {
     const key = idempotencyKey(request);
     return retryOnReceiptRace(() =>
-      inWorkspace(request, a, (tx, actor) =>
-        runIdempotent(tx, { idempotencyKey: key, operation, request: input }, () => run(tx, actor)),
-      ),
+      inWorkspace(request, a, (tx, actor) => {
+        // Support access is read-only for every command, core or module (review finding L1); core
+        // services also check, but a module must not be able to forget it.
+        if (actor.kind !== 'member') throw new ForbiddenError('support access is read-only');
+        return runIdempotent(tx, { idempotencyKey: key, operation, request: input }, () => run(tx, actor));
+      }),
     );
   };
 
@@ -317,6 +383,21 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   // Members and invitations -----------------------------------------------------------------------
 
+  app.get('/v1/workspaces/:workspaceId/invitations', async (request, reply) => {
+    const a = await auth(request);
+    WorkspaceParams.parse(request.params);
+    const query = PageQuery.parse(request.query);
+    const page = await inWorkspace(request, a, (tx, actor) => listInvitations(tx, actor, query));
+    return send(reply, 200, InvitationPage, {
+      items: page.items.map((i) => ({
+        ...i,
+        createdAt: i.createdAt.toISOString(),
+        expiresAt: i.expiresAt.toISOString(),
+      })),
+      nextCursor: page.nextCursor,
+    });
+  });
+
   app.get('/v1/workspaces/:workspaceId/members', async (request, reply) => {
     const a = await auth(request);
     WorkspaceParams.parse(request.params);
@@ -415,13 +496,25 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     // Fails closed while real MFA is BLOCKED (ADR-0014): the dev IdP never asserts a second factor.
     const grant = await openSupportAccess(
       pool,
-      { userId: a.session.userId, hasRecentMfa: hasRecentMfa(a.session), ...body },
+      {
+        userId: a.session.userId,
+        sessionId: a.session.sessionId,
+        hasRecentMfa: hasRecentMfa(a.session),
+        ...body,
+      },
       request.id,
     );
     return send(reply, 201, SupportAccessResponse, {
       grantId: grant.grantId,
       expiresAt: grant.expiresAt.toISOString(),
     });
+  });
+
+  app.post('/v1/support/access/:grantId/revoke', { config: { rateLimit: RATE.sensitive } }, async (request, reply) => {
+    const a = await auth(request);
+    const { grantId } = SupportGrantParams.parse(request.params);
+    await revokeSupportAccess(pool, { userId: a.session.userId, grantId }, request.id);
+    return reply.code(204).send();
   });
 
   // Business modules ------------------------------------------------------------------------------

@@ -20,6 +20,8 @@ export interface DevAccount {
 export interface DevClient {
   clientId: string;
   redirectUris: string[];
+  /** Default true. Tests set false to emulate an IdP that omits `auth_time`. */
+  requireAuthTime?: boolean;
 }
 
 export interface DevIdpOptions {
@@ -93,6 +95,8 @@ export async function startDevIdp(options: DevIdpOptions): Promise<DevIdp> {
       grant_types: ['authorization_code'],
       token_endpoint_auth_method: 'none',
       id_token_signed_response_alg: 'ES256',
+      // The API requires auth_time in every ID token (MFA step-up freshness).
+      require_auth_time: c.requireAuthTime ?? true,
     })),
     jwks: { keys: [{ ...privateKey.export({ format: 'jwk' }), use: 'sig', alg: 'ES256', kid: 'dev-1' }] },
     cookies: { keys: [randomBytes(32).toString('base64url')] },

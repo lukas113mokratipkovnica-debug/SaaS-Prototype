@@ -95,7 +95,12 @@ interface GrantRow {
  * an active membership with one active role binding, or an unexpired support grant while still
  * holding the platform_admin role.
  */
-export async function resolveActor(tx: Tx, userId: string, workspaceId: string): Promise<WorkspaceActor | null> {
+export async function resolveActor(
+  tx: Tx,
+  userId: string,
+  workspaceId: string,
+  sessionId?: string,
+): Promise<WorkspaceActor | null> {
   if (!isUuid(userId) || !isUuid(workspaceId)) return null;
   if (tx.context.userId !== userId) throw new Error('resolveActor needs the user in the transaction context');
   const member = await tx.query<ActorRow>(
@@ -113,27 +118,40 @@ export async function resolveActor(tx: Tx, userId: string, workspaceId: string):
   if (row && isWorkspaceRole(row.role_key)) {
     return { kind: 'member', userId, tenantId: row.tenant_id, workspaceId, role: row.role_key };
   }
+  // Support access is bound to the live session that opened it (review finding L3).
+  if (sessionId === undefined || !isUuid(sessionId)) return null;
   const grant = await tx.query<GrantRow>(
     `SELECT g.tenant_id, g.id
        FROM app.support_access_grants g
        JOIN app.platform_role_bindings p ON p.user_id = g.user_id AND p.role_key = 'platform_admin'
                                         AND p.revoked_at IS NULL
        JOIN app.users u ON u.id = g.user_id AND u.status = 'active'
-      WHERE g.workspace_id = $1 AND g.user_id = $2 AND g.revoked_at IS NULL AND g.expires_at > now()
+       JOIN app.sessions s ON s.id = g.session_id AND s.user_id = g.user_id AND s.revoked_at IS NULL
+                          AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+      WHERE g.workspace_id = $1 AND g.user_id = $2 AND g.session_id = $3
+        AND g.revoked_at IS NULL AND g.expires_at > now()
       ORDER BY g.expires_at DESC
       LIMIT 1`,
-    [workspaceId, userId],
+    [workspaceId, userId, sessionId],
   );
   const g = grant.rows[0];
-  if (g) {
-    return { kind: 'support', userId, tenantId: g.tenant_id, workspaceId, role: 'support_readonly', grantId: g.id };
-  }
-  return null;
+  if (!g) return null;
+  // The workspace row is visible to a non-member only under its own context.
+  await tx.setContext({ tenantId: g.tenant_id, workspaceId });
+  const live = await tx.query(
+    `SELECT 1 FROM app.workspaces w JOIN app.tenants t ON t.id = w.tenant_id AND t.status = 'active'
+      WHERE w.id = $1 AND w.tenant_id = $2 AND w.status = 'active'`,
+    [workspaceId, g.tenant_id],
+  );
+  if (live.rowCount !== 1) return null;
+  return { kind: 'support', userId, tenantId: g.tenant_id, workspaceId, role: 'support_readonly', grantId: g.id };
 }
 
 export interface WorkspaceAccess {
   /** From a resolved session, never from the request. */
   userId: string;
+  /** From a resolved session. Required for support access, which is bound to one session. */
+  sessionId?: string;
   /** The workspace the request asks for. Access is decided by `resolveActor`. */
   workspaceId: string;
   correlationId: string;
@@ -154,7 +172,7 @@ export function withWorkspace<T>(
     pool,
     { userId: access.userId },
     async (tx) => {
-      const actor = await resolveActor(tx, access.userId, access.workspaceId);
+      const actor = await resolveActor(tx, access.userId, access.workspaceId, access.sessionId);
       if (!actor) throw new WorkspaceAccessDeniedError();
       await tx.setContext({ tenantId: actor.tenantId, workspaceId: actor.workspaceId });
       if (actor.kind === 'support') {
@@ -454,6 +472,66 @@ export async function listMembers(
 
 // Invitations -------------------------------------------------------------------------------------
 
+export interface OpenInvitation {
+  invitationId: string;
+  email: string;
+  role: WorkspaceRole;
+  invitedBy: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface InvitationPage {
+  items: OpenInvitation[];
+  nextCursor: string | null;
+}
+
+/** Open (not accepted, revoked or expired) invitations of the workspace, oldest first. */
+export async function listInvitations(
+  tx: Tx,
+  actor: WorkspaceActor,
+  options: { limit: number; cursor?: string | undefined },
+): Promise<InvitationPage> {
+  ensure(authorize(actor, 'members.read'));
+  const limit = Math.min(Math.max(Math.trunc(options.limit), 1), MAX_PAGE);
+  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const { rows } = await tx.query<{
+    id: string;
+    email: string;
+    role_key: string;
+    invited_by: string;
+    created_at: Date;
+    expires_at: Date;
+    cursor_at: string;
+  }>(
+    `SELECT id, email, role_key, invited_by, created_at, expires_at,
+            to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
+       FROM app.invitations
+      WHERE workspace_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+        AND ($2::timestamptz IS NULL OR (created_at, id) > ($2::timestamptz, $3::uuid))
+      ORDER BY created_at, id
+      LIMIT $4`,
+    [actor.workspaceId, after?.[0] ?? null, after?.[1] ?? null, limit + 1],
+  );
+  const page = rows.slice(0, limit);
+  const items = page.flatMap((r): OpenInvitation[] =>
+    isWorkspaceRole(r.role_key)
+      ? [
+          {
+            invitationId: r.id,
+            email: r.email,
+            role: r.role_key,
+            invitedBy: r.invited_by,
+            createdAt: r.created_at,
+            expiresAt: r.expires_at,
+          },
+        ]
+      : [],
+  );
+  const last = page.at(-1);
+  return { items, nextCursor: rows.length > limit && last ? encodeCursor(last.cursor_at, last.id) : null };
+}
+
 const INVITATION_TTL_DAYS = 7;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
 
@@ -617,6 +695,37 @@ export async function acceptInvitation(
       return 'email_mismatch' as const;
     }
     await tx.setContext({ tenantId: inv.tenant_id, workspaceId: inv.workspace_id });
+    // Same lock as every administrative change, so a concurrent deactivation or demotion of the
+    // inviter either commits first (and is seen below) or waits for this acceptance.
+    await tx.query(`SELECT 1 FROM app.workspaces WHERE id = $1 FOR NO KEY UPDATE`, [inv.workspace_id]);
+    if (!(await inviterMayStillGrant(tx, inv.tenant_id, inv.workspace_id, inv.id, role))) {
+      await tx.query(
+        `UPDATE app.invitations SET revoked_at = now(), version = version + 1
+          WHERE workspace_id = $1 AND id = $2 AND accepted_at IS NULL AND revoked_at IS NULL`,
+        [inv.workspace_id, inv.id],
+      );
+      await recordAudit(tx, {
+        tenantId: inv.tenant_id,
+        workspaceId: inv.workspace_id,
+        actorType: 'system',
+        actorId: null,
+        action: 'member.invitation_revoked',
+        outcome: 'success',
+        targetType: 'invitation',
+        targetId: inv.id,
+        correlationId,
+        metadata: { reason: 'inviter_lost_authority' },
+      });
+      await recordSecurityEvent(tx, {
+        userId,
+        eventType: 'invitation.accept_rejected',
+        outcome: 'denied',
+        correlationId,
+        metadata: { reason: 'inviter_lost_authority' },
+      });
+      // Returned, not thrown, so the revocation and both events commit.
+      return 'inviter_lost_authority' as const;
+    }
     const existing = await tx.query(`SELECT 1 FROM app.memberships WHERE workspace_id = $1 AND user_id = $2`, [
       inv.workspace_id,
       userId,
@@ -663,7 +772,80 @@ export async function acceptInvitation(
     return { tenantId: inv.tenant_id, workspaceId: inv.workspace_id, role };
   });
   if (result === 'email_mismatch') throw new ConflictError('email_mismatch');
+  if (result === 'inviter_lost_authority') throw new ConflictError('invitation_closed');
   return result;
+}
+
+/**
+ * An invitation carries the inviter's authority only while the inviter still holds it: an active
+ * user with an active membership whose current role may still invite and may grant `role`. Without this check a member
+ * who was removed could re-enter through an invitation they created earlier.
+ */
+async function inviterMayStillGrant(
+  tx: Tx,
+  tenantId: string,
+  workspaceId: string,
+  invitationId: string,
+  role: WorkspaceRole,
+): Promise<boolean> {
+  const { rows } = await tx.query<{ invited_by: string; role_key: string }>(
+    `SELECT i.invited_by, rb.role_key
+       FROM app.invitations i
+       JOIN app.memberships m ON m.workspace_id = i.workspace_id AND m.user_id = i.invited_by AND m.status = 'active'
+       JOIN app.role_bindings rb ON rb.workspace_id = i.workspace_id AND rb.user_id = i.invited_by
+                                AND rb.revoked_at IS NULL
+       JOIN app.users u ON u.id = i.invited_by AND u.status = 'active'
+      WHERE i.workspace_id = $1 AND i.id = $2`,
+    [workspaceId, invitationId],
+  );
+  const row = rows[0];
+  if (!row || !isWorkspaceRole(row.role_key)) return false;
+  const inviter: WorkspaceActor = { kind: 'member', userId: row.invited_by, tenantId, workspaceId, role: row.role_key };
+  return authorize(inviter, 'members.invite').allowed && canAssignRole(inviter, role).allowed;
+}
+
+/**
+ * Revoke the open invitations `memberUserId` created that their new role (null after deactivation)
+ * can no longer grant. Runs under `lockForAdministration`. Returns how many were revoked.
+ */
+async function revokeInvitationsBeyondAuthority(
+  tx: Tx,
+  actor: WorkspaceActor,
+  memberUserId: string,
+  newRole: WorkspaceRole | null,
+): Promise<number> {
+  const { rows } = await tx.query<{ id: string; role_key: string }>(
+    `SELECT id, role_key FROM app.invitations
+      WHERE workspace_id = $1 AND invited_by = $2 AND accepted_at IS NULL AND revoked_at IS NULL
+      FOR UPDATE`,
+    [actor.workspaceId, memberUserId],
+  );
+  const holder: WorkspaceActor | null =
+    newRole === null
+      ? null
+      : {
+          kind: 'member',
+          userId: memberUserId,
+          tenantId: actor.tenantId,
+          workspaceId: actor.workspaceId,
+          role: newRole,
+        };
+  const ids = rows
+    .filter(
+      (r) =>
+        holder === null ||
+        !isWorkspaceRole(r.role_key) ||
+        !authorize(holder, 'members.invite').allowed ||
+        !canAssignRole(holder, r.role_key).allowed,
+    )
+    .map((r) => r.id);
+  if (ids.length === 0) return 0;
+  await tx.query(
+    `UPDATE app.invitations SET revoked_at = now(), revoked_by = $3, version = version + 1
+      WHERE workspace_id = $1 AND id = ANY($2::uuid[])`,
+    [actor.workspaceId, ids, actor.userId],
+  );
+  return ids.length;
 }
 
 // Member administration ---------------------------------------------------------------------------
@@ -726,6 +908,7 @@ export async function changeMemberRole(
      VALUES ($1, $2, $3, $4, $5, $6)`,
     [actor.tenantId, actor.workspaceId, randomUUID(), memberUserId, newRole, actor.userId],
   );
+  const invitationsRevoked = await revokeInvitationsBeyondAuthority(tx, actor, memberUserId, newRole);
   await recordAudit(tx, {
     tenantId: actor.tenantId,
     workspaceId: actor.workspaceId,
@@ -736,7 +919,7 @@ export async function changeMemberRole(
     targetType: 'user',
     targetId: memberUserId,
     correlationId,
-    metadata: { from: target.role_key, to: newRole },
+    metadata: { from: target.role_key, to: newRole, invitationsRevoked },
   });
   await enqueue(tx, {
     tenantId: actor.tenantId,
@@ -773,6 +956,7 @@ export async function deactivateMember(
       WHERE workspace_id = $1 AND user_id = $2`,
     [actor.workspaceId, memberUserId],
   );
+  const invitationsRevoked = await revokeInvitationsBeyondAuthority(tx, actor, memberUserId, null);
   await recordAudit(tx, {
     tenantId: actor.tenantId,
     workspaceId: actor.workspaceId,
@@ -783,7 +967,7 @@ export async function deactivateMember(
     targetType: 'user',
     targetId: memberUserId,
     correlationId,
-    metadata: { role: target.role_key },
+    metadata: { role: target.role_key, invitationsRevoked },
   });
   await enqueue(tx, {
     tenantId: actor.tenantId,
@@ -805,6 +989,8 @@ export const SUPPORT_ACCESS_MAX_MINUTES = 240;
 export interface SupportAccessRequest {
   /** From a resolved session. */
   userId: string;
+  /** From a resolved session: the grant is usable only from this session. */
+  sessionId: string;
   /** From a resolved session: platform_admin binding is re-checked here in the transaction. */
   hasRecentMfa: boolean;
   workspaceId: string;
@@ -856,13 +1042,26 @@ export async function openSupportAccess(
     const tenantId = ws.rows[0]?.tenant_id;
     if (!tenantId) throw new WorkspaceAccessDeniedError();
     await tx.setContext({ tenantId });
+    // The tenant row becomes visible only under its own context.
+    const tenant = await tx.query(`SELECT 1 FROM app.tenants WHERE id = $1 AND status = 'active'`, [tenantId]);
+    if (tenant.rowCount !== 1) throw new WorkspaceAccessDeniedError();
     const grantId = randomUUID();
     const { rows } = await tx.query<{ expires_at: Date }>(
       `INSERT INTO app.support_access_grants (tenant_id, workspace_id, id, user_id, role_key, reason, expires_at,
-         correlation_id)
-       VALUES ($1, $2, $3, $4, 'support_readonly', $5, now() + make_interval(mins => $6), $7)
+         correlation_id,
+         session_id)
+       VALUES ($1, $2, $3, $4, 'support_readonly', $5, now() + make_interval(mins => $6), $7, $8)
        RETURNING expires_at`,
-      [tenantId, request.workspaceId, grantId, request.userId, reason, request.minutes, correlationId],
+      [
+        tenantId,
+        request.workspaceId,
+        grantId,
+        request.userId,
+        reason,
+        request.minutes,
+        correlationId,
+        request.sessionId,
+      ],
     );
     const expiresAt = rows[0]?.expires_at;
     if (!expiresAt) throw new Error('grant insert returned no row');
@@ -889,4 +1088,50 @@ export async function openSupportAccess(
   });
   if ('denied' in result) throw new ForbiddenError(result.denied);
   return result;
+}
+
+/**
+ * End a support grant early. Only the admin who holds it can revoke it here; it also ends with its
+ * session. Idempotent for an already closed grant; unknown or foreign grants are not found.
+ */
+export async function revokeSupportAccess(
+  pool: Pool,
+  request: { userId: string; grantId: string },
+  correlationId: string,
+): Promise<void> {
+  if (!isUuid(request.grantId)) throw new NotFoundError('support access grant');
+  await withContext(pool, { userId: request.userId }, async (tx) => {
+    const { rows } = await tx.query<{ tenant_id: string; workspace_id: string; open: boolean }>(
+      `SELECT tenant_id, workspace_id, (revoked_at IS NULL AND expires_at > now()) AS open
+         FROM app.support_access_grants WHERE id = $1 AND user_id = $2`,
+      [request.grantId, request.userId],
+    );
+    const g = rows[0];
+    if (!g) throw new NotFoundError('support access grant');
+    if (!g.open) return;
+    await tx.setContext({ tenantId: g.tenant_id, workspaceId: g.workspace_id });
+    await tx.query(
+      `UPDATE app.support_access_grants SET revoked_at = now()
+        WHERE workspace_id = $1 AND id = $2 AND revoked_at IS NULL`,
+      [g.workspace_id, request.grantId],
+    );
+    await recordAudit(tx, {
+      tenantId: g.tenant_id,
+      workspaceId: g.workspace_id,
+      actorType: 'support',
+      actorId: request.userId,
+      action: 'support.access_revoked',
+      outcome: 'success',
+      targetType: 'support_access_grant',
+      targetId: request.grantId,
+      correlationId,
+    });
+    await recordSecurityEvent(tx, {
+      userId: request.userId,
+      eventType: 'support_access.revoked',
+      outcome: 'success',
+      correlationId,
+      metadata: { workspaceId: g.workspace_id, grantId: request.grantId },
+    });
+  });
 }

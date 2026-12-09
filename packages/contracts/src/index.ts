@@ -73,6 +73,7 @@ export type PageQuery = z.infer<typeof PageQuery>;
 export const WorkspaceParams = z.strictObject({ workspaceId: Uuid });
 export const MemberParams = z.strictObject({ workspaceId: Uuid, userId: Uuid });
 export const InvitationParams = z.strictObject({ workspaceId: Uuid, invitationId: Uuid });
+export const SupportGrantParams = z.strictObject({ grantId: Uuid });
 
 // Session -----------------------------------------------------------------------------------------
 
@@ -141,6 +142,17 @@ export const Member = z.strictObject({
   joinedAt: Timestamp,
 });
 export const MemberPage = z.strictObject({ items: z.array(Member), nextCursor: z.string().nullable() });
+
+/** An open invitation. Never carries the token, which is shown once at creation. */
+export const OpenInvitation = z.strictObject({
+  invitationId: Uuid,
+  email: z.string().max(320),
+  role: WorkspaceRoleSchema,
+  invitedBy: Uuid,
+  createdAt: Timestamp,
+  expiresAt: Timestamp,
+});
+export const InvitationPage = z.strictObject({ items: z.array(OpenInvitation), nextCursor: z.string().nullable() });
 
 export const CreateInvitationRequest = z.strictObject({
   email: z.email().max(320),
