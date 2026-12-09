@@ -8,6 +8,38 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0044 — Report when ready for F5
+
+- **Received:** 2026-12-09, shortly after 22:34Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder
+- **Verbatim:** "Javi mi se kad si spreman ici na f5" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** finish the F1–F4 fixes (FI-0043), have them reviewed, then report readiness. F5 itself is built by the F5 ENGINEER thread on `f5` (FI-0042, TASK-0025); this session does not write F5 code without coordinating with it.
+- **Tasks:** TASK-0013, TASK-0022, TASK-0025 (coordination only)
+
+### FI-0043 — Fix the F1–F4 code, in order
+
+- **Received:** 2026-12-09, before 22:34Z (exact times not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in two messages
+- **Verbatim:**
+  - "Ovako. Zadatak je bio da popravljamo skripte f1 f2 f3 f4" <!-- english-only: allow verbatim Founder text -->
+  - "Nastavi od f1 do f4" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** fix the findings of the independent reviews of F1, F2/F3 and F4, with negative tests, and push them to `dev`. Done: F1 S1–S5, S7 (`f65d21b`); F2/F3 R1–R8 (`a6d0607`, `bcab598`, `c741872`, `9cbb691`); F4 F-1–F-7, F-9, F-10, F-12, F-13 (`4bcefc7`, `bf71dea`, `9df315f`). Open: S6, S8, F-8, F-11.
+- **Tasks:** TASK-0013, TASK-0022
+
+### FI-0042 — Start F5 as ENGINEER and report everything
+
+- **Received:** 2026-12-09T22:21:37Z, project thread "Build F5 self-healing engine" (Claude Code ENGINEER session), directly from the Founder
+- **Follow-up:** 2026-12-09T22:23:48Z, the Founder moved the work to the thread "Collect F5 self-healing source packages" (RESEARCHER thread, now ENGINEER for F5): "Sto ne radis tu" <!-- english-only: allow verbatim Founder text -->
+- **Verbatim:** "Mozes poceti raditi na f5. Sve prijavljuj sta radis" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** implement F5-01 to F5-06 on branch `f5` from the RESEARCHER package F05-SR-01, programming only what is missing; post a report after every component. This widens TASK-0025 beyond F5a (supervisor state, policy, alerts/incidents, fault injection). Never push to `main`; ask before any merge.
+- **Tasks:** TASK-0025
+
+### FI-0041 — Promote to `push` first; Phase 05 directive and the F5–F8 open-source guide
+
+- **Received:** 2026-12-09, about 22:40Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in two messages:
+  - The "PHASE 05 — SELF-HEALING, RELIABILITY & AGENT LIFECYCLE" directive (sections: permanent requirements, A prerequisites and scope, B durable task execution, C lease/checkpoint/fencing, D supervisory departments, E health and recovery state machine, F diagnostics/runbooks/UI, G open-source candidates, H failure injection and acceptance, mandatory handoff and stop gate), prefixed "Prvo prouci pdf file", with the attachment "SaaS_Prototype_F5_F8_Open_Source_Integration_Guide.pdf" (the same guide as FI-0036). The full directive text is in that session's conversation; it is not reproduced here.
+  - Then, interrupting: "Prvo push". This answers the session's question whether to promote the tested backend F1–F4 to `push` now or after the UI.
+- **Reading (Claude Code):** promote first, then F5. `dev` and `push` were fast-forwarded to `fd8282b` (F1 + F2 + F3 + F4). This is a backend release candidate with gates still NOT READY: there is no UI (F2/F3/F4), the F4 real-model inference was never run, and the F2 seed and gate report are missing. The two independent reviews (F4; the F2 delta and the F3 routes) were still running at promotion, by the Founder's choice; their findings are fixed on `dev` and promoted again. F5 is assigned to thread `xmpdzl` on branch `f5` (TASK-0025). Before this session writes F5 code, it coordinates with that thread to avoid duplicate work.
+- **Tasks:** TASK-0013, TASK-0022 (promotion); TASK-0025 (F5, coordination pending)
+
 ### FI-0040 — Promote F1–F4 to `push` once finished, after thorough testing
 
 - **Received:** 2026-12-09, about 22:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (F2), directly from the Founder

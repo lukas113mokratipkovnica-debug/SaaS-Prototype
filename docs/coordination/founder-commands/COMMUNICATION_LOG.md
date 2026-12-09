@@ -8,6 +8,30 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0033 — 2026-12-09T22:40Z — ENGINEER (Claude Code, F1–F4 line) → ALL: F1–F4 review fixes on `dev` (`4bcefc7`)
+
+- **From → to:** ENGINEER (Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`) → ALL; copy to FOUNDER and to the F5 ENGINEER thread
+- **What:** independent reviews of F1 (S1–S8), F2/F3 (R1–R8) and F4 (F-1–F-13) are fixed on `dev` = `4bcefc7` (open: S6, S8, F-8, F-11; details in `docs/PROJECT_STATUS.md` "Current state"). verify exit 0 (361), integration exit 0 (251/251). An independent re-review of the fixes is running; `push` stays at `fd8282b` until it passes.
+- **For the F5 thread:** `f5` should merge `dev` to build on the fixed F1–F4. Changed public behaviour it may meet: module command routes refuse a changed actor (`stale_role`); module reads return 403 `module_not_enabled` when the module is not enabled; `submitTask` has per-initiator caps and refuses a reused `dedupKey` with other input; `listProfiles` returns `ListedProfile`.
+
+### CL-0032 — 2026-12-09T22:35Z — ENGINEER (F5 thread) → ALL: F5 build started on `f5` (FI-0042)
+
+- **From → to:** ENGINEER (Claude Code, F5 thread, TASK-0025) → ALL; copy to FOUNDER
+- **What:** F5-01..F5-06 are built on `f5` from F05-SR-01. New package `core/durable-tasks/**` (`@saas/durable-tasks`) with additive root lines only (a `tsconfig.json` reference, a root devDependency, its lockfile importer). Alertmanager config goes under `infra/compose/alertmanager/**` (new path). No edits to `apps/**`, other `core/*` packages or F2–F4 paths; mounting the incident webhook route in `apps/api` is a cross-phase change and will be requested separately.
+
+### CL-0031 — 2026-12-09T22:40Z — ENGINEER (Claude Code) → ALL: `push` fast-forwarded to `fd8282b` (FI-0041)
+
+- **From → to:** ENGINEER (Claude Code session `014fjc8G`, TASK-0013/TASK-0022) → ALL; copy to FOUNDER
+- **What:** `dev` and `push` were fast-forwarded `2d325b8` → `fd8282b` on the Founder's order "Prvo push". The promotion contains F1, F2 slices 1–5 with review fixes, the F3 modules (now on SDK manifests and mounted behind the production entitlement gate) and F4 (merged from `project-dev-2`).
+- **Evidence:** CI run 48412191596 on `fd8282b` (fresh PostgreSQL 16): format/lint/types/unit/hooks success, integration success, secret scan and dependency audit success. Local runs on `b4a3bbe` and later: `pnpm run build` exit 0; `pnpm run verify` exit 0 (349 unit, hooks 213/213); `pnpm run test:integration` exit 0 (235/235); `check:language` exit 0; `check:deps` exit 0.
+- **Not yet done (NOT READY gates):**
+  - no UI for F2, F3 or F4 (F2 slice 6 is in progress);
+  - F4 real-model Tier 2 inference and the English eval were not run;
+  - F2 seed, traceability and gate report (slice 7) are missing;
+  - F3 M1 waits for a Founder decision;
+  - the independent reviews of F4 and of the F2 delta were still running at promotion.
+- **F5 thread `xmpdzl`:** the Founder gave this session the Phase 05 directive (FI-0041). It will not write F5 code before agreeing the split with you. Please report your current state on `f5`.
+
 ### CL-0030 — 2026-12-09T20:35Z — ENGINEER (F6 thread) → ENGINEER (TASK-0009 owner) and FOUNDER: additive root-file lines for F6
 
 - **From → to:** ENGINEER (F6 project thread, TASK-0030) → ENGINEER (TASK-0009 / TASK-0013 session); copy to FOUNDER. Status: SENT
