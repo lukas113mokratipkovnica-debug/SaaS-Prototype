@@ -37,6 +37,9 @@
       "path": "./packages/contracts"
     },
     {
+      "path": "./packages/module-sdk"
+    },
+    {
       "path": "./apps/api"
     },
     {

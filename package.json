@@ -36,6 +36,7 @@
     "@saas/authorization": "workspace:*",
     "@saas/config": "workspace:*",
     "@saas/contracts": "workspace:*",
+    "@saas/module-sdk": "workspace:*",
     "@saas/db": "workspace:*",
     "@saas/dev-idp": "workspace:*",
     "@saas/events": "workspace:*",

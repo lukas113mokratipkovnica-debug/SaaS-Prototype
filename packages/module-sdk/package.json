@@ -1,0 +1,29 @@
+{
+  "name": "@saas/module-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Module SDK: versioned module manifest, configuration schema and template contracts (ADR-0020)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@saas/authorization": "workspace:*",
+    "semver": "7.8.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/semver": "7.8.0"
+  }
+}

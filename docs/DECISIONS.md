@@ -133,7 +133,7 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 
 1. **Baseline.** F2 is built on `dev` after merging F3 (`a455202`). The F3 modules are the representative modules. F2 replaces the kernel drafts in place: one manifest schema, one registry, one entitlement gate.
 2. **Packages.**
-   - `packages/module-sdk`: the versioned manifest schema, configuration schema language, semantic versions and ranges, JSON Schema export and conformance helpers. It depends only on zod.
+   - `packages/module-sdk`: the versioned manifest schema, configuration schema language, semantic versions and ranges, JSON Schema export and conformance helpers. It depends on zod, semver (npm's range implementation, reused under ADR-0021 instead of a hand-written parser) and the F1 role catalog (`@saas/authorization`).
    - `core/modules`: registry reads, the dependency resolver, installation lifecycle, entitlements and quotas, and the production `EntitlementGate`.
    - `core/provisioning`: the provisioning saga.
 3. **The registry is platform data.**
