@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0029 — Phase 02 V2.1 directive re-sent in full
+
+- **Received:** 2026-12-09T18:55Z, F1 session (Claude Code), directly from the Founder
+- **Verbatim:** the complete Phase 02 V2.1 directive, the same text as FI-0015, which is stored verbatim in `docs/specifications/SaaS_Prototype_Phase02_V2_1_Directive.txt`. Four distinctive full lines were checked against that file with `grep -F`, and all matched.
+- **Context:** directly after FI-0028 ("… moramo odmah poceti sa f2"). It confirms F2 starts now, under the corrected specification: Amendment V2.2 supersedes the directive's "Localize the UI separately" (ADR-0019).
+- **Tasks:** TASK-0013
+
 ### FI-0028 — Promote F1 to `push` and start F2 now
 
 - **Received:** 2026-12-09T18:47Z, F1 session (Claude Code), directly from the Founder
