@@ -41,6 +41,15 @@ importers:
       '@saas/identity':
         specifier: workspace:*
         version: link:core/identity
+      '@saas/intel-gateway':
+        specifier: workspace:*
+        version: link:intelligence/gateway
+      '@saas/intel-tools':
+        specifier: workspace:*
+        version: link:intelligence/tools
+      '@saas/intel-workforce':
+        specifier: workspace:*
+        version: link:intelligence/workforce
       '@saas/mod-booking':
         specifier: workspace:*
         version: link:modules/booking
@@ -304,6 +313,75 @@ importers:
       '@saas/events':
         specifier: workspace:*
         version: link:../events
+
+  intelligence/gateway:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  intelligence/tools:
+    dependencies:
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/mod-booking':
+        specifier: workspace:*
+        version: link:../../modules/booking
+      '@saas/mod-catalog':
+        specifier: workspace:*
+        version: link:../../modules/catalog
+      '@saas/mod-inventory':
+        specifier: workspace:*
+        version: link:../../modules/inventory
+      '@saas/mod-orders':
+        specifier: workspace:*
+        version: link:../../modules/orders
+      '@saas/mod-tasks':
+        specifier: workspace:*
+        version: link:../../modules/tasks
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  intelligence/workforce:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/execution':
+        specifier: workspace:*
+        version: link:../../core/execution
+      '@saas/intel-gateway':
+        specifier: workspace:*
+        version: link:../gateway
+      '@saas/intel-tools':
+        specifier: workspace:*
+        version: link:../tools
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:../../core/tenancy
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   modules/booking:
     dependencies:

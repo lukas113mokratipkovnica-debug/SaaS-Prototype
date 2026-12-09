@@ -1,0 +1,24 @@
+{
+  "name": "@saas/intel-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Model gateway: provider-neutral adapters, model registry, router (F4)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

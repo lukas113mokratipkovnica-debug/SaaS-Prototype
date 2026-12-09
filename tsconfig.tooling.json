@@ -83,6 +83,15 @@
     },
     {
       "path": "./modules/overview"
+    },
+    {
+      "path": "./intelligence/gateway"
+    },
+    {
+      "path": "./intelligence/tools"
+    },
+    {
+      "path": "./intelligence/workforce"
     }
   ]
 }

@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../../core/audit" },
+    { "path": "../../core/authorization" },
+    { "path": "../../core/execution" },
+    { "path": "../../core/tenancy" },
+    { "path": "../../packages/db" },
+    { "path": "../../modules/kernel" },
+    { "path": "../gateway" },
+    { "path": "../tools" }
+  ]
+}
