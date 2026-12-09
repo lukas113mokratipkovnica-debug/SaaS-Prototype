@@ -4,6 +4,29 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
+
+- **Created:** 2026-12-09T18:45Z
+- **Founder instruction:** FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
+- **Assigned agent:** Claude Code, project thread `xmpdzl` (Founder-approved parallel session, like FD-0010). Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Phase:** F5 (Amendment Phase 05), reduced scope F5a, started before the F2–F4 gates
+- **Priority:** P2 behind F2 (TASK-0013) and F3/F4 (TASK-0022); P1 for its own thread
+- **Dependencies:** F1 core (`dev`); no F3/F4 internals. Path and branch answer from the Claude Code session (TASK-0022) before any code edit.
+- **Acceptance criteria:**
+  - Durable task state machine (queued, running, retry_wait, succeeded, failed, cancelled, unknown_outcome) on PostgreSQL; every transition atomic, idempotent, authorized, audited; deadline, retry budget, max steps, cancellation, priority, correlation ID, workspace scope, policy version; bounded exponential backoff with jitter, fair tenant limits, DLQ with controlled replay; no infinite retry.
+  - One primary lease per critical task: atomic acquire/renew/revoke/transfer, monotonic fencing token, database time; the effect transaction locks and checks tenant, holder, status, token, expiry and policy; a stale holder cannot write after takeover.
+  - Durable, minimal, versioned, tenant-scoped checkpoint with integrity check; no secrets.
+  - Transactional outbox, dedup inbox, idempotency keys scoped to workspace and operation; crash-before/after-commit tests; unknown outcome of an irreversible action escalates, never blind retry.
+  - Decision PostgreSQL vs Temporal recorded as an ADR.
+  - Forced RLS, cross-tenant negative tests; `pnpm run verify` and `pnpm run test:integration` pass; English only.
+  - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
+- **Status:** IN_PROGRESS (registration and coordination; code waits for the Claude Code session's path answer)
+- **Progress updates:**
+  - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** none yet. Proposed (pending the Claude Code session): a new top-level package for the execution core, migrations `20270109000000`–`20270118235959`, ADRs `ADR-0050`–`ADR-0059`, `tests/integration/f5/**`, `docs/coordination/threads/xmpdzl.md`.
+
 ### TASK-0024 — English-only application: delete Croatian and Slovenian (Amendment V2.2)
 
 - **Created:** 2026-12-09T18:23Z
