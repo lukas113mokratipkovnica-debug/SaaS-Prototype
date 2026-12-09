@@ -2,6 +2,8 @@ import type { ErrorCode } from '@saas/contracts';
 import { InvalidCursorError } from '@saas/audit';
 import { IdempotencyConflictError } from '@saas/execution';
 import { DomainError } from '@saas/module-kernel';
+import { ModuleError } from '@saas/modules';
+import { ProvisioningError } from '@saas/provisioning';
 import {
   ConflictError,
   ForbiddenError,
@@ -81,6 +83,41 @@ export function toPublicError(error: unknown): PublicError {
     };
   }
   if (error instanceof ConflictError) {
+    return {
+      statusCode: 409,
+      code: 'conflict',
+      message: 'The request conflicts with the current state.',
+      details: { reason: error.code },
+    };
+  }
+  if (error instanceof ModuleError) {
+    // Refusals keep their reason as a stable code; the message may name a module but never internals.
+    if (error.code === 'forbidden')
+      return {
+        statusCode: 403,
+        code: 'forbidden',
+        message: 'You do not have permission for this action.',
+        logReason: error.message,
+      };
+    if (error.code === 'not_installed')
+      return { statusCode: 404, code: 'not_found', message: 'The module is not installed in this workspace.' };
+    if (error.code === 'invalid_config')
+      return {
+        statusCode: 400,
+        code: 'validation_failed',
+        message: 'The configuration is invalid.',
+        details: error.details,
+      };
+    return {
+      statusCode: 409,
+      code: 'conflict',
+      message: 'The request conflicts with the current state.',
+      details: { reason: error.code },
+    };
+  }
+  if (error instanceof ProvisioningError) {
+    if (error.code === 'not_found')
+      return { statusCode: 404, code: 'not_found', message: 'The workspace was not found.' };
     return {
       statusCode: 409,
       code: 'conflict',

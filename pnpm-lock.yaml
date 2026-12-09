@@ -173,6 +173,15 @@ importers:
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../../modules/kernel
+      '@saas/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+      '@saas/modules':
+        specifier: workspace:*
+        version: link:../../core/modules
+      '@saas/provisioning':
+        specifier: workspace:*
+        version: link:../../core/provisioning
       '@saas/tenancy':
         specifier: workspace:*
         version: link:../../core/tenancy

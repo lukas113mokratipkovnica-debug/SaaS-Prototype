@@ -44,6 +44,15 @@
     },
     {
       "path": "../../modules/booking"
+    },
+    {
+      "path": "../../core/modules"
+    },
+    {
+      "path": "../../core/provisioning"
+    },
+    {
+      "path": "../../packages/module-sdk"
     }
   ]
 }

@@ -54,18 +54,22 @@ export class ProvisioningError extends Error {
   }
 }
 
-export interface ProvisioningInput {
+/** Identifies a run and its owner. Retry and status need only this; the run stores the rest. */
+export interface RunContext {
   tenantId: string;
   workspaceId: string;
   ownerUserId: string;
+  correlationId: string;
+  /** Test seam: throws before a step's body to inject a failure. Production callers never pass it. */
+  fault?: (step: StepName, attempt: number) => void;
+}
+
+export interface ProvisioningInput extends RunContext {
   slug: string;
   name: string;
   planKey: string;
   templateId: string;
   templateVersion: string;
-  correlationId: string;
-  /** Test seam: throws before a step's body to inject a failure. Production callers never pass it. */
-  fault?: (step: StepName, attempt: number) => void;
 }
 
 export interface ProvisioningResult {
@@ -87,11 +91,11 @@ interface RunRow {
 
 interface StepContext {
   scope: TransactionScope;
-  input: ProvisioningInput;
+  input: RunContext;
   run: RunRow;
 }
 
-function scopeFor(pool: DbPool, input: ProvisioningInput): TransactionScope {
+function scopeFor(pool: DbPool, input: RunContext): TransactionScope {
   return contextScope(pool, { tenantId: input.tenantId, workspaceId: input.workspaceId, userId: input.ownerUserId });
 }
 
@@ -241,7 +245,7 @@ async function runBody(step: StepName, tx: Tx, ctx: StepContext): Promise<'done'
 }
 
 /** One step: lock the run, skip when already recorded, run the body and record the step, atomically. */
-async function runStep(scope: TransactionScope, input: ProvisioningInput, step: StepName): Promise<void> {
+async function runStep(scope: TransactionScope, input: RunContext, step: StepName): Promise<void> {
   await scope(async (tx) => {
     const run = await lockRun(tx, input.workspaceId);
     if (!run) throw new ProvisioningError('not_found', 'no provisioning run for this workspace');
@@ -265,10 +269,7 @@ async function runStep(scope: TransactionScope, input: ProvisioningInput, step: 
   });
 }
 
-async function snapshot(
-  scope: TransactionScope,
-  input: ProvisioningInput,
-): Promise<Omit<ProvisioningResult, 'failedStep'>> {
+async function snapshot(scope: TransactionScope, input: RunContext): Promise<Omit<ProvisioningResult, 'failedStep'>> {
   return scope(async (tx) => {
     const run = await tx.query<{ status: RunRow['status']; attempts: number }>(
       `SELECT status, attempts FROM app.provisioning_runs WHERE workspace_id = $1`,
@@ -286,7 +287,7 @@ async function snapshot(
 
 async function recordFailure(
   scope: TransactionScope,
-  input: ProvisioningInput,
+  input: RunContext,
   step: StepName,
   error: unknown,
 ): Promise<void> {
@@ -306,7 +307,7 @@ async function recordFailure(
   });
 }
 
-async function runSteps(pool: DbPool, input: ProvisioningInput): Promise<ProvisioningResult> {
+async function runSteps(pool: DbPool, input: RunContext): Promise<ProvisioningResult> {
   const scope = scopeFor(pool, input);
   let failedStep: StepName | undefined;
   for (const step of PROVISIONING_STEPS) {
@@ -351,7 +352,7 @@ export async function provisionWorkspace(pool: DbPool, input: ProvisioningInput)
 }
 
 /** Retry a failed run while its attempt budget lasts. Refused for other states and for other tenants. */
-export async function retryProvisioning(pool: DbPool, input: ProvisioningInput): Promise<ProvisioningResult> {
+export async function retryProvisioning(pool: DbPool, input: RunContext): Promise<ProvisioningResult> {
   const scope = scopeFor(pool, input);
   await scope(async (tx) => {
     const run = await lockRun(tx, input.workspaceId);
@@ -372,4 +373,9 @@ export async function retryProvisioning(pool: DbPool, input: ProvisioningInput):
     );
   });
   return runSteps(pool, input);
+}
+
+/** The run's state for its owner: status, attempts, completed steps. A read; it changes nothing. */
+export async function provisioningStatus(pool: DbPool, input: RunContext): Promise<ProvisioningResult> {
+  return { ...(await snapshot(scopeFor(pool, input), input)) };
 }

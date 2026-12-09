@@ -67,7 +67,7 @@ export interface WorkspaceCommand {
 
 export interface ModuleRequest {
   module: string;
-  range?: string;
+  range?: string | undefined;
 }
 
 interface InstallRow {

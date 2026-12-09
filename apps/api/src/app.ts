@@ -5,6 +5,21 @@ import rateLimit from '@fastify/rate-limit';
 import { listAudit, recordSecurityEvent } from '@saas/audit';
 import { authorize } from '@saas/authorization';
 import {
+  CatalogPage,
+  ConfigureModuleRequest,
+  ConfigureModuleResponse,
+  InstallModulesRequest,
+  InstallModulesResponse,
+  ModuleActionParams,
+  ModuleParams,
+  ModuleStateResponse,
+  PlatformCatalogPage,
+  ProvisionWorkspaceRequest,
+  ProvisioningStatusResponse,
+  UpgradeModuleRequest,
+  UpgradeModuleResponse,
+  WorkspaceIdParams,
+  WorkspaceModulesPage,
   AcceptInvitationRequest,
   AcceptInvitationResponse,
   AuditPage,
@@ -33,7 +48,10 @@ import {
   WorkspaceResponse,
 } from '@saas/contracts';
 import { withContext, type Pool, type Tx } from '@saas/db';
-import { retryOnReceiptRace, runIdempotent, type CommandResponse } from '@saas/execution';
+import { contextScope, retryOnReceiptRace, runIdempotent, type CommandResponse } from '@saas/execution';
+import { compareVersions } from '@saas/module-sdk';
+import { configureModule, installModules, transitionModule, upgradeModule } from '@saas/modules';
+import { provisionWorkspace, provisioningStatus, retryProvisioning } from '@saas/provisioning';
 import {
   createSession,
   csrfTokenFor,
@@ -600,6 +618,293 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       { prefix: `/v1/workspaces/:workspaceId/${module.name}` },
     );
   }
+
+  // Zero-touch provisioning, catalog and module lifecycle (F2) -------------------------------------
+
+  /** The workspace's membership and role for this user, or null when the user is not a member. */
+  const membershipOf = async (
+    userId: string,
+    workspaceId: string,
+  ): Promise<{ tenantId: string; role: string | null } | null> => {
+    const r = await withContext(pool, { userId }, (tx) =>
+      tx.query<{ tenant_id: string; role_key: string | null }>(
+        `SELECT m.tenant_id, rb.role_key
+           FROM app.memberships m
+           LEFT JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
+          WHERE m.workspace_id = $1 AND m.user_id = $2 AND m.status = 'active'`,
+        [workspaceId, userId],
+      ),
+    );
+    const row = r.rows[0];
+    return row ? { tenantId: row.tenant_id, role: row.role_key } : null;
+  };
+
+  /** Provisioning status and retry are an owner's act. Non-members get not_found (no existence oracle). */
+  const requireOwnerOfWorkspace = async (userId: string, workspaceId: string): Promise<{ tenantId: string }> => {
+    const m = await membershipOf(userId, workspaceId);
+    if (!m) throw new HttpError(404, 'not_found', 'The workspace was not found.');
+    if (m.role !== 'owner') throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    return { tenantId: m.tenantId };
+  };
+
+  const isPlatformAdmin = async (userId: string): Promise<boolean> => {
+    const r = await withContext(pool, { userId }, (tx) =>
+      tx.query(
+        `SELECT 1 FROM app.platform_role_bindings p JOIN app.users u ON u.id = p.user_id AND u.status = 'active'
+          WHERE p.user_id = $1 AND p.role_key = 'platform_admin' AND p.revoked_at IS NULL`,
+        [userId],
+      ),
+    );
+    return r.rows.length > 0;
+  };
+
+  app.post('/v1/provisioning/workspaces', { config: { rateLimit: RATE.sensitive } }, async (request, reply) => {
+    const a = await auth(request);
+    // Provisioning is keyed by workspaceId (one run per workspace), so a repeat resumes the same run.
+    idempotencyKey(request);
+    const body = ProvisionWorkspaceRequest.parse(request.body);
+    const ownsTenant = await withContext(pool, { userId: a.session.userId }, (tx) =>
+      tx.query(
+        `SELECT 1 FROM app.memberships m
+           JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
+          WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND rb.role_key = 'owner' LIMIT 1`,
+        [body.tenantId, a.session.userId],
+      ),
+    );
+    if (ownsTenant.rows.length === 0)
+      throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    const { tenantId, workspaceId, ...rest } = body;
+    const result = await provisionWorkspace(pool, {
+      ...rest,
+      tenantId,
+      workspaceId,
+      ownerUserId: a.session.userId,
+      correlationId: request.id,
+    });
+    return send(reply, 200, ProvisioningStatusResponse, { workspaceId, ...result });
+  });
+
+  app.get('/v1/provisioning/workspaces/:workspaceId', async (request, reply) => {
+    const a = await auth(request);
+    const { workspaceId } = WorkspaceIdParams.parse(request.params);
+    const { tenantId } = await requireOwnerOfWorkspace(a.session.userId, workspaceId);
+    const status = await provisioningStatus(pool, {
+      tenantId,
+      workspaceId,
+      ownerUserId: a.session.userId,
+      correlationId: request.id,
+    });
+    return send(reply, 200, ProvisioningStatusResponse, { workspaceId, ...status });
+  });
+
+  app.post(
+    '/v1/provisioning/workspaces/:workspaceId/retry',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      idempotencyKey(request);
+      const { workspaceId } = WorkspaceIdParams.parse(request.params);
+      const { tenantId } = await requireOwnerOfWorkspace(a.session.userId, workspaceId);
+      const status = await retryProvisioning(pool, {
+        tenantId,
+        workspaceId,
+        ownerUserId: a.session.userId,
+        correlationId: request.id,
+      });
+      return send(reply, 200, ProvisioningStatusResponse, { workspaceId, ...status });
+    },
+  );
+
+  /** Discovery: the newest available version of each module, for any signed-in user. */
+  app.get('/v1/catalog/modules', async (request, reply) => {
+    const a = await auth(request);
+    const rows = await withContext(pool, { userId: a.session.userId }, (tx) =>
+      tx.query<{ module_id: string; name: string; category_key: string; kind: string; version: string }>(
+        `SELECT mv.module_id, mv.name, mv.category_key, m.kind, mv.version
+           FROM app.module_versions mv JOIN app.modules m ON m.id = mv.module_id
+          WHERE mv.status = 'available'`,
+      ),
+    );
+    const latest = new Map<string, (typeof rows.rows)[number]>();
+    for (const r of rows.rows) {
+      const current = latest.get(r.module_id);
+      if (!current || compareVersions(r.version, current.version) > 0) latest.set(r.module_id, r);
+    }
+    const items = [...latest.values()]
+      .sort((x, y) => x.module_id.localeCompare(y.module_id))
+      .map((r) => ({
+        moduleId: r.module_id,
+        name: r.name,
+        category: r.category_key,
+        kind: r.kind as 'horizontal' | 'vertical' | 'adapter',
+        version: r.version,
+        status: 'available' as const,
+      }));
+    return send(reply, 200, CatalogPage, { items });
+  });
+
+  /** Founder view: every module version and its status. Platform administrators only. */
+  app.get('/v1/platform/catalog', async (request, reply) => {
+    const a = await auth(request);
+    if (!(await isPlatformAdmin(a.session.userId))) {
+      throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    }
+    const rows = await withContext(pool, { userId: a.session.userId }, (tx) =>
+      tx.query<{
+        module_id: string;
+        name: string;
+        category_key: string;
+        kind: string;
+        version: string;
+        status: string;
+      }>(
+        `SELECT mv.module_id, mv.name, mv.category_key, m.kind, mv.version, mv.status
+           FROM app.module_versions mv JOIN app.modules m ON m.id = mv.module_id
+          ORDER BY mv.module_id, mv.version`,
+      ),
+    );
+    const items = rows.rows.map((r) => ({
+      moduleId: r.module_id,
+      name: r.name,
+      category: r.category_key,
+      kind: r.kind as 'horizontal' | 'vertical' | 'adapter',
+      version: r.version,
+      status: r.status as 'proposed' | 'in_development' | 'tested' | 'available' | 'deprecated' | 'retired',
+    }));
+    return send(reply, 200, PlatformCatalogPage, { items });
+  });
+
+  app.get('/v1/workspaces/:workspaceId/modules', async (request, reply) => {
+    const a = await auth(request);
+    const body = await inWorkspace(request, a, async (tx, actor) => {
+      await getWorkspace(tx, actor);
+      const rows = await tx.query<{
+        module_id: string;
+        module_version: string;
+        status: string;
+        config: Record<string, unknown>;
+      }>(`SELECT module_id, module_version, status, config FROM app.module_installations ORDER BY module_id`);
+      return {
+        items: rows.rows.map((r) => ({
+          moduleId: r.module_id,
+          version: r.module_version,
+          status: r.status as 'installing' | 'active' | 'disabled' | 'failed' | 'retired',
+          config: r.config,
+        })),
+      };
+    });
+    return send(reply, 200, WorkspaceModulesPage, body);
+  });
+
+  /** Module commands run as the workspace actor the server resolves; the module engine checks the role. */
+  const moduleActor = (request: FastifyRequest, a: AuthenticatedRequest) =>
+    inWorkspace(request, a, (_tx, actor) => Promise.resolve(actor));
+
+  app.post(
+    '/v1/workspaces/:workspaceId/modules/install',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const key = idempotencyKey(request);
+      const { workspaceId } = WorkspaceIdParams.parse(request.params);
+      const body = InstallModulesRequest.parse(request.body);
+      const actor = await moduleActor(request, a);
+      const result = await installModules(
+        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
+        actor,
+        {
+          idempotencyKey: key,
+          correlationId: request.id,
+          modules: body.modules,
+        },
+      );
+      const changed = (result.body as { changed: string[] }).changed;
+      return send(reply, 200, InstallModulesResponse, { changed, replayed: result.replayed });
+    },
+  );
+
+  app.post(
+    '/v1/workspaces/:workspaceId/modules/:moduleId/:action',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const key = idempotencyKey(request);
+      const { workspaceId, moduleId, action } = ModuleActionParams.parse(request.params);
+      const actor = await moduleActor(request, a);
+      const result = await transitionModule(
+        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
+        actor,
+        {
+          idempotencyKey: key,
+          correlationId: request.id,
+          module: moduleId,
+          action,
+        },
+      );
+      return send(
+        reply,
+        200,
+        ModuleStateResponse,
+        result.body as { module: string; status: 'installing' | 'active' | 'disabled' | 'failed' | 'retired' },
+      );
+    },
+  );
+
+  app.put(
+    '/v1/workspaces/:workspaceId/modules/:moduleId/configuration',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const key = idempotencyKey(request);
+      const { workspaceId, moduleId } = ModuleParams.parse(request.params);
+      const body = ConfigureModuleRequest.parse(request.body);
+      const actor = await moduleActor(request, a);
+      const result = await configureModule(
+        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
+        actor,
+        {
+          idempotencyKey: key,
+          correlationId: request.id,
+          module: moduleId,
+          overrides: body.overrides,
+        },
+      );
+      return send(
+        reply,
+        200,
+        ConfigureModuleResponse,
+        result.body as { module: string; config: Record<string, unknown> },
+      );
+    },
+  );
+
+  app.post(
+    '/v1/workspaces/:workspaceId/modules/:moduleId/upgrade',
+    { config: { rateLimit: RATE.sensitive } },
+    async (request, reply) => {
+      const a = await auth(request);
+      const key = idempotencyKey(request);
+      const { workspaceId, moduleId } = ModuleParams.parse(request.params);
+      const body = UpgradeModuleRequest.parse(request.body);
+      const actor = await moduleActor(request, a);
+      const result = await upgradeModule(
+        contextScope(pool, { tenantId: actor.tenantId, workspaceId, userId: actor.userId }),
+        actor,
+        {
+          idempotencyKey: key,
+          correlationId: request.id,
+          module: moduleId,
+          toVersion: body.toVersion,
+        },
+      );
+      return send(
+        reply,
+        200,
+        UpgradeModuleResponse,
+        result.body as { module: string; version: string; removedOverrides: string[] },
+      );
+    },
+  );
 
   return app;
 }
