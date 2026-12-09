@@ -10,6 +10,7 @@ Last update: 2026-12-09. Follow the Project Synchronization Protocol (`docs/coor
 - **Branch model (FI-0019, `docs/coordination/PROTOCOL.md` §2a):**
   - `dev` is the active development branch. All coding happens there. It was created from `claude/f1-api-179683475822890` at `d5b038c`.
   - `push` is the release candidate, which the Founder may put on `main`. It starts equal to `main` (`e673b3f`). Claude Code moves it forward only after all gates pass and an independent review.
+  - `project-dev-1` (F3, from `claude/project-thread-fgto52`) and `project-dev-2` (F4, from `claude/project-thread-rnzj5f`) are the stopped Phase 03 and Phase 04 coding branches. Claude Code takes them over after F2 (TASK-0022). They reach `push` only through `dev`.
   - Never push to `main`.
 - **Approved state (`main`):** F0 foundation and fixes (PR #2), Amendment V2.1 and Git governance (PR #1), and the F1 schema, core libraries and Synchronization Protocol (PR #3, merged 2026-12-09T16:42:41Z). The independent security review of that work is still open (TASK-0010).
 - **Phase:** Amendment Phase 01, i.e. F0 + F1. **F1 implementation is complete; verdict NOT READY** only because the independent security review (TASK-0010) has not run.

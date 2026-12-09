@@ -43,12 +43,14 @@ Sections 1–8 implement the **Project Synchronization Protocol** (ADR-0017). Se
 
 > Founder (verbatim): "Prvo mi preimenuj grane u dev branch i push branch. Dev branch sluzi za kodiranje, a push branch cu ja znati da smije na main"
 
-| Branch                | Purpose                                                            | Who writes it                                        |
-| --------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
-| `main`                | Approved releases                                                  | Founder only                                         |
-| `push`                | Release candidate: what the Founder may put on `main`              | Claude Code, only through the promotion step below   |
-| `dev`                 | Coding; all ongoing work, gates may be red, reviews may be pending | Claude Code (and sessions the Founder assigns to it) |
-| `claude/coordination` | Task registry (§9); unchanged                                      | any agent, registry files only                       |
+| Branch                | Purpose                                                                                   | Who writes it                                          |
+| --------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `main`                | Approved releases                                                                         | Founder only                                           |
+| `push`                | Release candidate: what the Founder may put on `main`                                     | Claude Code, only through the promotion step below     |
+| `dev`                 | Coding; all ongoing work, gates may be red, reviews may be pending                        | Claude Code (and sessions the Founder assigns to it)   |
+| `project-dev-1`       | Coding of Phase 03 / F3 (business modules); was `claude/project-thread-fgto52` (FI-0021)  | the Phase 03 session; Claude Code after F2 (TASK-0022) |
+| `project-dev-2`       | Coding of Phase 04 / F4 (digital workforce); was `claude/project-thread-rnzj5f` (FI-0021) | the Phase 04 session; Claude Code after F2 (TASK-0022) |
+| `claude/coordination` | Task registry (§9); unchanged                                                             | any agent, registry files only                         |
 
 **Promotion `dev` → `push`.** Claude Code moves `push` forward to a `dev` commit only when all of these hold for that exact commit, and records the evidence in `docs/PROJECT_STATUS.md` and the registry:
 
@@ -60,7 +62,8 @@ The step is a fast-forward only (`git push origin <commit>:push`); never a force
 
 **Other branches.**
 
-- Sessions on their own branches (`claude/project-thread-*`) keep them until the Founder decides otherwise. Their work reaches `push` only through `dev`.
+- `project-dev-1` (F3) and `project-dev-2` (F4) reach `push` only through `dev`, merged when their phase's entry gate allows it (F3 and F4 depend on F2). Their sessions push only to their own `project-dev-*` branch. The Founder stopped both sessions on 2026-12-09 (FI-0021); Claude Code takes them over after F2 (TASK-0022).
+- `claude/project-thread-fgto52` and `claude/project-thread-rnzj5f` are superseded by `project-dev-1` and `project-dev-2` (same commits); nobody continues on them.
 - Old branches (`claude/f1-api-179683475822890`, `claude/f1-core-17968332289400`, `claude/model-opus-70bb9x`) stay until the Founder approves deleting them (TASK-0018). Agents never delete branches.
 
 ## 3. Start of every task (Claude Code)
