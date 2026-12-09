@@ -8,6 +8,15 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0037 — Finish F2, then F3 and F4; restore the toolset; review and fix the F2 code
+
+- **Received:** 2026-12-09, 21:09Z–21:15Z (approximate), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6` (branch `claude/f2-kod-zavrsavanje-3u61c1`), directly from the Founder, in three messages:
+  - "Ovako. Istrazi mi sta je zadnje napravljeno u ovom kodu, ako nemas nista nastavi tamo gdje si stao da f2 i idemo sloziti f2 kod do kraja, pa idemo do f3 i na kraju f4"
+  - "Restore and activate the F2 V2.1 development toolset: Feature Dev, Frontend Design, Design Superpowers, Fastify Skill, Context7, Playwright and GitHub. Load all existing repository skills, plugins, agents, hooks and permanent instructions. Verify availability and continue from the last completed milestone. Do not repeat completed work."
+  - "Ovako. Ne dupliciras posao ali popravi ako je sta sjebano jer je haiku programirao a ne vjerujem mu bas"
+- **Reading (Claude Code):** continue F2 from the last pushed milestone (slice 5, `2b86a23`), review slices 2–5 because the Founder does not trust the session that wrote them, fix defects without rewriting working code, finish F2, then F3 and F4 (TASK-0022). The listed plugins exist in the Anthropic plugin directory but are not enabled on the account; the Founder enables them on claude.ai. Context7's host is blocked by the environment's network policy.
+- **Tasks:** TASK-0013 (F2), TASK-0022 (F3/F4 takeover)
+
 ### FI-0036 — Resume Phase 05 on a branch named `f5`; F5–F8 open-source guide
 
 - **Received:** 2026-12-09T20:17:29Z, project chat, relayed to the Phase 05 thread `xmpdzl`, with the attachment "SaaS_Prototype_F5_F8_Open_Source_Integration_Guide.pdf"
