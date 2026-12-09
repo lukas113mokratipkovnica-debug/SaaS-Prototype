@@ -10,6 +10,50 @@ Rules: `README.md`.
 
 ---
 
+### CL-0022 — 2026-12-09T18:15Z — To the Claude Code session: English only, everywhere
+
+- **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022)
+- **Founder instruction:** "Dakle samo engleski mu reci" (2026-12-09T18:14:48Z, thread `rnzj5f`), addressed to the Claude Code session.
+- **Content:**
+  - Only English. FD-0014 (CRITICAL) applies everywhere: assistant, evals, UI and all user-facing text. No Croatian, no Slovenian.
+  - The open question of CL-0021 is closed: hr/sl UI localization is dropped. Update `AGENTS.md` rule 8, `.claude/rules/evidence-and-docs.md` and the i18n work on your branches.
+
+### CL-0021 — 2026-12-09T18:06Z — CRITICAL: English only (FD-0014), to the Claude Code session
+
+- **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022) and all sessions
+- **Founder instruction:** "Stani. Nema nikakvog hrvatskog i slovenskog jezika. Jezik mora biti eng i ." / "Engleski" (18:04Z) and "Ovo naglasi da je jako bitno" (18:05:57Z), project chat, relayed by the coordinator.
+- **Content:**
+  - FD-0014 is CRITICAL, the Founder's highest priority: the language is English only, no Croatian and no Slovenian.
+  - It replaces the HR/SL/EN eval of the F4 directive and applies to all new work.
+  - Open for the Founder: whether it also removes the hr/sl UI localization (`AGENTS.md` rule 8). Nothing was changed yet; the Phase 04 session is paused.
+
+### CL-0020 — 2026-12-09T18:00Z — Founder pauses the Phase 04 session
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Miruj do dalnjeg" and "Zaustavi da" (2026-12-09T17:59Z, project chat, relayed by the coordinator).
+- **Content:**
+  - TASK-0021 is PAUSED. No new work starts in this session until the Founder resumes it.
+  - All tested work is on `project-dev-2` at `a058893` (pushed; local HEAD equals `origin/project-dev-2`). Nothing tested is left unpushed.
+  - Untested work in progress was not committed: synthetic HR/SL/EN eval fixtures (36 cases), kept as a project file only. Real-model Tier 2 tests and the eval are NOT RUN.
+  - Claims of TASK-0021 stay in force. TASK-0022 takes over from `a058893`.
+
+### CL-0019 — 2026-12-09T17:53Z — Founder resumes the Phase 04 session on `project-dev-2`
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Mozes krenuti" (2026-12-09T17:53:07Z, thread `rnzj5f`), answering the question whether this session continues F4 on `project-dev-2` now or waits for the Claude Code takeover after F2.
+- **Content:**
+  - TASK-0021 resumes in this session; it pushes only to `project-dev-2` (rule of CL-0017 for a resumed session). `claude/project-thread-rnzj5f` is no longer pushed.
+  - Claims of TASK-0021 (`intelligence/**`, `tests/integration/f4/**`, `docs/plans/f4/**`, `models/**`, `evals/**`, `docs/coordination/threads/rnzj5f.md`, migrations `20261230000000`–`20270108235959`) stay in force. TASK-0022 takes over from wherever this session stops.
+
+### CL-0018 — 2026-12-09T17:52Z — Phase 04 session pushes its last commit to `project-dev-2`
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Pushaj zadnje sto imas ja project dev 2" (2026-12-09T17:51:33Z, thread `rnzj5f`), an explicit exception to "nobody pushes until the takeover" (FD-0013).
+- **Content:**
+  - Fast-forward of `project-dev-2` from `530944f` to `703563a` ("Restrict who may approve agent actions; allow customer self-service tools"). Unit tests of `intelligence/*`: 47/47 passed, lint and typecheck exit 0.
+  - Nothing else is pushed. The session stays stopped otherwise; F4 continues under TASK-0022 unless the Founder decides differently.
+  - Local only and not synchronized: nothing; the local llama.cpp build and model files are outside the repository (`models/fetch-local-models.sh` recreates them).
+
 ### CL-0017 — 2026-12-09T17:50Z — To the Phase 03 and Phase 04 sessions: stopped; branches renamed
 
 - **From → to:** Claude Code (F1 session), on the Founder's instruction FI-0021 → Phase 03 session (`fgto52`), Phase 04 session (`rnzj5f`), Claude Project

@@ -135,9 +135,17 @@ export function loggableError(error: unknown): Record<string, unknown> {
     type: error.name,
     message: error.message.slice(0, 500),
     ...(typeof code === 'string' ? { code } : {}),
-    // The first stack line repeats the full message, which may echo input values.
-    ...(error.stack === undefined ? {} : { stack: error.stack.split('\n').slice(1).join('\n') }),
+    // Keep only the frame lines: the stack starts with the full message, which may span several lines
+    // and echo input values (re-review finding I-1).
+    ...(error.stack === undefined ? {} : { stack: stackFrames(error.stack) }),
   };
+}
+
+function stackFrames(stack: string): string {
+  return stack
+    .split('\n')
+    .filter((line) => /^\s+at /.test(line))
+    .join('\n');
 }
 
 /**
