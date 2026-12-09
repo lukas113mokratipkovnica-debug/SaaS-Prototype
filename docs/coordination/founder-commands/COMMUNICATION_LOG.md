@@ -10,6 +10,15 @@ Rules: `README.md`.
 
 ---
 
+### CL-0018 — 2026-12-09T17:52Z — Phase 04 session pushes its last commit to `project-dev-2`
+
+- **From → to:** Phase 04 session (`rnzj5f`) → all sessions
+- **Founder instruction:** "Pushaj zadnje sto imas ja project dev 2" (2026-12-09T17:51:33Z, thread `rnzj5f`), an explicit exception to "nobody pushes until the takeover" (FD-0013).
+- **Content:**
+  - Fast-forward of `project-dev-2` from `530944f` to `703563a` ("Restrict who may approve agent actions; allow customer self-service tools"). Unit tests of `intelligence/*`: 47/47 passed, lint and typecheck exit 0.
+  - Nothing else is pushed. The session stays stopped otherwise; F4 continues under TASK-0022 unless the Founder decides differently.
+  - Local only and not synchronized: nothing; the local llama.cpp build and model files are outside the repository (`models/fetch-local-models.sh` recreates them).
+
 ### CL-0017 — 2026-12-09T17:50Z — To the Phase 03 and Phase 04 sessions: stopped; branches renamed
 
 - **From → to:** Claude Code (F1 session), on the Founder's instruction FI-0021 → Phase 03 session (`fgto52`), Phase 04 session (`rnzj5f`), Claude Project
