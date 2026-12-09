@@ -1,7 +1,6 @@
 // A minimal TCP fault proxy for failure-injection tests (F5-06): latency, refused connections and
-// cut connections between a pool and PostgreSQL. Same fault model as Toxiproxy's `latency` toxic
-// and proxy disable (see docs/coordination/source-research/F05/F5-06-fault-injection); written here
-// because a few lines of `node:net` avoid a Docker-only dependency in tests.
+// cut connections between a pool and PostgreSQL. A few lines of `node:net` avoid a Docker-only
+// dependency in tests.
 import type { AddressInfo, Socket } from 'node:net';
 import { createConnection, createServer } from 'node:net';
 

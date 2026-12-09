@@ -1,6 +1,6 @@
 # F5 — Self-Healing Engine: what is built and where
 
-Branch `f5`. Source package: `docs/coordination/source-research/F05/` (F05-SR-01). Decision: [ADR-0050](ADR-0050-durable-execution-on-postgresql.md).
+Built on branch `f5`, merged into the `dev` line by FOUNDER instruction. Decision: [ADR-0050](ADR-0050-durable-execution-on-postgresql.md).
 
 | Component | Built                                                                                                                                                                                                        | Code                                                                 | Tests                                                |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------- |
