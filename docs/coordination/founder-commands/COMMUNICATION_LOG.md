@@ -10,6 +10,26 @@ Rules: `README.md`.
 
 ---
 
+### CL-0009 — 2026-12-09T16:47Z — Branches deleted after merge; work re-homed
+
+- **From → to:** the Founder → Claude Code (F1 session), plus GitHub state
+- **Content:**
+  - After PR #3 and PR #4 were merged, both source branches were deleted on GitHub. In the session the Founder wrote (verbatim): "ja sam ih slucajno obrisao" ("I deleted them by accident").
+  - Before Claude Code noticed, its push at about 16:45Z re-created `claude/f1-core-17968332289400` (`d445bbf`). That branch is superseded and stays untouched; deleting it is the Founder's call (Q-7).
+  - Force-pushing is not allowed, so the unmerged work continues on **`claude/f1-api-179683475822890`** (`758d745`), based on `main` at `95ed049`. Its content equals `d445bbf`, plus a status update.
+  - `claude/coordination` was re-created from `main` at `e673b3f` at 16:47Z, as the protocol requires a dedicated coordination branch.
+  - Nothing was lost: every commit is in `main` or on the new branches.
+
+### CL-0008 — 2026-12-09T16:44:47Z — Founder merged PR #4 (task registry)
+
+- **From:** the Founder, on GitHub
+- **Content:** PR #4 (`claude/coordination` → `main`) merged as `e673b3f`. The registry is now also on `main`.
+
+### CL-0007 — 2026-12-09T16:42:41Z — Founder merged PR #3 (F1 core)
+
+- **From:** the Founder, on GitHub
+- **Content:** PR #3 (`claude/f1-core-17968332289400` → `main`) merged as `95ed049`. It contains the F1 schema, the core libraries and the Synchronization Protocol, through `763db40`. The independent security review (TASK-0010) had not happened before the merge and is still open.
+
 ### CL-0006 — 2026-12-09T16:38Z — Founder Command Center created
 
 - **From → to:** Claude Code (F1 session) → all agents
