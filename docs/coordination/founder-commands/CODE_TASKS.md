@@ -4,24 +4,53 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
-### TASK-0024 — English-only application: delete Croatian and Slovenian
+### TASK-0025 — Phase 05 / F5a: durable execution core (queue, state machine, lease + fencing, checkpoint, outbox/inbox)
 
-- **Created:** 2026-12-09T18:23Z
-- **Founder instruction:** FI-0023 / FD-0014 ("HRVATSKI I SLOVENSKI SE BRISE"), clarified by FI-0025 ("Mislio sam na jezik u aplikaciji. English only")
-- **Assigned agent:** Claude Code
-- **Phase:** cross-phase (F1 rules now; F3 and F4 branches at takeover)
-- **Priority:** P0 (CRITICAL per FD-0014)
-- **Dependencies:** none for `dev`; `project-dev-1` and `project-dev-2` content at takeover (TASK-0022)
+- **Created:** 2026-12-09T18:45Z
+- **Founder instruction:** FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
+- **Assigned agent:** Claude Code, project thread `xmpdzl` (Founder-approved parallel session, like FD-0010). Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Phase:** F5 (Amendment Phase 05), reduced scope F5a, started before the F2–F4 gates
+- **Priority:** P2 behind F2 (TASK-0013) and F3/F4 (TASK-0022); P1 for its own thread
+- **Dependencies:** F1 core (`dev`); no F3/F4 internals. Path and branch answer from the Claude Code session (TASK-0022) before any code edit.
 - **Acceptance criteria:**
-  - `AGENTS.md` rule 8 and `.claude/rules/evidence-and-docs.md` say the application is English only; no hr/sl localization requirement remains in rules, agents, skills or docs.
-  - Every hr/sl locale file, translation, language option and hr/sl test is deleted on `dev`, `project-dev-1` and `project-dev-2` (F4 model registry language lists, eval wording).
-  - Reports to the Founder stay in Croatian (FI-0025).
-  - `pnpm run verify` passes on each branch touched.
-- **Status:** ASSIGNED
-- **Progress updates:** none yet
+  - Durable task state machine (queued, running, retry_wait, succeeded, failed, cancelled, unknown_outcome) on PostgreSQL; every transition atomic, idempotent, authorized, audited; deadline, retry budget, max steps, cancellation, priority, correlation ID, workspace scope, policy version; bounded exponential backoff with jitter, fair tenant limits, DLQ with controlled replay; no infinite retry.
+  - One primary lease per critical task: atomic acquire/renew/revoke/transfer, monotonic fencing token, database time; the effect transaction locks and checks tenant, holder, status, token, expiry and policy; a stale holder cannot write after takeover.
+  - Durable, minimal, versioned, tenant-scoped checkpoint with integrity check; no secrets.
+  - Transactional outbox, dedup inbox, idempotency keys scoped to workspace and operation; crash-before/after-commit tests; unknown outcome of an irreversible action escalates, never blind retry.
+  - Decision PostgreSQL vs Temporal recorded as an ADR.
+  - Forced RLS, cross-tenant negative tests; `pnpm run verify` and `pnpm run test:integration` pass; English only.
+  - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
+- **Status:** IN_PROGRESS (registration and coordination; code waits for the Claude Code session's path answer)
+- **Progress updates:**
+  - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
 - **Verified results:** none yet
 - **Commits / PRs:** none yet
-- **Claimed paths:** `AGENTS.md`, `.claude/rules/**`, `.claude/agents/**`, `.claude/skills/**` (language lines only), docs that mention hr/sl
+- **Claimed paths:** none yet. Proposed (pending the Claude Code session): a new top-level package for the execution core, migrations `20270109000000`–`20270118235959`, ADRs `ADR-0050`–`ADR-0059`, `tests/integration/f5/**`, `docs/coordination/threads/xmpdzl.md`.
+
+### TASK-0024 — English-only application: delete Croatian and Slovenian (Amendment V2.2)
+
+- **Created:** 2026-12-09T18:23Z
+- **Founder instruction:** FI-0023 / FD-0014 ("HRVATSKI I SLOVENSKI SE BRISE"), clarified by FI-0025 ("Mislio sam na jezik u aplikaciji. English only"); made permanent and extended by FI-0026 / FD-0015 (English-Only Amendment V2.2)
+- **Assigned agent:** Claude Code
+- **Phase:** cross-phase (F1 rules now; F3 and F4 branches)
+- **Priority:** P0 (CRITICAL per FD-0014, FD-0015)
+- **Dependencies:** none
+- **Acceptance criteria:**
+  - `AGENTS.md` rule 8, `CLAUDE.md`, `.claude/rules/` and the specifications index say English is the only application language; no hr/sl localization requirement remains in rules, agents, skills or docs. Historical specification passages are marked superseded, not edited.
+  - `en` is the only supported locale in the contracts and in every implementation on `dev`, `project-dev-1` and `project-dev-2` (F4 model registry language lists, eval wording, assistant locale).
+  - An automated check covers source, configuration, assistant configuration and supported locales.
+  - Existing business data is preserved (no row deleted or translated).
+  - Reports to the Founder stay in Croatian (FI-0025).
+  - `pnpm run verify` passes on each branch touched; integration tests pass where the database changes.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T18:36Z Claude Code: `dev` done at `1ea77aa` (amendment kept verbatim, superseded passages listed as I-14, ADR-0019, `.claude/rules/english-only.md`, `SUPPORTED_LOCALES = ['en']`, `Content-Language: en`, `pnpm run check:language` and a unit test that scans every tracked file). `project-dev-1` merged `dev` at `8fba2f5` (scan clean). Next: F4 on `project-dev-2`, under the narrow claim in `SHARED_TASKS.md` (CL-0023).
+  - 2026-12-09T18:36Z Claude Code: `AGENTS.md` rule 8, `.claude/rules`, `frontend-engineer` agent, ADR-0010, INTEGRATIONS and BACKLOG worded English-only at `13f0e2c`.
+- **Verified results:**
+  - `dev` `1ea77aa`: `pnpm run verify` exit 0 (246 unit tests, 213/213 hook selftest); `pnpm run test:integration` exit 0 (102/102); `node scripts/check-english-only.mjs` exit 0 ("176 files, no findings"); `sha256sum -c SHA256SUMS` OK for all specification files.
+  - `project-dev-1` `8fba2f5`: `pnpm run verify` exit 0 (264 unit tests); `pnpm run test:integration` exit 0 (173/173); `check-english-only` exit 0 ("236 files, no findings").
+- **Commits / PRs:** `13f0e2c`, `1ea77aa` on `dev`; `8fba2f5` on `project-dev-1` (no PR)
+- **Claimed paths:** `AGENTS.md`, `CLAUDE.md`, `.claude/rules/**`, `.claude/agents/**`, `.claude/skills/**` (language lines only), `docs/specifications/README.md`, `docs/specifications/SHA256SUMS`, `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt`, `scripts/check-english-only.mjs`, `scripts/lib/english-only.*`, `tests/unit/english-only.test.ts`, docs that mention hr/sl; on `project-dev-2` only the language lines listed in `SHARED_TASKS.md`
 
 ### TASK-0023 — Task-effort router (max for demanding prompts, medium for simple ones)
 

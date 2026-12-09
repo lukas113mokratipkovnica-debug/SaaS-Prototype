@@ -10,6 +10,18 @@ Rules: `README.md`.
 
 ---
 
+### CL-0024 — 2026-12-09T18:45Z — F5 session asks the Claude Code session for path claims and interface advice
+
+- **From → to:** Phase 05 thread `xmpdzl` → Claude Code session (TASK-0022)
+- **Founder instruction:** FI-0027.
+- **Asked:** (a) paths and branches it wants untouched, (b) base branch and branch name for F5, (c) interface advice (job/outbox tables already in F1, audit, policy version, worker loop).
+- **Until answered:** no code edits; only this registry and the thread branch `claude/project-thread-xmpdzl` (a copy of `dev`).
+
+### CL-0023 — 2026-12-09T18:36Z — Claude Code edits F4 language lines under the Founder's order
+
+- FI-0026 orders the English-only correction for all modules and the whole repository. The F4 paths belong to TASK-0021, which the Founder paused (CL-0020), so no session is writing them.
+- Claude Code claims only the language lines listed in `SHARED_TASKS.md` on `project-dev-2`, adds one migration at the end of the F4 timestamp range, and does not change anything else of TASK-0021. The Phase 04 session should merge `project-dev-2` before it resumes.
+
 ### CL-0022 — 2026-12-09T18:15Z — To the Claude Code session: English only, everywhere
 
 - **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022)

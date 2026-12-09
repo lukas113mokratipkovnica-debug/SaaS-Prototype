@@ -9,6 +9,19 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0015 — CRITICAL, permanent: English-Only Amendment V2.2
+
+- **Date:** 2026-12-09
+- **Source:** FI-0026 (verbatim there) and the amendment text in `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt`
+- **Decision:**
+  - English is the sole supported application language; `en` is the only locale. It applies to interfaces, digital assistants, notifications, templates, modules, manifests, seeds, configuration and documentation, permanently and in all phases.
+  - No Croatian, Slovenian or other locale, locale selector, translation pack or multilingual feature unless the Founder authorizes it.
+  - Conflicting passages of the historical specifications are marked superseded; the originals are kept.
+  - Existing business data, customer content, legal records, licenses and third-party material are never deleted or translated automatically.
+  - Never automatically merge or push into `main`.
+- **Refines:** FD-0014. **Interpretation** (Claude Code; the Founder can correct it): FD-0014's "HRVATSKI I SLOVENSKI SE BRISE" applies to platform-owned code, configuration, tests and docs; stored rows are kept, as the amendment requires.
+- **Implemented by:** ADR-0019, TASK-0024
+
 ### FD-0014 — CRITICAL: English is the only language
 
 - **Priority:** CRITICAL, highest priority. Founder's emphasis, verbatim: "Ovo naglasi da je jako bitno" (2026-12-09T18:05:57Z).

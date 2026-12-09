@@ -8,6 +8,21 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0027 — Start Phase 05 (F5) now, reduced scope; ask the Claude Code session what not to touch
+
+- **Received:** 2026-12-09T18:39:20Z, project thread `xmpdzl` (Claude project session), directly from the Founder
+- **Verbatim:** "Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete"
+- **Context:** answer to the project coordinator's proposal (2026-12-09T18:37Z): start F5 now on a separate branch, limited to the parts that do not depend on F3/F4 (durable task queue and state machine, lease and fencing, checkpoint, outbox/inbox dedup, failure-injection tests); supervisors, health engine, panels and anything bound to F3/F4 internals wait. The Phase 05 directive was given at 18:35:46Z as the project file `SaaS_Prototype_Faza_05.txt` (Croatian; not committed here because of the English-only check; summary goes into the F5 ADR).
+- **Tasks:** TASK-0025
+
+### FI-0026 — CRITICAL: English-Only Amendment V2.2
+
+- **Received:** 2026-12-09, before 18:34Z (exact minute not recorded), F1 session (Claude Code), directly from the Founder, with the attached amendment
+- **Verbatim:** "Integrate the attached English-Only Amendment V2.2 immediately. Audit the entire repository and remove all conflicting Croatian, Slovenian and multilingual implementation requirements. English must be the sole supported application language. Apply this correction to all interfaces, digital assistants, notifications, templates, modules, configurations and documentation. Update CLAUDE.md, AGENTS.md, permanent engineering rules and project specifications. Preserve existing business data and functional components. Verify the changes through appropriate tests. Register this Founder decision, update PROJECT_STATUS.md and HANDOFF.md, and publish verified changes to the current development branch. Never automatically merge or push into main. Continue the assigned development phase under the corrected specification."
+- **Attachment:** `docs/specifications/SaaS_Prototype_English_Only_Amendment_V2_2.txt` (verbatim, checksum in `SHA256SUMS`)
+- **Decision:** FD-0015
+- **Tasks:** TASK-0024
+
 ### FI-0025 — English only means the application's language
 
 - **Received:** 2026-12-09T18:22Z, F1 session (Claude Code), directly from the Founder
