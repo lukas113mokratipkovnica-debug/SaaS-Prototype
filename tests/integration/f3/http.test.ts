@@ -3,7 +3,7 @@
 // as app_runtime. Each route group has a positive test and unauthenticated, unauthorized,
 // cross-tenant or not-entitled twins. SYNTHETIC TEST DATA ONLY. Fails, never skips, without a DB.
 import { randomUUID } from 'node:crypto';
-import { buildApp, businessModules, createOidcLogin, loadApiConfig } from '@saas/api';
+import { buildApp, businessModules, createOidcLogin, loadApiConfig, productionBusinessModules } from '@saas/api';
 import { createSession, csrfTokenFor, provisionUser, type VerifiedLogin } from '@saas/identity';
 import type { EntitlementGate } from '@saas/module-kernel';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
@@ -424,5 +424,43 @@ describe('support access over HTTP', () => {
       body: { sku: `S-${suffix()}`, kind: 'product', name: 'Support item', priceMinor: 1, currency: 'EUR' },
     });
     expect(write.statusCode).toBe(403);
+  });
+});
+
+describe('the routes server.ts mounts: F3 behind the F2 production entitlement gate', () => {
+  it('refuses a module that has no active installation under an active plan', async () => {
+    const prod = await buildApp({
+      config: loadApiConfig({
+        APP_ENV: 'test',
+        NODE_ENV: 'test',
+        DATABASE_URL: requireEnv('DATABASE_URL'),
+        API_PUBLIC_ORIGIN: API_ORIGIN,
+        WEB_ORIGIN,
+        OIDC_ISSUER: ISSUER,
+        OIDC_CLIENT_ID: 'f3-http-test',
+      }),
+      pool: runtimePool,
+      logger: false,
+      modules: productionBusinessModules(),
+      oidc: createOidcLogin({
+        issuer: new URL(ISSUER),
+        clientId: 'f3-http-test',
+        redirectUri: `${API_ORIGIN}/cb`,
+        allowInsecure: false,
+      }),
+    });
+    try {
+      // Workspace "a" works under the test gate above, but has no installation in the module engine.
+      const res = await prod.inject({
+        method: 'GET',
+        url: `${a.base}/catalog/items`,
+        headers: { cookie: a.owner.cookie },
+        remoteAddress: a.owner.ip,
+      });
+      expect(res.statusCode).toBe(403);
+      expect(errorOf(res).details?.reason).toBe('module_not_enabled');
+    } finally {
+      await prod.close();
+    }
   });
 });

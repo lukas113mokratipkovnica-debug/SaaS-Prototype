@@ -1,6 +1,7 @@
 import { ConfigError, describeConfig } from '@saas/config';
 import { createPool } from '@saas/db';
 import { buildApp } from './app.js';
+import { productionBusinessModules } from './business.js';
 import { allowInsecureIssuer, loadApiConfig } from './config.js';
 import { createOidcLogin } from './oidc.js';
 
@@ -15,7 +16,8 @@ async function main(): Promise<void> {
     redirectUri: new URL('/v1/auth/callback', config.API_PUBLIC_ORIGIN).toString(),
     allowInsecure: allowInsecureIssuer(config),
   });
-  const app = await buildApp({ config, pool, oidc });
+  // The F3 business modules, each behind the F2 production entitlement gate.
+  const app = await buildApp({ config, pool, oidc, modules: productionBusinessModules() });
   app.log.info({ config: describeConfig(config) }, 'starting');
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
