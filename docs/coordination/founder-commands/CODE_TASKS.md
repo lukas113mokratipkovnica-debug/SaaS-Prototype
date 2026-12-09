@@ -123,6 +123,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Independent review of security-critical code before promotion to `push`.
 - **Status:** IN_PROGRESS (F3 part, brought forward by FI-0022; F4 part still waits for F2)
 - **Progress updates:**
+  - 2026-12-09T22:40Z ENGINEER (Claude Code) → FOUNDER: FI-0043 review fixes on `dev` = `4bcefc7`: F3 R1 (`a6d0607`); F4 F-1–F-7, F-9, F-10 (`4bcefc7`), F-12 (`bf71dea`), F-13 (`9df315f`). verify exit 0 (361), integration exit 0 (251/251, F4 30/30). Open: F-8, F-11 (Founder). UNDER_REVIEW: independent re-review running.
   - 2026-12-09T18:45Z Claude Code: on `project-dev-1`, `/v1` adapters for Workflow A and B written (`apps/api/src/business.ts`, contracts in `packages/contracts/src/business.ts`, `DomainError` → HTTP in `errors.ts`); HTTP tests in progress. Not mounted in `server.ts` (no entitlement adapter until F2). FD-0014 read: the planned hr/sl/en UI waits for the Founder to confirm the UI language scope.
   - 2026-12-09T18:00Z Claude Code: per FI-0022, F3 takeover starts now, before F2. Plan: merge `dev` into `project-dev-1` (F1 API and review fixes), re-run the F3 gates, then the `/v1` routes for the F3 modules (handoff list in `docs/coordination/threads/fgto52.md`). Entitlements stay on the labelled F3 fixture until F2.
   - 2026-12-09T17:50Z Claude Code: branches created and verified (`project-dev-1` = `530a38c`, `project-dev-2` = `530944f`). Earlier F3 review notes on `project-dev-1` mention "M1 deferral" (commit `530a38c`), which must be read at takeover.

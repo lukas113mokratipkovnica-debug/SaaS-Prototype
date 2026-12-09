@@ -8,6 +8,22 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0044 — Report when ready for F5
+
+- **Received:** 2026-12-09, shortly after 22:34Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder
+- **Verbatim:** "Javi mi se kad si spreman ici na f5" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** finish the F1–F4 fixes (FI-0043), have them reviewed, then report readiness. F5 itself is built by the F5 ENGINEER thread on `f5` (FI-0042, TASK-0025); this session does not write F5 code without coordinating with it.
+- **Tasks:** TASK-0013, TASK-0022, TASK-0025 (coordination only)
+
+### FI-0043 — Fix the F1–F4 code, in order
+
+- **Received:** 2026-12-09, before 22:34Z (exact times not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in two messages
+- **Verbatim:**
+  - "Ovako. Zadatak je bio da popravljamo skripte f1 f2 f3 f4" <!-- english-only: allow verbatim Founder text -->
+  - "Nastavi od f1 do f4" <!-- english-only: allow verbatim Founder text -->
+- **Reading (Claude Code):** fix the findings of the independent reviews of F1, F2/F3 and F4, with negative tests, and push them to `dev`. Done: F1 S1–S5, S7 (`f65d21b`); F2/F3 R1–R8 (`a6d0607`, `bcab598`, `c741872`, `9cbb691`); F4 F-1–F-7, F-9, F-10, F-12, F-13 (`4bcefc7`, `bf71dea`, `9df315f`). Open: S6, S8, F-8, F-11.
+- **Tasks:** TASK-0013, TASK-0022
+
 ### FI-0042 — Start F5 as ENGINEER and report everything
 
 - **Received:** 2026-12-09T22:21:37Z, project thread "Build F5 self-healing engine" (Claude Code ENGINEER session), directly from the Founder
