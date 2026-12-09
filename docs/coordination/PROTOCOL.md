@@ -48,8 +48,8 @@ Sections 1–8 implement the **Project Synchronization Protocol** (ADR-0017). Se
 | `main`                | Approved releases                                                                         | Founder only                                           |
 | `push`                | Release candidate: what the Founder may put on `main`                                     | Claude Code, only through the promotion step below     |
 | `dev`                 | Coding; all ongoing work, gates may be red, reviews may be pending                        | Claude Code (and sessions the Founder assigns to it)   |
-| `project-dev-1`       | Coding of Phase 03 / F3 (business modules); was `claude/project-thread-fgto52` (FI-0021)  | the Phase 03 session; Claude Code after F2 (TASK-0022) |
 | `project-dev-2`       | Coding of Phase 04 / F4 (digital workforce); was `claude/project-thread-rnzj5f` (FI-0021) | the Phase 04 session; Claude Code after F2 (TASK-0022) |
+| `project-dev-1`       | Coding of Phase 03 / F3 (business modules); was `claude/project-thread-fgto52` (FI-0021)  | the Phase 03 session; Claude Code after F2 (TASK-0022) |
 | `claude/coordination` | Task registry (§9); unchanged                                                             | any agent, registry files only                         |
 
 **Promotion `dev` → `push`.** Claude Code moves `push` forward to a `dev` commit only when all of these hold for that exact commit, and records the evidence in `docs/PROJECT_STATUS.md` and the registry:
