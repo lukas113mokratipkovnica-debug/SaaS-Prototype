@@ -8,6 +8,29 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0032 — Selective Code Integration Policy (permanent)
+
+- **Received:** 2026-12-09T19:14Z (approximate), F1/F2 session (Claude Code), directly from the Founder, with an attached policy
+- **Verbatim:** "Integrate the attached Selective Code Integration Policy into CLAUDE.md, AGENTS.md and permanent engineering rules. Apply it across all current and future development phases. Preserve existing functionality and continue development without unnecessary complexity."
+- **Attachment:** `docs/specifications/SaaS_Prototype_Selective_Code_Integration_Policy.txt` on `dev` (verbatim, checksum in `SHA256SUMS`)
+- **Decision:** FD-0017
+- **Tasks:** TASK-0026
+
+### FI-0031 — Product identity: no upstream names in the product
+
+- **Received:** 2026-12-09T19:10Z (approximate), F1/F2 session (Claude Code), directly from the Founder
+- **Verbatim:** "Uredu ali nigdje ne zapisuj da su to uzete skripte i paketi." Asked which scope was meant, the Founder answered: "OVAKO. NE ZAPISUJ Do not expose third-party script names, upstream repositories or integration details in user-facing interfaces, branding or public-facing communications. Present all integrated functionality under the SaaS Prototype identity while preserving mandatory license notices, copyright attribution and internal dependency records."
+- **Decision:** FD-0016 (product-identity point)
+- **Tasks:** TASK-0026
+
+### FI-0030 — Architecture Amendment V2.3: Assembly-First Development Policy
+
+- **Received:** 2026-12-09T19:00Z (approximate), F1/F2 session (Claude Code), directly from the Founder, with the attached amendment (PDF and text, identical wording)
+- **Verbatim:** "Integrate the attached Assembly-First Development Amendment V2.3 into CLAUDE.md, AGENTS.md and permanent engineering rules. Prioritize assembling existing open-source code, systems and AI models over programming from scratch. Implement only missing functionality and necessary integration code. Verify licenses, security and compatibility before integration. Avoid unnecessary dependencies and duplicated systems. Register this Founder decision, synchronize it through GitHub and continue the current development phase under the updated policy. Never automatically merge or push into main."
+- **Attachment:** `docs/specifications/SaaS_Prototype_Reuse_First_Amendment_V2_3.pdf` and `.txt` on `dev` (checksums in `SHA256SUMS`)
+- **Decision:** FD-0016
+- **Tasks:** TASK-0026, TASK-0013
+
 ### FI-0029 — Phase 02 V2.1 directive re-sent in full
 
 - **Received:** 2026-12-09T18:55Z, F1 session (Claude Code), directly from the Founder
