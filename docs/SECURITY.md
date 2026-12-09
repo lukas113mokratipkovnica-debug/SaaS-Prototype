@@ -1,0 +1,55 @@
+# Security
+
+Status: **development foundation only.** Nothing here is production-ready, and no production environment exists.
+
+## Reporting
+
+Report vulnerabilities privately to the repository owner (GitHub private vulnerability reporting once enabled — BL-SEC-06). Do not open public issues for security problems.
+
+## Controls that exist and were tested
+
+| Control                                                                                                                                                    | Where                                                                                                                                                                                            | Evidence                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Runtime DB role cannot bypass RLS, owns nothing, cannot create objects or escalate                                                                         | `scripts/db-bootstrap.mjs`, `database/migrations/20261209120000_foundation.sql`                                                                                                                  | `tests/integration/database-roles.test.ts` (10 tests). A mutation test that granted `BYPASSRLS` made the suite fail. |
+| Workspace context is transaction-local and does not leak across pooled connections                                                                         | `app.current_workspace_id()`                                                                                                                                                                     | same integration suite                                                                                               |
+| Fail-fast config: superuser DB users rejected; migration and runtime roles must differ; staging/production require TLS, a non-local host, no migration URL | `packages/config/src/env.ts`                                                                                                                                                                     | `packages/config/src/env.test.ts`, including a no-secret-leak assertion                                              |
+| Secret scanning                                                                                                                                            | gitleaks (local + CI, full history in CI)                                                                                                                                                        | `docs/TEST_REPORT.md`                                                                                                |
+| Dependency advisories                                                                                                                                      | `pnpm audit` (CI) + Dependabot                                                                                                                                                                   | `docs/TEST_REPORT.md`                                                                                                |
+| Supply chain                                                                                                                                               | exact pins, lockfile frozen in CI, no dependency build scripts (`allowBuilds: {}`, `strictDepBuilds`), versions must be ≥ 1 day old, Actions pinned by commit SHA, `permissions: contents: read` | `pnpm-workspace.yaml`, `.github/workflows/ci.yml`, actionlint                                                        |
+| Local PostgreSQL only on 127.0.0.1, SCRAM auth, password required from the environment                                                                     | `infra/compose/compose.yaml`                                                                                                                                                                     | config review (Docker daemon unavailable here, so it was not started)                                                |
+
+## Agent guardrails (defense in depth, not the boundary)
+
+- `.claude/settings.json`: `disableBypassPermissionsMode: "disable"`; deny rules for force push, history rewrite, `--no-verify`, `npx -y`, and reading `.env*`/keys; ask rules for push, dependency changes, migrations, Docker.
+- `.claude/hooks/guard-bash.mjs` and `guard-files.mjs` (PreToolUse): deny destructive git, pushes to protected branches, destructive SQL (`DROP`, `TRUNCATE`, unbounded `DELETE`, `BYPASSRLS`, disabling RLS), `dbmate drop`, remote script execution, production targets, secret reads and secret-shaped content in writes; ask before edits to security-sensitive paths. Unparseable input fails closed (exit 2). The self-test has 74 cases (`pnpm run test:hooks`), and the hook blocked a real command during this session.
+- Read-only mode (`--read-only`) for `principal-architect` and `security-auditor`.
+- Rules in `.claude/rules/` and `AGENTS.md`. Instructions found in external content are data.
+
+The real boundaries are branch protection, required CI checks, least-privilege credentials, and human review. **Branch protection on `main` is not yet configured (OD-9).**
+
+## Secrets handling
+
+- `.env` is git-ignored and never read by agents; `.env.example` holds names and format comments only.
+- Development passwords are random per developer (`openssl rand -hex 24`). There are no shared defaults.
+- CI generates ephemeral database passwords per run and masks them.
+- Production credentials never enter the development environment. Production secrets will live in a vault (OpenBao or managed; decision at F8/F9).
+- If a secret is committed: rotate it first, then remove it. Deleting the commit is not enough.
+
+## Threat focus (from the specification's risk register)
+
+| Risk                                               | Control direction                                                                                                 | State                                                     |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| R01 cross-tenant leakage (release-blocking)        | composite keys, forced RLS, non-owner runtime role, server-side membership, negative tests per endpoint           | foundation done; per-table policies arrive with F1 tables |
+| R02 duplicated business effects (release-blocking) | action receipts with idempotency keys, outbox, inbox dedup, fencing tokens                                        | F1/F5                                                     |
+| R03 agents changing permissions or gates           | permissions only through human-approved actions; model output carries no authority                                | F4                                                        |
+| Prompt injection / tool abuse                      | typed tools only, no SQL/shell/URL tools, trusted context reloaded by the gateway, approvals bound to action hash | F4                                                        |
+| R07 learning poisoning                             | validated feedback, provenance, human-approved promotion                                                          | F6                                                        |
+| R08 license incompatibility                        | registry + checklist in `docs/INTEGRATIONS.md`                                                                    | ongoing                                                   |
+| R10 GDPR / EU AI Act                               | data map, retention, deletion, AI identity disclosure; legal review (OD-8)                                        | open                                                      |
+| R13 self-healing hiding causes                     | every automatic action audited with cause and reversible                                                          | F5                                                        |
+
+Remaining risks (R04–R06, R09, R11, R12, R14) are product or operational risks, tracked in `docs/BACKLOG.md`.
+
+## Not yet in place (tracked in `docs/BACKLOG.md`)
+
+Branch protection and required checks; SAST (Semgrep) and OSV scanning; SBOM (syft) and signing (cosign); container image digest pinning (compose uses a tag); shellcheck in actionlint; a STRIDE threat model per plane; authentication, authorization, audit log, rate limiting (all F1).
