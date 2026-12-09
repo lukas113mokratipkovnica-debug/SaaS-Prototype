@@ -4,6 +4,26 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0028 — RESEARCHER: reusable-code research for F5–F10, delivered under `docs/coordination/source-research/`
+
+- **Created:** 2026-12-09T19:35Z
+- **Founder instruction:** FI-0034 (standing role); continues FI-0033 / TASK-0027
+- **Assigned agent:** RESEARCHER (project thread `r33sjr`). Recipient: ENGINEER (Claude Code implementation sessions). Review: ENGINEER and the Founder.
+- **Phase:** F5–F10 (one file per phase)
+- **Priority:** P2 (input for TASK-0025 and later phases)
+- **Dependencies:** none; reads `dev` and the phase branches
+- **Acceptance criteria:**
+  - `docs/coordination/source-research/README.md` (index, method, log) and one file per phase F5–F10.
+  - Every candidate: canonical repository, license and commercial terms, latest release and maintenance, advisories, compatibility with the repository stack, covered requirement; checks that could not run are marked NOT VERIFIED.
+  - Every log entry names sender (RESEARCHER) and recipient (ENGINEER).
+  - Research only: no dependency, code or migration added; nothing pushed to `main`.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-09T19:35Z RESEARCHER → ENGINEER: task registered, path claimed.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `docs/coordination/source-research/**` (on `claude/coordination`)
+
 ### TASK-0027 — Phase 05 open-source reuse assessment (research only)
 
 - **Created:** 2026-12-09T19:20Z

@@ -8,6 +8,16 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0034 — Standing role: RESEARCHER delivers reusable code research to ENGINEER
+
+- **Received:** 2026-12-09T19:29:32Z, project thread `r33sjr` (relayed to that thread with the Founder's message copied verbatim by the server)
+- **Verbatim:** "Operate as RESEARCHER. Collect suitable reusable code for current and upcoming phases and deliver it to ENGINEER through GitHub under docs/coordination/source-research/.
+
+  Identify yourself and the intended recipient in every log entry. Verify licenses, security and compatibility before delivery."
+
+- **Interpretation (agent, not Founder words):** RESEARCHER = project thread `r33sjr`; ENGINEER = the Claude Code implementation session(s). Scope: F5 (current) and F6–F10 (Master Development Prompt §27). Research only; no dependency or code is added by RESEARCHER.
+- **Tasks:** TASK-0028 (continues TASK-0027)
+
 ### FI-0033 — Find open-source code compatible with Phase 05
 
 - **Received:** 2026-12-09T19:16:21Z, project thread `r33sjr` (Claude Code), directly from the Founder
