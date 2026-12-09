@@ -1,0 +1,38 @@
+# Alertmanager configuration for local and test use (F5-05). Config only: never applied to production.
+# Adapted from prometheus/alertmanager at 4409c7b (examples/ha/alertmanager.yml, docs/configuration.md),
+# Apache-2.0, Copyright The Prometheus Authors; changed for SaaS Prototype. See THIRD_PARTY_NOTICES.md.
+#
+# Every alert is delivered to the incident intake webhook (core/durable-tasks ingestAlertmanagerWebhook),
+# which deduplicates by fingerprint and opens or resolves an incident. The bearer token is read from a
+# file mounted at run time; it is never written here.
+route:
+  receiver: saas-incidents
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+  routes:
+    # Critical alerts are not delayed by grouping.
+    - matchers: ['severity="critical"']
+      receiver: saas-incidents
+      group_wait: 0s
+      repeat_interval: 15m
+
+receivers:
+  - name: saas-incidents
+    webhook_configs:
+      - url: 'http://host.docker.internal:3000/v1/internal/incidents/alertmanager'
+        send_resolved: true
+        max_alerts: 500
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /run/secrets/alertmanager_webhook_token
+          follow_redirects: false
+
+inhibit_rules:
+  # A critical alert suppresses warnings for the same alert and component.
+  # Upstream CAUTION: if every label in `equal` is missing on both alerts, the rule still applies.
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ['alertname', 'component']
