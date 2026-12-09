@@ -1,0 +1,46 @@
+# Specifications
+
+Primary technical specification of the platform, preserved verbatim. Integrity: `sha256sum -c SHA256SUMS`.
+
+| File | Format | Size | Language | Role |
+|---|---|---|---|---|
+| `Autonomous_Business_OS_Master_Plan_v2.pdf` | PDF, 59 pages | 345 KB | Croatian | Original 36-page master plan (v1.0, 31 chapters + 29 references) plus a normative V2 addendum (pp. 37–59). |
+| `Autonomous_Business_OS_Open_Source_Integration_v2.pdf` | PDF, 23 pages | 166 KB | Croatian | The V2 addendum on its own. |
+| `Autonomous_Business_OS_Master_Development_Prompt_v2.md` | Markdown, 629 lines | 107 KB | Croatian (headings partly English) | Normative execution directive: 31 sections, the 60-module catalog, the model registry, and phase gates F0–F10. |
+
+Verified on 2026-12-09: all three files open and parse. PDF text was extracted with `pdftotext` (poppler) and read in full.
+
+## Precedence (from the directive §01)
+
+1. Security and legal obligations, and the actual permissions of the environment.
+2. Explicit instructions from the human owner.
+3. The Master Development Prompt v2.
+4. The Master Plan v2 — the V2 addendum takes precedence over the original 36 pages for **model selection and upstream reuse**; no security requirement is relaxed.
+5. Existing design and code.
+6. External recommendations.
+
+## Findings from reading the documents
+
+### Duplicate content
+- The Open Source Integration PDF is the V2 addendum of the Master Plan (pages 37–59), text-identical apart from a page-break character (`pdftotext` output compared line by line). Treat the Master Plan v2 as the single source; the second PDF is kept for traceability only.
+
+### Inconsistencies (resolution recorded in `docs/DECISIONS.md`)
+| # | Topic | Where | Conflict | Resolution |
+|---|---|---|---|---|
+| I-1 | Model shortlist | Plan ch.10 vs addendum C / directive §16 | v1 names Qwen3-4B-Instruct-2507, Qwen3 0.6B/8B/14B/30B-A3B; V2 names the Qwen3.5/3.6/3.8 families | V2 wins (stated precedence). Both sets verified to exist on Hugging Face (`docs/research/upstream-registry.md`). |
+| I-2 | Repository layout | Plan ch.26 vs directive §05 | `apps/{founder,workspace,customer,api}` + `workers/*` vs `apps/{web,founder,customer,api,worker}` + `core/*` | Directive §05 layout (ADR-0003); create directories only when they hold code. |
+| I-3 | Phase numbering | Plan ch.25 (F0–F7) vs directive §27 (F0–F10) | Same names, different contents (e.g. plan F3 = commercial MVP; directive F3 = first value) | Directive §27 phases used in `docs/BACKLOG.md`. |
+| I-4 | Billing upstream | Directive §21 / addendum A5 | `lago/lago` does not resolve on GitHub | Canonical repository is `getlago/lago` (verified with `git ls-remote`). |
+| I-5 | Self-expanding upstream | Plan ch.31 vs addendum | `OpenHands/OpenHands` vs `OpenHands/software-agent-sdk` | Addendum (`software-agent-sdk`) for SDK use; both are reference candidates only. |
+| I-6 | Version labels | Master Plan footer | Pages 2–36 say "v1.0"; file name and addendum say v2.0 | Document = v1.0 body + v2.0 addendum; cite as "Master Plan v2". |
+| I-7 | Communication language | Directive header | Directive asks for Croatian communication; the owner's bootstrap instructions are in English | Owner instruction wins (higher precedence): English reports; code and docs in English as the directive requires; UI localized hr/sl/en. |
+| I-8 | Initial infra | Plan ch.03/04 diagram vs directive §05 | Diagram shows Temporal + NATS + Qdrant in the reference architecture; directive starts with PostgreSQL outbox + worker | Not a real conflict: both say introduce on need. Start with PostgreSQL + outbox (ADR-0002). |
+
+### Architectural requirements (summary)
+Captured in `docs/ARCHITECTURE.md`. The load-bearing ones: modular TypeScript monolith (Fastify + PostgreSQL) with a separate worker and an AI gateway; three product planes (Founder control plane, Tenant business plane, Customer experience plane); tenant = billing boundary, workspace = operational boundary; RLS + FORCE RLS with a non-owner runtime role; transactional outbox; leases with fencing tokens; idempotent action receipts; models propose and deterministic code executes; 5 workforce tiers with independent autonomy and permission axes; reuse-first with license verification.
+
+### Risks highlighted by the documents
+R01 cross-tenant leakage and R02 duplicated business effects are release-blocking; R03 agents changing permissions or gates; R04 premature distribution / building 60 modules at once; R05 inference cost exceeding revenue; R06 HR/SL quality; R07 learning poisoning; R08 license incompatibility; R09 shared failure domains; R10 GDPR/AI Act; R11 no market demand; R12 vendor lock-in; R13 self-healing hiding causes; R14 single-developer dependency. Tracked in `docs/SECURITY.md` (security-relevant) and `docs/BACKLOG.md`.
+
+### What the documents do not provide
+No market validation (explicitly stated), no benchmarks, no legal review, no chosen first vertical, hosting region, identity provider, or pricing. These are open decisions for the human owner (`docs/DECISIONS.md` → Open decisions). Nothing was invented to fill them.
