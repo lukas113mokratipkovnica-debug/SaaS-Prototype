@@ -83,6 +83,30 @@ jobs:
           pnpm run db:migrate
           pnpm run db:status
           pnpm run test:integration
+      # Build every package, load the two fixture organizations through the core libraries, then
+      # start the built API, worker and loopback dev IdP and probe them before a clean SIGTERM stop.
+      - name: Build, load fixtures and start the services (smoke)
+        env:
+          APP_ENV: test
+          NODE_ENV: test
+          API_PUBLIC_ORIGIN: http://127.0.0.1:3000
+          WEB_ORIGIN: http://127.0.0.1:3001
+          OIDC_ISSUER: http://127.0.0.1:4000
+          OIDC_CLIENT_ID: saas-local
+        run: |
+          pnpm run build
+          pnpm run db:fixtures
+          node apps/dev-idp/dist/main.js & idp=$!
+          node apps/api/dist/server.js & api=$!
+          node apps/worker/dist/main.js & worker=$!
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/readyz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/v1/auth/login)" = 302
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/v1/me)" = 401
+          kill -TERM "$api" "$worker" "$idp"
+          wait "$api"
+          wait "$worker"
+          wait "$idp"
 
   security:
     name: Secret scan and dependency audit

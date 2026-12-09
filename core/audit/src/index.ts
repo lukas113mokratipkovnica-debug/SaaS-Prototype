@@ -106,10 +106,12 @@ interface AuditRow {
   policy_version: string;
   correlation_id: string;
   metadata: Record<string, unknown>;
+  cursor_at: string;
 }
 
-function encodeCursor(occurredAt: Date, id: string): string {
-  return Buffer.from(JSON.stringify([occurredAt.toISOString(), id])).toString('base64url');
+/** Full microsecond key (see core/tenancy listMembers): a millisecond Date would skip rows. */
+function encodeCursor(occurredAt: string, id: string): string {
+  return Buffer.from(JSON.stringify([occurredAt, id])).toString('base64url');
 }
 
 function decodeCursor(cursor: string): [string, string] | null {
@@ -145,7 +147,8 @@ export async function listAudit(tx: Tx, options: { limit: number; cursor?: strin
   if (options.cursor !== undefined && after === null) throw new InvalidCursorError();
   const { rows } = await tx.query<AuditRow>(
     `SELECT id, occurred_at, actor_type, actor_id, action, outcome, target_type, target_id, policy_version,
-            correlation_id, metadata
+            correlation_id, metadata,
+            to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
        FROM app.audit_events
       WHERE workspace_id = app.current_workspace_id()
         AND ($1::timestamptz IS NULL OR (occurred_at, id) < ($1::timestamptz, $2::uuid))
@@ -169,6 +172,6 @@ export async function listAudit(tx: Tx, options: { limit: number; cursor?: strin
       correlationId: r.correlation_id,
       metadata: r.metadata,
     })),
-    nextCursor: rows.length > limit && last ? encodeCursor(last.occurred_at, last.id) : null,
+    nextCursor: rows.length > limit && last ? encodeCursor(last.cursor_at, last.id) : null,
   };
 }

@@ -1,15 +1,44 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/config" },
-    { "path": "./packages/db" },
-    { "path": "./packages/contracts" },
-    { "path": "./core/authorization" },
-    { "path": "./core/audit" },
-    { "path": "./core/events" },
-    { "path": "./core/execution" },
-    { "path": "./core/identity" },
-    { "path": "./core/tenancy" },
-    { "path": "./tsconfig.tooling.json" }
+    {
+      "path": "./packages/config"
+    },
+    {
+      "path": "./packages/db"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./core/authorization"
+    },
+    {
+      "path": "./core/audit"
+    },
+    {
+      "path": "./core/events"
+    },
+    {
+      "path": "./core/execution"
+    },
+    {
+      "path": "./core/identity"
+    },
+    {
+      "path": "./core/tenancy"
+    },
+    {
+      "path": "./apps/api"
+    },
+    {
+      "path": "./apps/dev-idp"
+    },
+    {
+      "path": "./apps/worker"
+    },
+    {
+      "path": "./tsconfig.tooling.json"
+    }
   ]
 }

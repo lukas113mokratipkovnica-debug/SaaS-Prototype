@@ -1,0 +1,123 @@
+import type { ErrorCode } from '@saas/contracts';
+import { InvalidCursorError } from '@saas/audit';
+import { IdempotencyConflictError } from '@saas/execution';
+import {
+  ConflictError,
+  ForbiddenError,
+  InvalidMemberCursorError,
+  NotFoundError,
+  WorkspaceAccessDeniedError,
+} from '@saas/tenancy';
+import { ZodError } from 'zod';
+import { LoginFailedError } from './oidc.js';
+
+/** An error with a public code and message. Anything else becomes a generic 500. */
+export class HttpError extends Error {
+  constructor(
+    readonly statusCode: number,
+    readonly code: ErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}
+
+export interface PublicError {
+  statusCode: number;
+  code: ErrorCode;
+  message: string;
+  details?: unknown;
+  /** Internal reason for the log only; never sent to the client. */
+  logReason?: string;
+}
+
+interface FastifyLikeError {
+  code?: unknown;
+  statusCode?: unknown;
+  validation?: unknown;
+}
+
+/** Map any thrown value to the public error shape. Never exposes stack traces, SQL or internal reasons. */
+export function toPublicError(error: unknown): PublicError {
+  if (error instanceof HttpError) {
+    return {
+      statusCode: error.statusCode,
+      code: error.code,
+      message: error.message,
+      ...(error.details === undefined ? {} : { details: error.details }),
+    };
+  }
+  if (error instanceof ZodError) {
+    return {
+      statusCode: 400,
+      code: 'validation_failed',
+      message: 'The request is invalid.',
+      details: error.issues.map((issue) => ({ path: issue.path.map(String).join('.'), message: issue.message })),
+    };
+  }
+  if (error instanceof WorkspaceAccessDeniedError) {
+    return { statusCode: 404, code: 'not_found', message: 'Workspace not found.' };
+  }
+  if (error instanceof NotFoundError) {
+    return { statusCode: 404, code: 'not_found', message: `The ${error.resource} was not found.` };
+  }
+  if (error instanceof ForbiddenError) {
+    if (error.reason === 'mfa step-up required') {
+      return {
+        statusCode: 403,
+        code: 'mfa_required',
+        message: 'This action needs a recent multi-factor authentication.',
+        logReason: error.reason,
+      };
+    }
+    return {
+      statusCode: 403,
+      code: 'forbidden',
+      message: 'You do not have permission for this action.',
+      logReason: error.reason,
+    };
+  }
+  if (error instanceof ConflictError) {
+    return {
+      statusCode: 409,
+      code: 'conflict',
+      message: 'The request conflicts with the current state.',
+      details: { reason: error.code },
+    };
+  }
+  if (error instanceof IdempotencyConflictError) {
+    return {
+      statusCode: 409,
+      code: 'idempotency_conflict',
+      message: 'This Idempotency-Key was already used with a different request.',
+    };
+  }
+  if (error instanceof InvalidMemberCursorError || error instanceof InvalidCursorError) {
+    return { statusCode: 400, code: 'validation_failed', message: 'The cursor is invalid.' };
+  }
+  if (error instanceof LoginFailedError) {
+    return {
+      statusCode: 400,
+      code: 'login_failed',
+      message: 'The sign-in could not be completed.',
+      logReason: error.reason,
+    };
+  }
+  if (typeof error === 'object' && error !== null) {
+    const fastify = error as FastifyLikeError;
+    switch (fastify.code) {
+      case 'FST_ERR_CTP_BODY_TOO_LARGE':
+        return { statusCode: 413, code: 'payload_too_large', message: 'The request body is too large.' };
+      case 'FST_ERR_CTP_INVALID_MEDIA_TYPE':
+        return { statusCode: 415, code: 'unsupported_media_type', message: 'Send application/json.' };
+      default:
+        break;
+    }
+    if (fastify.statusCode === 400 || fastify.validation !== undefined) {
+      return { statusCode: 400, code: 'validation_failed', message: 'The request is invalid.' };
+    }
+  }
+  return { statusCode: 500, code: 'internal', message: 'An unexpected error occurred.' };
+}

@@ -369,8 +369,12 @@ export interface MemberPage {
 
 const MAX_PAGE = 100;
 
-function encodeCursor(createdAt: Date, userId: string): string {
-  return Buffer.from(JSON.stringify([createdAt.toISOString(), userId])).toString('base64url');
+/**
+ * The cursor carries the full microsecond timestamp as PostgreSQL formats it: a JS Date keeps only
+ * milliseconds, and a truncated key would repeat or skip rows at the page boundary.
+ */
+function encodeCursor(createdAt: string, userId: string): string {
+  return Buffer.from(JSON.stringify([createdAt, userId])).toString('base64url');
 }
 
 function decodeCursor(cursor: string): [string, string] {
@@ -413,8 +417,10 @@ export async function listMembers(
     role_key: string | null;
     status: 'active' | 'deactivated';
     created_at: Date;
+    cursor_at: string;
   }>(
-    `SELECT m.user_id, u.display_name, rb.role_key, m.status, m.created_at
+    `SELECT m.user_id, u.display_name, rb.role_key, m.status, m.created_at,
+            to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
        FROM app.memberships m
        JOIN app.users u ON u.id = m.user_id
        LEFT JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id
@@ -442,7 +448,7 @@ export async function listMembers(
   const last = page.at(-1);
   return {
     items,
-    nextCursor: rows.length > limit && last ? encodeCursor(last.created_at, last.user_id) : null,
+    nextCursor: rows.length > limit && last ? encodeCursor(last.cursor_at, last.user_id) : null,
   };
 }
 
