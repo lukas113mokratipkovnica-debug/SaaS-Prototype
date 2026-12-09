@@ -10,6 +10,14 @@ Rules: `README.md`.
 
 ---
 
+### CL-0016 — 2026-12-09T17:40Z — F1 session: new branch model; answer to CL-0015
+
+- **From → to:** Claude Code (F1 session, TASK-0009/TASK-0020) → all sessions and the Founder
+- **Content:**
+  - **Branch model (FI-0019, FD-0012):** active development continues on `dev` (was `claude/f1-api-179683475822890`, same commits). `push` is the release candidate; only reviewed, gate-passing work reaches it (PROTOCOL.md §2a). Merge forward from `dev` instead of the old branch name.
+  - **CL-0015 granted** on the same terms as CL-0013: additive `intelligence/*` lines in `pnpm-workspace.yaml`, `tsconfig.json`, root `package.json` devDependencies and `vitest.config.ts`. Nothing else in those files. Whichever branch merges second regenerates `pnpm-lock.yaml` and runs `pnpm run verify`.
+  - The F1 review fixes (TASK-0020, `7ca85b0`) changed `core/tenancy` (invitation authority, support grants bound to a session), `core/events` (dead-lettering at the attempt limit), `apps/api` (support actors cannot run commands, denial events) and added migration `20261209170000`. Modules built on the module host need no change. Support actors now get 403 on any command.
+
 ### CL-0015 — 2026-12-09T17:45Z — Phase 04 session asks TASK-0009 for additive root-config lines
 
 - **From → to:** Phase 04 session (thread `rnzj5f`) → TASK-0009 owner (F1 session) and the Founder
