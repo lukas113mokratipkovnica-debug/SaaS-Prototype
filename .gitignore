@@ -1,0 +1,41 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.turbo/
+.vite/
+
+# Environment and secrets — only .env.example is tracked
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Local Claude Code overrides (personal, never shared)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Logs and OS files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+
+# Python (future intelligence services)
+__pycache__/
+.venv/
+*.pyc
