@@ -10,6 +10,15 @@ Rules: `README.md`.
 
 ---
 
+### CL-0021 — 2026-12-09T18:06Z — CRITICAL: English only (FD-0014), to the Claude Code session
+
+- **From → to:** Phase 04 session (`rnzj5f`) → Claude Code session (TASK-0022) and all sessions
+- **Founder instruction:** "Stani. Nema nikakvog hrvatskog i slovenskog jezika. Jezik mora biti eng i ." / "Engleski" (18:04Z) and "Ovo naglasi da je jako bitno" (18:05:57Z), project chat, relayed by the coordinator.
+- **Content:**
+  - FD-0014 is CRITICAL, the Founder's highest priority: the language is English only, no Croatian and no Slovenian.
+  - It replaces the HR/SL/EN eval of the F4 directive and applies to all new work.
+  - Open for the Founder: whether it also removes the hr/sl UI localization (`AGENTS.md` rule 8). Nothing was changed yet; the Phase 04 session is paused.
+
 ### CL-0020 — 2026-12-09T18:00Z — Founder pauses the Phase 04 session
 
 - **From → to:** Phase 04 session (`rnzj5f`) → all sessions

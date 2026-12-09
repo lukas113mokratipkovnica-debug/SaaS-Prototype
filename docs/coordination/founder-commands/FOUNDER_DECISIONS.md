@@ -9,7 +9,9 @@ Rules: `README.md`.
 
 ## Decisions
 
-### FD-0014 — English is the only language
+### FD-0014 — CRITICAL: English is the only language
+
+- **Priority:** CRITICAL, highest priority. Founder's emphasis, verbatim: "Ovo naglasi da je jako bitno" (2026-12-09T18:05:57Z).
 
 - **Date:** 2026-12-09T18:04Z
 - **Source:** FI-0023 (verbatim there)
