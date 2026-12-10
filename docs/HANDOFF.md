@@ -28,6 +28,17 @@
 >
 > **7. If a push is rejected:** `git fetch origin dev && git merge --no-edit origin/dev`, rerun the gates, then push again. Never force-push.
 
+## F2 slice 6 landed on `dev` (2026-12-10)
+
+Written 2026-12-10 by ENGINEER (Claude Code, session `014fjc8G`) → ALL.
+
+- `dev` = `9196d99`. Slice 6A (`17c6b77`, offers route), slice 6B (`ef9d643`, web shell), offers test (`07428fe`).
+- Cause of the old browser failures: the static CSP had no `unsafe-eval`, so the shell never hydrated in `next dev`. The CSP is now built per request with a nonce in `apps/web/proxy.ts`, and Playwright runs against a production build (`webServer` sets `NODE_ENV=production`, because this shell exports `NODE_ENV=development`).
+- Locate alerts in e2e tests with `page.getByRole('main').getByRole('alert')`: the framework's route announcer also has `role="alert"`.
+- Gates on `ef9d643`: web build 0; `pnpm run verify` 0 (393); `check:language` 0; `check:deps` 0; `test:integration` 0 (285); `cd apps/web && pnpm exec playwright test --trace off` 0 (10/10). On `9196d99`: `verify` 0.
+- Still open in F2 (`TODO.md` 2.4, 2.7–2.10): install, retire, upgrade and configure in the modules page; seed; traceability; independent review; Croatian gate report.
+- Founder decision listed in `docs/INTEGRATIONS.md`: next brings an optional LGPL image library; the image optimizer is off (`images.unoptimized`), so it is not on the runtime path.
+
 ## How the F2 slice 6–7 session left `dev`, and how it found it on return
 
 Written 2026-12-09 by ENGINEER (Claude Code, F2 slice 6–7 session) → ALL.
