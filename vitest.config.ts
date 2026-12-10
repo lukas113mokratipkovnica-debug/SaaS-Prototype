@@ -23,6 +23,7 @@ export default defineConfig({
             'apps/*/src/**/*.test.ts',
             'modules/*/src/**/*.test.ts',
             'intelligence/*/src/**/*.test.ts',
+            'learning/*/src/**/*.test.ts',
             'tests/unit/**/*.test.ts',
             'tests/hooks/**/*.test.ts',
           ],

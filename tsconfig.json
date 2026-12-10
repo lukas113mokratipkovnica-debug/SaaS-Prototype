@@ -93,6 +93,12 @@
     },
     {
       "path": "./core/provisioning"
+    },
+    {
+      "path": "./learning/forecasting"
+    },
+    {
+      "path": "./learning/evals"
     }
   ]
 }

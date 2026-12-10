@@ -444,6 +444,36 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  learning/evals:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/learning-forecasting':
+        specifier: workspace:*
+        version: link:../forecasting
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:../../core/tenancy
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  learning/forecasting:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   modules/booking:
     dependencies:
       '@saas/audit':
