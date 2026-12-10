@@ -76,7 +76,7 @@ Implementation and review are separate: the agent (or session) that wrote securi
 
 ### Mandatory plugins (Founder instruction FI-0072, permanent)
 
-Every session and agent that answers uses these plugins on every substantive answer where they apply:
+Every session and agent uses these plugins in every second message it sends (messages 2, 4, 6, …), wherever they apply to that message:
 
 | Plugin                   | Use it for                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------------- |
