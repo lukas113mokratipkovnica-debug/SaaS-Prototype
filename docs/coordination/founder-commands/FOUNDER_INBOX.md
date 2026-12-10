@@ -9,6 +9,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0088 — The CC BY-SA Spanish-English dictionary is not used
+
+- **Received:** 2026-12-10T06:05Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "es-en.zip: a) skip it or b) allow an attribution exception for dictionaries?".
+- **Verbatim:** "Necemo uzet esen" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** option a. `es-en.zip` (CC BY-SA 4.0, Wiktionary and WordNet sources) is not imported, and no attribution exception is made. Translation data comes from our own lists or from sources whose licence needs no credit in the repository (FI-0048). The local unpacked copy is scratch data only and is not committed.
+- **Tasks:** vocabulary (TODO 5.5).
+
 ### FI-0087 — English-Spanish starter vocabulary (own work) and a Spanish-English dictionary (CC BY-SA)
 
 - **Received:** 2026-12-10T05:55Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, with two uploads: `English_Spanish_Vocabulary_Starter.zip` and, without text, `es-en.zip`.
