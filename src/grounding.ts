@@ -2,7 +2,6 @@ import { clean } from './domain.ts';
 import type { Knowledge } from './domain.ts';
 import type { Provider } from './provider.ts';
 import { tokens } from './learning.ts';
-import { rarityWeight } from './lexicon.ts';
 import { decodeReview } from './reasoning.ts';
 
 export type Evidence = {id:string; topic:string; content:string; source:string};
@@ -19,7 +18,7 @@ export function evidenceFor(question:string,records:Knowledge[]):Evidence[]{
     const size=2800, stride=2000;let best=r.content.slice(0,size), score=-1;
     for(let start=0;start<r.content.length;start+=stride){
       const part=r.content.slice(start,start+size);const words=new Set((part.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]));
-      const rank=[...terms].reduce((sum,w)=>words.has(w)?sum+rarityWeight(w):sum,0);
+      const rank=[...terms].filter(w=>words.has(w)).length;
       if(rank>score){best=part;score=rank;}
       if(start+size>=r.content.length)break;
     }
