@@ -44,3 +44,25 @@ export {
   mayJudge,
   selectRoles,
 } from './roles.js';
+export type {
+  ExecResult,
+  RecordSink,
+  SandboxCommandId,
+  SandboxHandle,
+  SandboxLimits,
+  SandboxProvider,
+  SandboxRunRecord,
+  SandboxSpec,
+  SpecProblem,
+} from './sandbox.js';
+export {
+  checkSandboxSpec,
+  REVIEWED_HOSTS,
+  SANDBOX_CEILINGS,
+  SANDBOX_COMMANDS,
+  SandboxError,
+  SandboxManager,
+  specDigest,
+  StubSandboxProvider,
+} from './sandbox.js';
+export { sandboxRecordSink } from './sandbox-records.js';

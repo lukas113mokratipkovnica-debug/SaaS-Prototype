@@ -15,13 +15,13 @@ Branch `f7`, task TASK-0038, directive FI-0102. Our own implementation; upstream
 
 ## Slices
 
-| Slice                                                                                                      | State                                                                                      |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 1. Expansion core: retries, error classes, loop guard, budget, canary policy                               | Built, 16 unit tests, `f7` @ `e75d300`                                                     |
-| 2. Proposal registry (F7-05 steps 1, 2, 9, 10) with separation of duties, append-only evidence, forced RLS | Built, 7 integration tests                                                                 |
-| 3. Engineering role catalog and versioned agent configurations (F7-01, F7-04)                              | Built: 11 roles, activation, narrowing configs, handoff routes, factory to Tier 5 profiles |
-| 4. Sandbox provider interface and execution records; a stub provider labelled as such (F7-02)              | Planned                                                                                    |
-| 5. Release records with canary stages and rollback audit (F7-06)                                           | Planned                                                                                    |
+| Slice                                                                                                      | State                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1. Expansion core: retries, error classes, loop guard, budget, canary policy                               | Built, 16 unit tests, `f7` @ `e75d300`                                                                             |
+| 2. Proposal registry (F7-05 steps 1, 2, 9, 10) with separation of duties, append-only evidence, forced RLS | Built, 7 integration tests                                                                                         |
+| 3. Engineering role catalog and versioned agent configurations (F7-01, F7-04)                              | Built: 11 roles, activation, narrowing configs, handoff routes, factory to Tier 5 profiles                         |
+| 4. Sandbox provider interface and execution records; a stub provider labelled as such (F7-02)              | Built: spec checks, command table, manager (concurrency, reaping), append-only `sandbox_runs`; no real runtime yet |
+| 5. Release records with canary stages and rollback audit (F7-06)                                           | Planned                                                                                                            |
 
 ## Limits stated now
 
