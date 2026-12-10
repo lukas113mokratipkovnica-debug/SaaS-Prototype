@@ -29,9 +29,9 @@ export type Language = (typeof LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = 'en';
 
 /**
- * A model artifact is a plain file name: it becomes a path under the download directory and a URL
- * segment in `models/fetch-local-models.sh`, so it may not contain a path separator, `..`, a
- * leading dot, whitespace or control characters (review finding F-13). The script checks the same.
+ * A model artifact is a plain file name: any tool that downloads it uses it as a path under the
+ * download directory and as a URL segment, so it may not contain a path separator, `..`, a
+ * leading dot, whitespace or control characters (review finding F-13).
  */
 export const ARTIFACT_FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 const ArtifactFileName = z

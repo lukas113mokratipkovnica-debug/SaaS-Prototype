@@ -1,7 +1,7 @@
 # Findings register
 
 Every open finding in one table. Status: `OPEN`, `IN_PROGRESS`, `FIXED` (commit + test), `UNDER_REVIEW`, `ACCEPTED` (reason), `BLOCKED` (on a Founder question), `DUPLICATE`.
-Sources: `docs/reviews/`, `docs/plans/*/REVIEW*.md`, `docs/coordination/REPOSITORY_INVENTORY.md`.
+Sources: `docs/reviews/`, `docs/plans/*/REVIEW*.md`, and the repository inventory of 2026-12-10 (removed; in git history at `6779a24`).
 Last full sweep: 2026-12-10 by ENGINEER (Claude Code, session `01VhVzN5`).
 
 ## Open
