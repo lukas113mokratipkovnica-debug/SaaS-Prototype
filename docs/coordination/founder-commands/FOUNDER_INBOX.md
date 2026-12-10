@@ -9,6 +9,17 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0060 — Knowledge engine approved, with web collection
+
+- **Received:** 2026-12-10T01:30Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder. Answer to: "approve the knowledge design with all seven recommendations?" (recommendation 5 was "no web collection at first").
+- **Verbatim:** "Da skupljanje weba" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - The knowledge design (PR #8, `docs/plans/knowledge/DESIGN.md` on `knowledge`) is approved with the recommendations for decisions 1–4, 6 and 7: start as an F4 extension; PostgreSQL only; bge-m3 embeddings; workspace-only sharing; conversations opt-in per workspace; no collective layer.
+  - Decision 5 is answered **yes: web collection is allowed in v1**. Guardrails: the governed fetcher only (no free URL tool); public pages only; robots.txt and site terms respected; rate limits; no personal data kept; web facts get the lowest source authority and never override module data; SSRF protections and tests; copyright review stays under OD-8.
+  - Still open: model hosting and the monthly AI budget (D-8, OD-5).
+- **Tasks:** TASK-0031 (knowledge) moves from design to build step K1; TODO.md section 0.
+
+
 ### FI-0059 — Session 01VhVzN5 takes over the F1 fixes
 
 - **Received:** 2026-12-10T01:09Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after an estimate of about 3–4 hours for the F1 fixes
