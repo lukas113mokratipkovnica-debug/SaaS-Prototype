@@ -8,6 +8,15 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0056 — Stop RR-1; F2 comes first
+
+- **Received:** 2026-12-10T00:41:52Z and 00:42:18Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, interrupting the RR-1 fix (FI-0055).
+- **Verbatim:**
+  - "Okej stani" <!-- english-only: allow verbatim Founder text -->
+  - "Prvo smo rekli da ide f2" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** stop RR-1 and finish F2 first (slices 6–7, `TODO.md` section 2), as agreed earlier (FI-0050). RR-1 is paused, not dropped: its failing-first test and unverified fix are saved in session `014fjc8G` (local commit `52cb528`); `TODO.md` 1.1 is BLOCKED with that note. It blocks the next `push` move.
+- **Tasks:** TASK-0013 (resumed), TASK-0032 (paused)
+
 ### FI-0055 — Take the to-do item
 
 - **Received:** 2026-12-10T00:39:31Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in answer to the question whether to take `TODO.md` item 1.1 (RR-1).
