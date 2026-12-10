@@ -9,6 +9,20 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0062 — Model hosting: pay-per-use provider, 100 USD a month to start
+
+- **Received:** 2026-12-10T01:38Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder. Answer to: "Do you approve a pay-per-use provider with a monthly limit of 100 USD to start?"
+- **Verbatim:** "Odobravam" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** OD-5 / D-8 decided for development and evaluation:
+  - open-weight models through a hosted inference provider, paid per use, behind the existing gateway (provider-agnostic adapter);
+  - a hard monthly spending limit of 100 USD, enforced in the gateway budget and at the provider;
+  - the provider must not retain or train on request data, EU region preferred;
+  - first an evaluation set of about 200 business questions, then 2–3 candidates are measured (starting with gpt-oss-120b and a Qwen3.5 model);
+  - own GPU hosting is revisited when spend or privacy needs justify it.
+  - The provider account and API key are created by the Founder; agents never see the key (request_credential or environment secrets).
+- **Tasks:** TODO.md D-8 decided; item 4.2 unblocked (evaluation set first).
+
+
 ### FI-0061 — Accept F2 with its gaps; go to F3 and F4
 
 - **Received:** 2026-12-10T01:35:04Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering the F2 gate report (verdict NOT READY, gaps in `docs/requirements/F2_TRACEABILITY.md`).
