@@ -8,6 +8,20 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0099 — Order of work: F5, then F6, then a description of F7
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, after the `mod.voice` manifest draft.
+- **Verbatim:** "Ovako, prvo f5 pa f6 i reci mi kakav f7" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** do the next F5 slice, then F6, then describe F7 (from the specification, not from guesses). F7 implementation does not start without a go-ahead.
+- **Tasks:** TASK-0025, TASK-0030.
+
+### FI-0098 — The knowledge is about understanding how things work
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering what the knowledge is about.
+- **Verbatim:** "Razumjevanju kako stvari rade" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the knowledge is explanatory (mechanisms and reasons), general rather than a narrow topic. Training data uses mechanism-style questions.
+- **Tasks:** TASK-0036.
+
 ### FI-0097 — Rework the voice assistant app into the platform
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, with five uploaded files (`agent.py`, `core.py`, `personality.txt`, `README.md`, `requirements.txt`) written by another of our sessions; the Founder then chose "platform voice layer" among the options offered.

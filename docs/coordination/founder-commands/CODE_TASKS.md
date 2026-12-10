@@ -16,6 +16,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 - **Status:** IN_PROGRESS (first slice done)
 - **Progress updates:**
   - 2026-12-10 ENGINEER (Claude Code) → FOUNDER: slice 1 on `voice` @ `a46fc01`: 15 unit tests, `pnpm run verify` exit 0 (430 tests), `pnpm run build` exit 0. No provider, route or UI yet. Plan and open decisions in `docs/plans/voice/PLAN.md`.
+  - 2026-12-10T08:40Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: `modules/voice` manifest draft on `voice` @ `463444e` (`mod.voice`, permission `voice.use`); not registered in the catalog until the kernel role table has `voice.use` and an independent review is done.
 - **Verified results:** see progress line
 - **Commits / PRs:** `voice` @ `a46fc01`
 - **Claimed paths:** `intelligence/voice/**`, `docs/plans/voice/**`
@@ -93,6 +94,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - 2026-12-10T04:10Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: FI-0079 moves F6 to this session on the new branch `f6-clean` (root commit `4669092`, tree = `dev` `fdfc9b7`, no earlier history). `f6` held only the removed source package; no F6 code existed. Starting with the plan and the first slice.
   - 2026-12-10T04:30Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: FI-0083 moves F6 back to `f6` (it held no F6 code); `origin/dev` `fdfc9b7` merged into `f6`. Slices: evaluation registry with frozen suites and a promotion gate; forecasting baseline with backtest; validated feedback (consent, redaction). Knowledge and RAG stay with TASK-0031 (FI-0081). No downloads (FI-0082).
   - 2026-12-10T04:50Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: `38be2cb` on `f6` adds `learning/forecasting` (baselines + rolling-origin backtest), `learning/evals` (promotion gate, frozen-suite digest, registry with human approval and rollback) and migration `20270120000000` (applied locally). Session ended by the Founder (usage). Next: integration and cross-tenant tests for the registry (NOT WRITTEN), independent review, then the validated-feedback slice. Plan: `docs/plans/f6/PLAN.md`.
+  - 2026-12-10T08:40Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: integration tests for the evaluation registry on `f6` @ `a2fdaf4`: 7/7 pass, `pnpm run verify` exit 0 (432 tests); role guard and the four promotion guards were caught by mutation. Open: independent review, validated-feedback slice (FI-0099).
 - **Verified results:** `pnpm run verify` exit 0 on `38be2cb` (unit 432/432, hook selftest 190/190). Integration tests for F6: NOT RUN (not written).
 - **Commits / PRs:** `f6` `38be2cb` (merge of `dev` `fdfc9b7` before it); `f6-clean` (`4669092`) kept, unused
 - **Claimed paths:** `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`; additive root-file lines (CL-0030)
@@ -181,6 +183,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - 2026-12-09T20:30Z thread `xmpdzl`: resumed per FI-0036 on branch `f5`. Answer CL-0025 adopted (reuse `core/events`, `processed_events`, `action_receipts`, `recordAudit`; F4 lease names; separate database `saas_f5`). Engine decision: in-house PostgreSQL tables, not pg-boss (its job tables are global and not under forced RLS) and not Temporal (ADR-0050 in `docs/plans/f5/`). Grant requested for a new package `core/durable-tasks/**` and three additive root lines (CL-0029).
   - 2026-12-09T19:01Z Founder: "Stop". Work stopped; only the registry entry `1ea7dee` had been pushed.
   - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
+  - 2026-12-10T08:40Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: agent health and quarantine slice on `dev` @ `132e2a6` (`classifyAgentHealth`, `assessAgentHealth`, `quarantineIfUnhealthy`; owner/manager only; release stays manual). 7 unit and 8 integration tests pass; `pnpm run verify` exit 0. The concurrency mutation was NOT caught by the test; no independent review yet (FI-0099).
 - **Verified results:** local, 2026-12-09: `pnpm run verify` exit 0 (unit 389, hooks 213/213); `pnpm run test:integration` exit 0 (276/276, 32 new F5) on `saas_f5` and on a freshly migrated `saas_f5_fresh`; `check:language` exit 0; `check:deps` exit 0. CI run 48423295366 (workflow_dispatch on `f5`): pending.
 - **Commits / PRs:** `d6e9bfb`, `e418cd7` on `f5` (no PR)
 - **Claimed paths:** see the file-claim table (TASK-0025 row).
