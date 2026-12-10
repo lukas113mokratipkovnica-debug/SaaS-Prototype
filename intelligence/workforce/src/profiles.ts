@@ -231,8 +231,20 @@ export async function setProfileStatus(
 ): Promise<AgentProfile> {
   return withWorkspace(pool, access, async (tx, actor) => {
     requireWorkforceAdmin(actor);
+    // Independent release: whoever triggered a health quarantine cannot put the assistant back to work.
+    const held = await tx.query<{ health_quarantined_by: string | null }>(
+      `SELECT health_quarantined_by FROM app.agent_profiles WHERE workspace_id = $1 AND id = $2 FOR UPDATE`,
+      [actor.workspaceId, input.profileId],
+    );
+    if (input.status === 'active' && held.rows[0]?.health_quarantined_by === actor.userId) {
+      throw forbidden(
+        'independent_release_required',
+        'a different owner or manager must release an assistant you quarantined after a health check',
+      );
+    }
     const { rowCount } = await tx.query(
-      `UPDATE app.agent_profiles SET status = $3, version = version + 1, updated_at = now()
+      `UPDATE app.agent_profiles SET status = $3, version = version + 1, updated_at = now(),
+         health_quarantined_by = CASE WHEN $3 = 'quarantined' THEN health_quarantined_by ELSE NULL END
         WHERE workspace_id = $1 AND id = $2 AND version = $4 AND status <> 'retired'`,
       [actor.workspaceId, input.profileId, input.status, input.expectedVersion],
     );

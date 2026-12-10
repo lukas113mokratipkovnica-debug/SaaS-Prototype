@@ -4,7 +4,13 @@
 // SYNTHETIC TEST DATA ONLY.
 import { randomUUID } from 'node:crypto';
 import type { AgentProfile } from '@saas/intel-workforce';
-import { assessAgentHealth, createProfile, listProfiles, quarantineIfUnhealthy } from '@saas/intel-workforce';
+import {
+  assessAgentHealth,
+  createProfile,
+  listProfiles,
+  quarantineIfUnhealthy,
+  setProfileStatus,
+} from '@saas/intel-workforce';
 import { DomainError } from '@saas/module-kernel';
 import { withWorkspace } from '@saas/tenancy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -142,6 +148,48 @@ describe('F5 agent health and quarantine', () => {
     expect(audit.rows[0]?.metadata).toMatchObject({ status: 'quarantined', trigger: 'health', denied: 4, total: 6 });
     const again = await quarantineIfUnhealthy(runtimePool, access(shop, shop.managerId), { profileId: p.id });
     expect(again).toMatchObject({ quarantined: false, reason: 'not_active' });
+  });
+
+  it('needs a different owner or manager to release a health quarantine', async () => {
+    const p = await newProfile(shop, 'Needs second pair of eyes');
+    await seedTasks(shop, p.id, { succeeded: 1, denied: 5 });
+    await quarantineIfUnhealthy(runtimePool, access(shop, shop.managerId), { profileId: p.id });
+    const row = await withWorkspace(runtimePool, access(shop, shop.ownerId), (tx) =>
+      tx.query<{ version: number }>(`SELECT version FROM app.agent_profiles WHERE workspace_id = $1 AND id = $2`, [
+        shop.org.workspaceId,
+        p.id,
+      ]),
+    );
+    const version = row.rows[0]?.version ?? 0;
+    const same = await setProfileStatus(runtimePool, access(shop, shop.managerId), {
+      profileId: p.id,
+      status: 'active',
+      expectedVersion: version,
+    }).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(same).toBeInstanceOf(DomainError);
+    expect((same as DomainError).code).toBe('independent_release_required');
+    expect(await statusOf(shop, p.id)).toBe('quarantined');
+    const released = await setProfileStatus(runtimePool, access(shop, shop.ownerId), {
+      profileId: p.id,
+      status: 'active',
+      expectedVersion: version,
+    });
+    expect(released.status).toBe('active');
+    // The marker is cleared: the same member may quarantine and release by hand afterwards.
+    const manual = await setProfileStatus(runtimePool, access(shop, shop.managerId), {
+      profileId: p.id,
+      status: 'quarantined',
+      expectedVersion: released.version,
+    });
+    const back = await setProfileStatus(runtimePool, access(shop, shop.managerId), {
+      profileId: p.id,
+      status: 'active',
+      expectedVersion: manual.version,
+    });
+    expect(back.status).toBe('active');
   });
 
   it('applies quarantine exactly once under concurrent calls', async () => {
