@@ -9,6 +9,16 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0089 — The Knowledge has two layers: general knowledge (shared) and business knowledge (per workspace)
+
+- **Received:** 2026-12-10T06:10Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "may The Knowledge be split into general knowledge, shared by all, and business knowledge, strictly separated per business?".
+- **Verbatim:** "Moze" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - **General knowledge** (words, UK/US spelling, translations, later financial terms) is platform reference data shared by every workspace: the `app.vocabulary*` tables. The Founder supplies it; the ENGINEER checks each source; the runtime reads verified sources only.
+  - **Business knowledge** stays strictly per workspace (FI-0060), built on the F4 `app.knowledge_documents` store, not as a second system. The missing CIC parts are added there: licence per document, rejection, duplicate detection by content digest, batch import, ranked full-text search, and lessons from feedback that become drafts for staff review.
+  - Nothing a business writes ever enters the general layer.
+- **Tasks:** TASK-0035 (new), TODO 5.5.
+
 ### FI-0088 — The CC BY-SA Spanish-English dictionary is not used
 
 - **Received:** 2026-12-10T06:05Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "es-en.zip: a) skip it or b) allow an attribution exception for dictionaries?".

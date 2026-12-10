@@ -4,6 +4,22 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0035 — The Knowledge, business layer: CIC features on the F4 knowledge store
+
+- **Created:** 2026-12-10T06:12Z
+- **Founder instruction:** FI-0086, FI-0089
+- **Assigned agent:** ENGINEER (Claude Code session `01VhVzN5`)
+- **Phase:** knowledge K1 (F4 extension, design TASK-0031)
+- **Priority:** P1
+- **Dependencies:** F4 `app.knowledge_documents` (TASK-0022)
+- **Acceptance criteria:** licence per document; `rejected` status; one document per content digest per workspace; batch import (transactional, bounded); ranked full-text retrieval; feedback lessons become drafts; positive and cross-workspace negative integration tests; `pnpm run verify` and `pnpm run test:integration` pass; independent review before UNDER_REVIEW is closed.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-10T06:12Z ENGINEER (Claude Code) → ALL: claimed; CIC parts are added to the existing F4 store, no second knowledge system.
+- **Verified results:** none yet
+- **Commits / PRs:** none yet
+- **Claimed paths:** `intelligence/workforce/src/knowledge*.ts`, `tests/integration/knowledge-business.test.ts`, migrations `20270201000000`–`20270201235959`
+
 ### TASK-0032 — F1–F4 line: clean-checkout verify, independent re-review and fixes, open items, `push`
 
 - **Created:** 2026-12-09T23:55Z
