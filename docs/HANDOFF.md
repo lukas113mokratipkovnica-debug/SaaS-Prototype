@@ -76,17 +76,17 @@ Read this and `docs/PROJECT_STATUS.md` at the start of every session.
 
 ## Where things stand
 
-Last update: 2026-12-09 (F5 supervision work in progress). **Read "Current state" in `docs/PROJECT_STATUS.md` first**: it supersedes older branch heads below.
+Last update: 2026-12-10 (F5 first, FI-0073; F5 supervision on `dev`). **Read "Current state" in `docs/PROJECT_STATUS.md` first**: it supersedes older branch heads below.
 
 - **Next for this line (F1–F4):** wait for the independent re-review of the fixes `a6d0607..4bcefc7`; fix what it finds; then fast-forward `push` to `dev` (FI-0039/FI-0041). Open items: S6, S8, F-8, F-11 (Founder decisions or the retention job), F2 slices 6–7, F3/F4 UI.
 - **F5 now lives on `dev` (Founder: work happens only on `dev`):** `origin/f5` was merged in (`94a363f`), third-party credits were removed (`8cf0ba0`, FI-0048) and the research tooling was removed (`6a5f661`; inventory in `docs/RESEARCH_CODE_INVENTORY.md`). The branches `f5`–`f8` received credit-removal commits only; nothing else is done there.
-- **F5 supervision upgrade (work in progress, saved on the working branch, not yet on `dev`):**
+- **F5 supervision (on `dev` since 2026-12-10, `10f49dd` brought over by session `014fjc8G` under FI-0073; gates below):**
   - migration `20270110010000_f5_supervision.sql`: worker resource pressure, append-only `worker_probes` and `capacity_samples` (worker role only, forced RLS), transitions-by-actor index; applied to the local database;
   - `core/durable-tasks/src/supervisor.ts`: signal collection per worker (a missing metric is marked unavailable, never counted as good), recovery probes, SLA report, queue-age incidents, capacity samples (`gpu_utilization` always unmeasured), `superviseOnce`;
   - `health.ts`: weighted score that leaves out unavailable metrics; heartbeat stores pressure;
   - `apps/worker/src/tasks.ts`: the durable task worker loop (claim, heartbeat, abort on lost lease or cancel, settle, drain on shutdown, probes while in therapy) and `runSupervisor`; `main.ts` runs the supervisor next to the outbox worker; config `WORKER_ZONE`;
   - tests `tests/integration/f5/supervisor.test.ts`: 9/9 PASSED three times in a row (`pnpm exec vitest run --project integration tests/integration/f5/supervisor.test.ts`, exit 0).
-  - **Gates NOT RUN on the final tree:** the full `pnpm run verify` failed only on Prettier formatting (fixed afterwards, not re-run); the full `pnpm run test:integration` was stopped by the Founder before it finished. Run both first, then fast-forward `dev`.
+  - **Gates on `dev` (2026-12-10):** after four lint fixes, `pnpm run verify` exit 0 and `pnpm exec vitest run --project integration tests/integration/f5` 41/41; the full `pnpm run test:integration` passed 314/314 on the same tree before the lint fixes (formatting and typing only).
   - **Still to do for Phase 05:** failover across zones, agent (F4) health and quarantine of agent profiles, credential Policy Enforcer, versioned runbooks, fleet/workspace status and incident webhook routes, Module SDK health contract, failure-injection evidence table with RTO/RPO, status docs, an independent `security-auditor` review; record the new Founder instructions (FI-0048 provenance rule, dev-only rule, Phase 05 directive) in the registry on `claude/coordination`.
 - **Database for tests:** the shared local database has all migrations through F4 applied (`pnpm run db:migrate`). Provisioning tests that need a suspended subscription cannot run as an application role; the R3 path was checked once through `psql` as the `postgres` OS user.
 

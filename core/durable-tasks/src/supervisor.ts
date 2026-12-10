@@ -123,7 +123,7 @@ function normalize(row: OutcomeRow | undefined): OutcomeRow {
   return {
     samples: row?.samples ?? 0,
     ok: row?.ok ?? 0,
-    p95: row?.p95 === null || row?.p95 === undefined ? null : Number(row.p95),
+    p95: row?.p95 ?? null,
   };
 }
 

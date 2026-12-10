@@ -223,17 +223,12 @@ describe('durable task worker loop', () => {
       ],
       [
         flaky,
-        async () => {
+        () => {
           flakyRuns += 1;
-          if (flakyRuns === 1) throw new Error('transient');
+          return flakyRuns === 1 ? Promise.reject(new Error('transient')) : Promise.resolve();
         },
       ],
-      [
-        bad,
-        async () => {
-          throw new PermanentTaskError('invalid_input');
-        },
-      ],
+      [bad, () => Promise.reject(new PermanentTaskError('invalid_input'))],
     ]);
     await runWorkerFor(handlers, async () => {
       const [a, b, c] = await Promise.all([row(okId), row(flakyId), row(badId)]);
@@ -314,7 +309,7 @@ describe('durable task worker loop', () => {
         },
       ],
     ]);
-    await runWorkerFor(handlers, async () => started);
+    await runWorkerFor(handlers, () => Promise.resolve(started));
     expect((await row(id)).status).toBe('succeeded');
   });
 });
