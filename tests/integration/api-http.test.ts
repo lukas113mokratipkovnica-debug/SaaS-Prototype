@@ -1032,6 +1032,7 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
   const planKey = `plan-f2${tag}`;
   const pilotPlanKey = `plan-f2${tag}-pilot`;
   const templateId = `tpl.f2${tag}`;
+  const draftTemplateId = `tpl.f2draft${tag}`;
   let ws: string;
   let admin: User;
 
@@ -1099,7 +1100,11 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
             manifest(dep, 'available', [{ module: base, range: '^0.1.0' }]),
             manifest(draft, 'proposed'),
           ],
-          templates: [template],
+          // A template that is not available yet must never be offered.
+          templates: [
+            template,
+            { ...structuredClone(template), id: draftTemplateId, name: draftTemplateId, status: 'proposed' },
+          ],
           plans: [
             {
               key: planKey,
@@ -1227,6 +1232,7 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     const own = subscribed.json<Offers>();
     expect(own.plans).toEqual([expectedPlan]);
     expect(own.templates).toContainEqual(expectedTemplate);
+    expect(own.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
 
     // A tenant without a subscription sees every self-selectable plan, never a pre-release one.
     const fresh = await newOrg('offers');
@@ -1234,6 +1240,7 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     expect(open.plans).toContainEqual(expectedPlan);
     expect(open.plans.map((p) => p.planKey)).not.toContain(pilotPlanKey);
     expect(open.templates).toContainEqual(expectedTemplate);
+    expect(open.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
   });
 
   it('refuses offers to anonymous callers, non-owners and other tenants', async () => {
