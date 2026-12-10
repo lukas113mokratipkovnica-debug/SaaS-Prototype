@@ -9,6 +9,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0091 — SmolLM2-135M named as a model candidate
+
+- **Received:** 2026-12-10T07:40Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
+- **Verbatim:** "https://huggingface.co/HuggingFaceTB/SmolLM2-135M.git" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** checked through the Hugging Face API only; no weights downloaded (FI-0082). `HuggingFaceTB/SmolLM2-135M` (revision `93efa2f097d58c2a74874c7e644dbc9b0cee75a2`, Apache-2.0, not gated, one safetensors file) is a base model that does not follow instructions; the sibling `SmolLM2-135M-Instruct` (revision `12fd25f77366fa6b3b4b768ec3050bf629380bac`, Apache-2.0, ONNX variants) does. At 135M parameters it runs on CPU but is too weak for cited answers; plausible roles are offline development and tests, small classification or query rewriting, and a first training experiment (F6). The purpose and a download approval were asked of the Founder.
+- **Tasks:** model registry candidate (not added yet).
+
 ### FI-0090 — "How math works in plain English" is our own text for the general knowledge layer
 
 - **Received:** 2026-12-10T06:55Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder: an upload `How_Math_Works_in_Plain_English.txt`, then the answer to "who wrote it: another session or an outside source?".
