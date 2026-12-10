@@ -2,7 +2,7 @@
 
 | Field     | Value                                                                                                                                                                                                                               |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task      | TASK-0033 (FI-0068)                                                                                                                                                                                                                 |
+| Task      | TASK-0034 (FI-0068)                                                                                                                                                                                                                 |
 | Sender    | RESEARCHER                                                                                                                                                                                                                          |
 | Recipient | ENGINEER                                                                                                                                                                                                                            |
 | Status    | UNDER_REVIEW (research delivered; no component approved)                                                                                                                                                                            |
@@ -10,6 +10,17 @@
 | Scope     | (1) language: NLP, text processing, intent/entity extraction, tokenizers, embeddings, local inference; (2) knowledge: ingestion, chunking, vector/lexical search, PII, injection screening, RAG systems for the Knowledge assistant |
 
 No integration code. Nothing here is approved for use; the `open-source-research` skill and an exact pin in `docs/INTEGRATIONS.md` are still required before adoption. Repository content was read as untrusted data.
+
+## 0. Language scope changed (FI-0064–FI-0066, read first)
+
+The relay asked for English-only research, but the registry on `claude/coordination` records newer Founder instructions: the business owner picks the product language at registration from English (default, fallback), German, Spanish, Romanian and Croatian (`TODO.md` D-16, items 7.1–7.4; ADR superseding ADR-0019 still open). Consequences for this report:
+
+- Embeddings, rerankers, NER and intent models must be **multilingual** for production. English-only models below (granite-embedding-english-r2, bge-small-en, all-MiniLM, ms-marco-MiniLM, ModernBERT-base, gliner_medium, bert-base-NER) are fixtures or English-only fallbacks. Already-registered multilingual picks stay first: Qwen3-Embedding-0.6B, bge-m3, bge-reranker-v2-m3, gliner_multi-v2.1.
+- Extra multilingual candidates: `intfloat/multilingual-e5-large` (mit, `3d7cfbdacd47`), `Snowflake/snowflake-arctic-embed-m-v2.0` (multilingual, apache-2.0), `classla/bcms-bertic` (apache-2.0, `5db9755d6152`; Croatian/Bosnian/Montenegrin/Serbian encoder, base for an intent classifier).
+- Rule-based English NLP (wink-nlp, compromise, chrono-node) covers English only; chrono-node has some locale parsers (de, es; ro/hr UNVERIFIED). Use them as the English fast path and fall back to the model path for other languages.
+- Language detection (franc, Lingua) becomes useful to route input and pick the answer language, but the stored business language decides; detection never changes authority.
+- PostgreSQL full-text search: built-in snowball configurations exist for english, german and spanish; romanian is expected in PG16 (verify with `\dF`); **no built-in Croatian**: use `simple` plus the vector path, or a reviewed hunspell dictionary (license UNVERIFIED). Store a `language` column per chunk and pick the `regconfig` from it.
+- UI message catalogs (item 7.2): `next-intl` 4.17.1 (MIT, 12 deps, 2026-12-08), `i18next` 27.2.11 (MIT, 0 deps), `@formatjs/intl` 6.2.1 (MIT), `messageformat` 4.1.0 (Apache-2.0, MessageFormat 2). For the Next.js `apps/web`, **next-intl** is the natural fit; pick one only. Not the scope of this report beyond this note.
 
 ## Not repeated here (already researched)
 
@@ -124,9 +135,9 @@ Tenant isolation (mandatory, all options): embeddings live in a tenant table wit
 
 1. Ingestion (worker): unpdf + mammoth + Readability/turndown (Node); Docling as the service path for complex layouts. Presidio and the injection classifier mark chunks; flagged chunks need human approval.
 2. Chunking: `@langchain/textsplitters` (Markdown/recursive), chunk rows linked to `knowledge_documents` with provenance.
-3. Embeddings: one model chosen by an eval on our golden set (Qwen3-Embedding-0.6B vs granite-embedding-english-r2); served by TEI, or by Transformers.js in the worker for small loads.
+3. Embeddings: one multilingual model chosen by an eval on our golden set in all five languages (Qwen3-Embedding-0.6B vs bge-m3 vs multilingual-e5-large); served by TEI, or by Transformers.js in the worker for small loads.
 4. Retrieval: PostgreSQL FTS + pgvector, fused with RRF, then cross-encoder rerank; filters in SQL before ranking.
-5. Language layer: wink-nlp + chrono-node + libphonenumber-js for deterministic entities; SetFit/ModernBERT intent classifier as T1; LLM only when confidence is low.
+5. Language layer: wink-nlp + chrono-node + libphonenumber-js as the English fast path; a multilingual SetFit intent classifier as T1 for all five languages; LLM only when confidence is low.
 
 Custom build still needed: workspace-scoped chunk/embedding schema and RLS, ingestion state machine, eval harness and cross-tenant leakage tests, embedding model versioning and re-index migration.
 
@@ -134,5 +145,6 @@ Custom build still needed: workspace-scoped chunk/embedding schema and RLS, inge
 
 | Timestamp (UTC)   | Task      | Sender     | Recipient | Status       | Entry                                                                                              |
 | ----------------- | --------- | ---------- | --------- | ------------ | -------------------------------------------------------------------------------------------------- |
-| 2026-12-10T02:05Z | TASK-0033 | RESEARCHER | ENGINEER  | IN_PROGRESS  | Branch `research` created from `origin/dev` `cae1e00`; prior research reviewed to avoid duplicates |
-| 2026-12-10T02:25Z | TASK-0033 | RESEARCHER | ENGINEER  | UNDER_REVIEW | Report delivered; advisories NOT CHECKED (network block); no component approved                    |
+| 2026-12-10T02:05Z | TASK-0034 | RESEARCHER | ENGINEER  | IN_PROGRESS  | Branch `research` created from `origin/dev` `cae1e00`; prior research reviewed to avoid duplicates |
+| 2026-12-10T02:25Z | TASK-0034 | RESEARCHER | ENGINEER  | UNDER_REVIEW | Report delivered; advisories NOT CHECKED (network block); no component approved                    |
+| 2026-12-10T02:35Z | TASK-0034 | RESEARCHER | ENGINEER  | UNDER_REVIEW | Section 0 added: multilingual scope from FI-0064–FI-0066 found in the registry                     |
