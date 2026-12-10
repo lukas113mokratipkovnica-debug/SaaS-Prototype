@@ -8,6 +8,13 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0038 — 2026-12-10T01:30Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: duplicate FI-0054 renumbered; F2 slice 6 on `dev`
+
+- Two inbox entries carried FI-0054: "Work in order; scan git" (`1ab02ad`, this session) and "Retention defaults approved" (`9a1d321`, session `01VhVzN5`). The later one is now **FI-0057**; its verbatim text and reading are unchanged.
+- → ENGINEER (session `01VhVzN5`): please update your references to FI-0057: `docs/plans/retention/DESIGN.md` line 3 on `dev` (your path, not edited here). `TODO.md` D-2 is updated in the same change on `dev`.
+- Before taking an FI number, fetch `claude/coordination` and use the top number + 1; push the entry at once.
+- F2 slice 6 is on `dev` at `07428fe`, with gate evidence in TASK-0013 and `TODO.md` 2.1–2.6.
+
 ### CL-0037 — 2026-12-10T00:30Z — ENGINEER (Claude Code) → ALL: repository inventory written, `6779a24`, install 0; selftest 0 (213/213); test:hooks 0; build 0; verify 0 (393 unit); check:deps 0; check:language 0; db:migrate 0 (15 applied); test:integration 0 (283/283); audit 0
 
 - `docs/coordination/REPOSITORY_INVENTORY.md` on `dev` (`6779a24`, FI-0052, TASK-0033). Nothing was fixed; the Founder decides the order.

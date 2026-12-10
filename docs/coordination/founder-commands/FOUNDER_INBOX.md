@@ -8,6 +8,49 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0057 — Retention defaults approved
+
+- **Number:** recorded as FI-0054 in `9a1d321`; FI-0054 was already taken (git scan, `1ab02ad`), so renumbered to FI-0057 (CL-0038). The Founder's text is unchanged.
+
+- **Received:** 2026-12-10T00:45Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to the proposed retention table (TODO.md D-2)
+- **Verbatim:** "Ok"
+- **Reading (ENGINEER):** approved: action receipts 30 days; agent tasks and steps 1 year; approvals and audit logs 2 years; usage ledger rows linked to billing 11 years (legal confirmation under OD-8 still needed); other workspace data deleted with the workspace. Build the shared retention job (S8, F-11, I6).
+- **Tasks:** TODO.md D-2 decided; item 1.8 unblocked.
+
+### FI-0056 — Stop RR-1; F2 comes first
+
+- **Received:** 2026-12-10T00:41:52Z and 00:42:18Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, interrupting the RR-1 fix (FI-0055).
+- **Verbatim:**
+  - "Okej stani" <!-- english-only: allow verbatim Founder text -->
+  - "Prvo smo rekli da ide f2" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** stop RR-1 and finish F2 first (slices 6–7, `TODO.md` section 2), as agreed earlier (FI-0050). RR-1 is paused, not dropped: its failing-first test and unverified fix are saved in session `014fjc8G` (local commit `52cb528`); `TODO.md` 1.1 is BLOCKED with that note. It blocks the next `push` move.
+- **Tasks:** TASK-0013 (resumed), TASK-0032 (paused)
+
+### FI-0055 — Take the to-do item
+
+- **Received:** 2026-12-10T00:39:31Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in answer to the question whether to take `TODO.md` item 1.1 (RR-1).
+- **Verbatim:** "Preuzmi todo ajde" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** take `TODO.md` item 1.1 (RR-1) and fix it test-first; the fix stays under review until someone other than its author has reviewed it.
+- **Tasks:** TASK-0032 (now IN_PROGRESS in session `014fjc8G`)
+
+### FI-0054 — Work in order; scan git
+
+- **Received:** 2026-12-10T00:30:24Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the inventory report (FI-0052). Numbered after FI-0053, which another session recorded first.
+- **Verbatim:** "Ovako. Idemo po redu. Skeniraj git" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** go step by step; first a scan of the git state (branches, sync, unpushed work). Done and reported in the session: `dev` had moved to `3515bd6` (shared `TODO.md` from session `01VhVzN5`), nothing lost.
+- **Tasks:** none new
+
+### FI-0053 — Answers on first industries, assistant approvals and data retention
+
+- **Received:** 2026-12-10T00:39Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder
+- **Verbatim:** "Ovako, moj odgovor ti je, briga me koji posao ce prvi sve dok ne obuhvatimo sve moguce branse, koliko dugo se inace cuvaju podaci? Akcije asistenta odobrava server, f2 se radi, f3 f4 nemam pojma f5 f8 nekak pojma" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - OD-1 / D-1: the Founder does not care which industry comes first, as long as the platform eventually covers every industry. The engineers choose the first two demonstration templates; the catalog stays open-ended (ADR-0011).
+  - F-8 / D-3: assistant actions are approved by server-side policy (Policy Guard). No second-person approval is required. F-8 is closed as "keep server-side policy".
+  - D-2 (retention): the Founder asked what the usual periods are. Proposed defaults are in `TODO.md` section 0; they wait for the Founder's confirmation.
+  - F3–F8: the Founder does not know their state; `TODO.md` sections 3–5 explain it.
+- **Tasks:** TODO.md items D-1 and D-3 closed; 2.7 and 3.3 unblocked; 1.9 closed.
+
 ### FI-0052 — Full repository and tooling inventory before any other work
 
 - **Received:** 2026-12-10T00:12:19Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the F2 slice 6 work (FI-0050).
