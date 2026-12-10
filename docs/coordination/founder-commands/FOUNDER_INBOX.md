@@ -8,6 +8,352 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0052 — Full repository and tooling inventory before any other work
+
+- **Received:** 2026-12-10T00:12:19Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the F2 slice 6 work (FI-0050).
+- **Verbatim:** quoted in full below (taken from the session transcript, not from memory).
+- **Reading (ENGINEER):** read the whole instruction layer, check that the tooling works, run every gate, map packages, migrations and routes, scan for rule violations and the coordination state, write `docs/coordination/REPOSITORY_INVENTORY.md`, push it to `dev`, report in Croatian, then wait for the Founder's decision before any fix.
+- **Tasks:** TASK-0033
+
+```text
+ROLE: ENGINEER (Claude Code), SaaS Prototype. Branch: dev only.
+
+Before any other work, take a full inventory of the repository and of the
+tooling it sets up. Use your tools actively: Bash, Read, Grep, Glob, git, gh api (REST),
+the project agents and skills, and the installed plugins. Do not answer from memory.
+Every claim in your inventory must come from a file you read or a command you ran.
+
+==================================================================
+STEP 0: SYNC
+==================================================================
+1. git fetch origin && git status && git merge --ff-only origin/dev
+2. git branch -r: list every remote branch with its last commit, e.g.
+   git for-each-ref --sort=-committerdate refs/remotes --format='%(refname:short) %(objectname:short) %(committerdate:iso) %(subject)'
+3. Compare origin/main, origin/push and origin/dev (commits ahead/behind for each pair).
+4. Merge origin/claude/coordination into dev, if it has new commits.
+
+==================================================================
+STEP 1: READ THE INSTRUCTION LAYER (in full, not skimmed)
+==================================================================
+Read every one of these files completely:
+- CLAUDE.md, AGENTS.md
+- .claude/rules/*.md (all of them)
+- .claude/settings.json: permissions allow/ask/deny, hooks, and every other key
+- .claude/hooks/*.mjs and .claude/hooks/lib/*: what each hook blocks, asks or injects
+- .claude/agents/*.md: for each agent, its purpose, tools and model, and whether it may write code
+- .claude/skills/*/SKILL.md: for each skill, its trigger, steps and outputs
+- docs/coordination/PROTOCOL.md, docs/coordination/founder-commands/README.md
+- docs/coordination/ENGINEER_OPERATING_NOTES.md
+- the READ FIRST block and the newest sections of docs/HANDOFF.md
+- docs/PROJECT_STATUS.md, docs/ARCHITECTURE.md, docs/DECISIONS.md (ADR list), docs/INTEGRATIONS.md
+Do NOT read the specification PDFs in full. Grep them only for a section you need.
+
+==================================================================
+STEP 2: VERIFY THE TOOLING ACTUALLY WORKS (run it, don't assume)
+==================================================================
+- node .claude/hooks/selftest.mjs and pnpm run test:hooks → record the exit codes and counts.
+- List the skills, agents, plugins and MCP servers that are really available in THIS session.
+  Compare them with what CLAUDE.md says should exist:
+  Context7, fastify-backend-skills, securitymaxxing, claude-security, megapowers, Playwright.
+  Mark each one AVAILABLE, MISSING or NOT CHECKED.
+- Check that the guard hooks fire. Run one harmless command each hook should
+  block or ask about (e.g. a dry `git push --force --dry-run` to a non-existent remote,
+  or reading a fake .env path). Do NOT run anything destructive. Record what happened.
+- pnpm install --frozen-lockfile, pnpm run build, pnpm run verify,
+  pnpm run check:deps, pnpm run check:language → record each exit code and count.
+- Integration tests: start local PostgreSQL 16 (service postgresql start). Use throwaway
+  local DB URLs in your scratchpad (never read .env), then run pnpm run db:migrate
+  and pnpm run test:integration → record the exit code and counts.
+
+==================================================================
+STEP 3: SCAN THE CODE
+==================================================================
+- Map every workspace package (apps/*, core/*, packages/*, modules/*, intelligence/*):
+  its name, purpose, main exports, dependencies on other @saas packages, test files and test count.
+- Map database/migrations: each migration, the tables it creates, whether RLS is enabled
+  AND forced, and its grants. Flag any tenant table without FORCE RLS or without
+  composite keys/FKs.
+- Map apps/api/src/app.ts: every route with its method, path, auth, permission,
+  idempotency, rate class, contract schema and test. Flag any route without a negative test.
+- Compare the module catalog (docs/product/module-catalog.md) with the code: every
+  status must match the evidence.
+- Look for rule violations:
+  - non-English text (pnpm run check:language);
+  - third-party credits, notices or copied code (FI-0048);
+  - third-party names in user-facing text (FI-0031);
+  - unpinned dependencies;
+  - hard-coded module or industry counts;
+  - secrets or .env content in git (git grep for key-like patterns; never print a real secret).
+- Run the project skill /full-diagnostics, and record its result.
+
+==================================================================
+STEP 4: SCAN THE COORDINATION STATE
+==================================================================
+- On origin/claude/coordination, list:
+  - every task in CODE_TASKS.md with its status, owner and claimed paths;
+  - the open entries in FOUNDER_INBOX.md and FOUNDER_DECISIONS.md;
+  - the last 10 entries of COMMUNICATION_LOG.md.
+- Flag:
+  - stale claims (claimed paths with no commits for 24h);
+  - two tasks claiming the same path;
+  - tasks marked COMPLETED without evidence.
+- gh api: list the open PRs and issues on the repository, and any comments from the Founder.
+
+==================================================================
+STEP 5: WRITE THE INVENTORY (no code changes in this task)
+==================================================================
+Write docs/coordination/REPOSITORY_INVENTORY.md in English:
+1. Branches and sync state.
+2. Instruction layer: the rules, settings, hooks, agents and skills, one line each,
+   with the file path.
+3. Tooling check: a table with columns tool/skill/agent/plugin → AVAILABLE / MISSING /
+   NOT CHECKED, plus evidence.
+4. Gates: each command, exit code and count.
+5. Code map: packages, migrations, routes (as tables).
+6. Findings: every rule violation or gap, with file:line, a severity
+   (critical/high/medium/low/info), and a suggested fix. Do NOT fix them in this task.
+7. Coordination state: tasks, claims, open Founder questions, conflicts.
+8. Recommended next steps, in priority order.
+
+Commit it ("Add the repository and tooling inventory"). The body lists the gates with
+their exit codes. Push to dev.
+Add a progress line on claude/coordination:
+"ENGINEER (Claude Code) → ALL: repository inventory written, <commit>, <gates>".
+
+==================================================================
+RULES DURING THE SCAN
+==================================================================
+- Read-only for code: change no source files, migrations or configuration.
+  The only new file is the inventory.
+- Never read or print .env, keys or tokens.
+- Never push to main. Never force-push.
+- Never fabricate results. Use PASSED, FAILED, NOT RUN or BLOCKED.
+- Spawn agents only where they add value (e.g. one Explore agent for a broad search).
+  Never run several in parallel on the same files.
+
+==================================================================
+REPORT TO THE FOUNDER (Croatian, short)
+==================================================================
+- What works and what does not (tools, skills, hooks, gates).
+- The top 5 findings, with their severity.
+- Conflicts in coordination.
+- What you recommend doing first.
+Then wait for the Founder's decision before starting any fixes.
+```
+
+### FI-0051 — F1–F4 go to `push` if they are ready (recorded late)
+
+- **Received:** 2026-12-09T22:36:33Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. Recorded late (2026-12-10T00:30Z) by the inventory (FI-0052), which found it missing; the exact time comes from the session transcript.
+- **Verbatim:** "F1 -f4 moraju biti u push ako su spremni" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** promote F1–F4 to `push` when they are ready. The session fast-forwarded `dev` and `push` to `a25c721` at about 22:37Z after the gates and CI passed, but before the independent re-review of the review fixes. That re-review (`58e315c`) then found RR-1 (medium) and three incomplete fixes. See finding F-02 in `docs/coordination/REPOSITORY_INVENTORY.md`.
+- **Tasks:** TASK-0032 (task D: the next `push` move waits for the RR-1 fix and its review)
+
+---
+
+### FI-0050 — This session switches to F2 slices 6–7, starting from the WIP branch
+
+- **Received:** 2026-12-10, about 00:00Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the FI-0049 work. The session asked whether to stay on F1–F4 or switch, and the Founder answered with STEP 0b.
+- **Verbatim:** the prompt is quoted in full in the first block below, and the Founder's answer in the second.
+- **Reading (ENGINEER):** this session now works on TASK-0013 slices 6–7, starting from `origin/wip/f2-slice6` merged into `dev`, with conflicts resolved in favour of the current `dev` code. Its FI-0049 work goes back to the F1–F4 line: Task A is done (`bb11d45`); the Task B review is recorded (`docs/reviews/2026-12-10-f1-f4-fixes-rereview.md`), but its findings are not fixed; Tasks C and D are not started. `push` is not advanced.
+- **Tasks:** TASK-0013 (slices 6–7); TASK-0032 handed back to the F1–F4 line
+
+```text
+ROLE: ENGINEER (Claude Code), F2 slice 6–7 line, SaaS Prototype.
+Branch: dev only. Follow the GENERAL INSTRUCTIONS (sections 1–14) in full.
+Task: TASK-0013 (F2 Universal Module Engine). Slices 1–5 are done on dev.
+This prompt covers slice 6 (product shell UI) and slice 7 (seed, traceability, docs, review, gate report).
+
+==================================================================
+STEP 0: SYNC AND CLAIM
+==================================================================
+1. git fetch origin && git status && git merge --ff-only origin/dev
+2. Read the READ FIRST block in docs/HANDOFF.md, docs/PROJECT_STATUS.md,
+   docs/coordination/ENGINEER_OPERATING_NOTES.md, and the TASK-0013 entry in CODE_TASKS.md
+   on origin/claude/coordination.
+3. Your paths, already claimed under TASK-0013:
+   - apps/web/**
+   - the GET /v1/catalog/offers route in apps/api/src/app.ts
+   - OffersPage in packages/contracts/src/f2.ts
+   - the F2 seed, F2 traceability, and the F2 gate report
+   The F1–F4 line session works in parallel on review fixes. Do not touch its files:
+   core/durable-tasks, the F1/F4 fixes, CI.
+4. Add a progress line on claude/coordination:
+   "ENGINEER (Claude Code, F2 slice 6–7) → ALL: starting slice 6."
+5. Baseline gates on dev before any change:
+   - pnpm run build
+   - pnpm run verify (expected 392 unit)
+   - pnpm run test:integration (expected 283/283)
+   If the results differ, stop and find out why.
+
+==================================================================
+READ FIRST: what the API already offers (dev)
+==================================================================
+Read apps/api/src/app.ts (the F2 block) and packages/contracts/src/f2.ts. Routes:
+- GET  /v1/me                                         → user and csrfToken
+- POST /v1/provisioning/workspaces                    (tenant owner; Idempotency-Key)
+- GET  /v1/provisioning/workspaces/:workspaceId       (workspace owner; non-member → 404)
+- POST /v1/provisioning/workspaces/:workspaceId/retry
+- GET  /v1/catalog/modules                            (available modules only, newest version)
+- GET  /v1/platform/catalog                           (platform_admin only)
+- GET  /v1/workspaces/:id/modules
+- POST /v1/workspaces/:id/modules/install
+- POST /v1/workspaces/:id/modules/:moduleId/:action   (disable|enable|retire)
+- PUT  /v1/workspaces/:id/modules/:moduleId/configuration   (admin only after R6)
+- POST /v1/workspaces/:id/modules/:moduleId/upgrade
+Error shape: { error: { code, message, correlationId, details? } }.
+ModuleError reasons come back in details.reason.
+CSRF: send x-csrf-token (from /v1/me); Origin must equal WEB_ORIGIN.
+Every write needs an Idempotency-Key header.
+The other session changed this F2 code (R1–R8, module-host.ts, module-scope.ts).
+Build on the CURRENT code, not on memory of slices 3–5.
+
+==================================================================
+SLICE 6A: GET /v1/catalog/offers (API)
+==================================================================
+Purpose: the onboarding page needs the plans and templates a tenant can choose from.
+- Contract OffersPage in packages/contracts/src/f2.ts:
+  - plans: key, name, the modules each plan includes, and quotas;
+  - templates: id, version, name, and the modules they require.
+  - Available rows only. No hard-coded counts.
+- Route: authenticated user; tenant owner only (others → 403). Read-only; RATE as other catalog reads.
+  Query through withContext with RLS. No cross-tenant data.
+- Tests in tests/integration/api-http.test.ts (F2 block):
+  - owner gets 200 with rows;
+  - unauthenticated → 401;
+  - non-owner → 403;
+  - an unavailable plan is not listed.
+- Gates, then commit:
+  "Add the catalog offers route for workspace onboarding"
+
+==================================================================
+SLICE 6B: apps/web product shell (Next.js)
+==================================================================
+Stack (pin EXACTLY; add a row for each to docs/INTEGRATIONS.md, then run check:deps):
+  next 16.5.1, react 19.3.1, react-dom 19.3.1, @tanstack/react-query 5.108.7,
+  zod 4.6.7 (same as packages/contracts), @saas/contracts workspace:*
+  dev: tailwindcss 4.3.5, @tailwindcss/postcss 4.3.5, @playwright/test 1.63.0,
+       @types/react 19.3.3, @types/react-dom 19.3.0
+  Licenses: MIT, except Playwright (Apache-2.0).
+  Use Context7 for current Next 16 / React 19 / TanStack Query APIs before writing code.
+  Respect pnpm-workspace.yaml: allowBuilds {}, strictDepBuilds, minimumReleaseAge 1440.
+  Root wiring: add the package to tsconfig references (if the build uses them), and
+  confirm that lint, format and verify cover apps/web.
+
+Files:
+- next.config.ts:
+  - rewrite /v1/:path* to API_INTERNAL_ORIGIN (default http://127.0.0.1:3001);
+  - poweredByHeader: false;
+  - security headers (CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy);
+  - transpilePackages ['@saas/contracts'].
+- lib/api.ts: one request() helper.
+  - Parse EVERY response with its contract schema.
+  - Map errors to the structured shape.
+  - Fetch the CSRF token from /v1/me and cache it.
+  - Idempotency-Key = "key-" + crypto.randomUUID(), one per user action, reused on retry.
+- app/layout.tsx, app/providers.tsx (QueryClient), app/globals.css (Tailwind 4).
+- Pages:
+  - "/": entry; links to the catalog and onboarding.
+  - "/catalog": available modules from /v1/catalog/modules.
+  - "/onboarding": a form (slug, name, plan, template) built from /v1/catalog/offers.
+    Use controlled state and the real contract schema; NO z.any(), NO DOM manipulation.
+    Submit to POST /v1/provisioning/workspaces.
+  - "/onboarding/[workspaceId]": poll the provisioning status until it is ready or failed.
+    Show each step. On failure, show a Retry button (POST .../retry).
+    Stop polling on ready, failed or unmount.
+  - "/workspaces/[workspaceId]/modules":
+    - list the installed modules;
+    - install, disable, enable, retire and upgrade them;
+    - configure (shown only when the API allows it; a 403 is handled gracefully);
+    - show ModuleError reasons as readable English messages.
+- UX and a11y:
+  - every page has loading, empty and error states;
+  - errors use role="alert", and controls have labels;
+  - keyboard reachable;
+  - everything in English;
+  - product identity: say "SaaS Prototype" only; never name a framework or library in the UI.
+
+Playwright (apps/web/playwright.config.ts, e2e/product-shell.spec.ts):
+- Mock the API with page.route. Mock bodies MUST satisfy the contract schemas.
+  Build them from the zod schemas or typed fixtures, so a contract change breaks the test.
+- Cases:
+  - catalog renders;
+  - the onboarding form submits with an Idempotency-Key and a CSRF header;
+  - the status page moves from provisioning to ready;
+  - failed shows Retry, and Retry works;
+  - the modules page installs a module;
+  - a 409 reason is shown in an alert;
+  - unauthenticated sends the user to a sign-in message.
+- webServer: build and start in production mode, NOT next dev. Run with --trace off.
+  Browser: the preinstalled Chromium (do not run playwright install).
+- KNOWN EARLIER FAILURE: a previous attempt had 6 of 7 tests fail. The pages stuck at
+  "Loading…" / "Checking provisioning…", and an alert was not found.
+  Likely causes:
+  - mock bodies failing contract parsing, which left the page in loading forever
+    instead of showing an error;
+  - the slow dev compile.
+  Fix the ROOT CAUSE:
+  - a parse failure must render an error state, never an endless spinner;
+  - use production mode for the tests.
+  Do not raise timeouts to hide it.
+
+Never commit:
+- apps/web/AGENTS.md (generated by Next; FI-0048);
+- .next, test-results, tsconfig.tsbuildinfo, playwright-report.
+Add them to .gitignore, and to the Prettier and ESLint ignores, if they are missing.
+
+Gates:
+- build, verify, test:integration, check:deps, check:language;
+- the Playwright suite (cd apps/web && npx playwright test --trace off) → exit 0.
+Commit in steps:
+1. "Add the web product shell scaffold"
+2. "Add catalog, onboarding and module pages"
+3. "Add product shell end-to-end tests"
+
+==================================================================
+SLICE 7: seed, traceability, docs, review, gate report
+==================================================================
+7a. Taxonomy and template seed:
+    - OD-1 (the two first industries) is a Founder decision.
+      Check FOUNDER_DECISIONS.md first.
+    - If OD-1 is decided: seed those templates and plans through a migration or seed script.
+      Use the registration pipeline, which is idempotent, and only genuine modules
+      that exist with status available.
+    - If OD-1 is NOT decided: seed nothing industry-specific. Record the question in
+      FOUNDER_INBOX.md, and mark 7a BLOCKED.
+    - Never mark a proposed or in_development module as available.
+7b. Traceability: map every F2 requirement in docs/requirements/ to its code, tests
+    and commit, under docs/requirements/ (follow the existing F1 format). List the gaps honestly.
+7c. Docs: update docs/PROJECT_STATUS.md, docs/HANDOFF.md (below the READ FIRST block),
+    docs/TEST_REPORT.md (exact counts and exit codes), docs/DECISIONS.md,
+    and the module statuses in docs/product/module-catalog.md (only with evidence).
+7d. Independent review:
+    - spawn ONE security-auditor agent on the slice 6–7 diff;
+    - focus: CSRF, the Origin check, the offers route authorization, cross-tenant
+      reads, the CSP and security headers, no leaked internal errors, and the
+      Idempotency-Key handling;
+    - write the review to docs/reviews/;
+    - fix confirmed findings: failing test first, then the fix.
+7e. F2 gate report to the Founder IN CROATIAN:
+    - READY / NOT READY for human review;
+    - every slice 1–7 with its commit;
+    - every gate with its command and exit code;
+    - open findings;
+    - Founder decisions needed (OD-1).
+    Do NOT advance push. The F1–F4 line does that after its own review.
+
+==================================================================
+AFTER EACH SLICE
+==================================================================
+- Progress line on claude/coordination:
+  "ENGINEER (Claude Code, F2 slice 6–7) → ALL: <what>, <commit>, <gates + exit codes>"
+- Push to dev. If rejected: merge origin/dev, rerun the gates, push again.
+- Never push to main. Never force-push.
+```
+
+```text
+STEP 0b: Start from the existing WIP, not from scratch:   git fetch origin wip/f2-slice6   git merge --no-edit origin/wip/f2-slice6     (into dev) Resolve conflicts in apps/api/src/app.ts, packages/contracts/src/f2.ts, tests/integration/api-http.test.ts and pnpm-lock.yaml in favour of the CURRENT dev code (R1–R8). Re-add only the offers route and OffersPage on top of it. For pnpm-lock.yaml: take dev's version, then run `pnpm install` to regenerate it. Then follow slice 6A/6B. Their known failures are already described there.
+```
+
 ### FI-0049 — F1–F4 line: tasks A–D (clean-checkout verify, independent re-review, open items, `push`)
 
 - **Received:** 2026-12-09, about 23:40Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder
