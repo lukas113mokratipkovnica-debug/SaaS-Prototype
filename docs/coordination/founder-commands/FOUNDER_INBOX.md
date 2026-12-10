@@ -13,7 +13,7 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 - **Received:** 2026-12-10T01:38Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after the model hosting decision (FI-0062) and a proposed work order.
 - **Verbatim:** "Odobravam do 200e za graficke" <!-- english-only: allow verbatim Founder text -->
-- **Reading (ENGINEER):** up to 200 EUR is approved for renting GPUs (on demand, not 24/7), for example to run or fine-tune open-weight models on our own rented hardware during evaluation. This is in addition to the 100 USD/month provider limit (FI-0062). Whether the 200 EUR is monthly or one-off is **not stated**; it was asked. Until answered, it is treated as one-off. The Founder creates the GPU provider account; agents never see its credentials.
+- **Reading (ENGINEER):** up to 200 EUR is approved for renting GPUs (on demand, not 24/7), for example to run or fine-tune open-weight models on our own rented hardware during evaluation. This is in addition to the 100 USD/month provider limit (FI-0062). **Monthly** (Founder answer at 2026-12-10T01:40Z: "Mjesecno" <!-- english-only: allow verbatim Founder text -->). The Founder creates the GPU provider account; agents never see its credentials.
 - **Tasks:** TODO.md D-8 updated.
 
 
