@@ -65,7 +65,7 @@ export interface RunContext {
   ownerUserId: string;
   correlationId: string;
   /** Test seam: throws before a step's body to inject a failure. Production callers never pass it. */
-  fault?: (step: StepName, attempt: number) => void;
+  fault?: (step: StepName, attempt: number) => void | Promise<void>;
 }
 
 export interface ProvisioningInput extends RunContext {
@@ -245,6 +245,41 @@ async function templateModules(
   return r.rows;
 }
 
+/**
+ * Audit record and outbox event for a change of the run's state (review RR-5), in the caller's
+ * transaction: the start (which also grants the owner binding), a retry and a failure.
+ */
+async function recordRunEvent(
+  tx: Tx,
+  input: RunContext,
+  name: 'provisioning_started' | 'provisioning_retried' | 'provisioning_failed',
+  metadata: Record<string, string | number>,
+): Promise<void> {
+  await recordAudit(tx, {
+    tenantId: input.tenantId,
+    workspaceId: input.workspaceId,
+    actorType: 'user',
+    actorId: input.ownerUserId,
+    action: `workspace.${name}`,
+    outcome: name === 'provisioning_failed' ? 'failure' : 'success',
+    targetType: 'workspace',
+    targetId: input.workspaceId,
+    correlationId: input.correlationId,
+    metadata,
+  });
+  await enqueue(tx, {
+    tenantId: input.tenantId,
+    workspaceId: input.workspaceId,
+    type: `workspace.${name}.v1`,
+    actorType: 'user',
+    actorId: input.ownerUserId,
+    correlationId: input.correlationId,
+    aggregateType: 'workspace',
+    aggregateId: input.workspaceId,
+    payload: metadata,
+  });
+}
+
 /** Start a run: the workspace, the owner's membership and role, the run row and the first step, in one transaction. */
 async function createRun(scope: TransactionScope, input: ProvisioningInput): Promise<void> {
   await scope(async (tx) => {
@@ -280,6 +315,11 @@ async function createRun(scope: TransactionScope, input: ProvisioningInput): Pro
        VALUES ($1, $2, $3, 'workspace', 'done', 1)`,
       [input.tenantId, input.workspaceId, runId],
     );
+    await recordRunEvent(tx, input, 'provisioning_started', {
+      plan: input.planKey,
+      template: input.templateId,
+      version: input.templateVersion,
+    });
   });
 }
 
@@ -365,7 +405,7 @@ async function runStep(scope: TransactionScope, input: RunContext, step: StepNam
     if (run.status !== 'running') return;
     if (await stepRecorded(tx, input.workspaceId, run.id, step)) return;
     await requireActiveOwner(tx, input);
-    input.fault?.(step, run.attempts);
+    await input.fault?.(step, run.attempts);
     const outcome = await runBody(step, tx, { input, run });
     await recordStep(tx, input, run, step, outcome);
   });
@@ -388,7 +428,7 @@ async function runModulesStep(scope: TransactionScope, input: RunContext): Promi
   });
   if (!pending) return;
   const { run, modules } = pending;
-  input.fault?.('modules', run.attempts);
+  await input.fault?.('modules', run.attempts);
   // The owner was verified (requireActiveOwner) under the run lock just above. resolveActor needs an
   // active workspace, so the saga states the owner actor instead of resolving it.
   const actor: WorkspaceActor = {
@@ -398,7 +438,14 @@ async function runModulesStep(scope: TransactionScope, input: RunContext): Promi
     workspaceId: input.workspaceId,
     role: 'owner',
   };
-  await installModules(scope, actor, {
+  // The install runs in its own transaction, so the owner is checked again inside it (review RR-4):
+  // an owner revoked or deactivated between the two transactions installs nothing.
+  const ownerScope: TransactionScope = (fn) =>
+    scope(async (tx) => {
+      await requireActiveOwner(tx, input);
+      return fn(tx);
+    });
+  await installModules(ownerScope, actor, {
     idempotencyKey: `provision-${run.id}-modules`,
     correlationId: input.correlationId,
     modules: modules.map((m) => ({ module: m.module_id, range: m.version_range })),
@@ -435,12 +482,13 @@ async function recordFailure(
 ): Promise<void> {
   const code = error instanceof ProvisioningError || error instanceof ModuleError ? error.code : 'step_failed';
   await scope(async (tx) => {
-    await tx.query(
+    const failed = await tx.query(
       `UPDATE app.provisioning_runs
           SET status = 'failed', current_step = $2, last_error = $3, updated_at = now()
         WHERE workspace_id = $1 AND status = 'running'`,
       [input.workspaceId, step, `${step}: ${code}`],
     );
+    if ((failed.rowCount ?? 0) > 0) await recordRunEvent(tx, input, 'provisioning_failed', { step, code });
     await tx.query(
       `UPDATE app.workspaces SET status = 'failed', updated_at = now(), version = version + 1
         WHERE tenant_id = $1 AND id = $2`,
@@ -544,6 +592,7 @@ export async function retryProvisioning(pool: DbPool, input: RunContext): Promis
         WHERE tenant_id = $1 AND id = $2`,
       [input.tenantId, input.workspaceId],
     );
+    await recordRunEvent(tx, input, 'provisioning_retried', { attempt: run.attempts + 1 });
   });
   return runSteps(pool, input);
 }
