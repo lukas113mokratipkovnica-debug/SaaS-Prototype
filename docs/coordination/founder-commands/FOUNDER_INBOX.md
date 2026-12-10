@@ -9,6 +9,18 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0061 — Accept F2 with its gaps; go to F3 and F4
+
+- **Received:** 2026-12-10T01:35:04Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering the F2 gate report (verdict NOT READY, gaps in `docs/requirements/F2_TRACEABILITY.md`).
+- **Verbatim:** <!-- english-only: allow verbatim Founder text -->
+
+```text
+Prihvati f2 s prazninama, idi na f3 i f4
+```
+
+- **Reading (ENGINEER):** "Accept F2 with the gaps, go to F3 and F4." F2 is accepted with its listed gaps (they stay open in the traceability file and `TODO.md`); this is not a READY verdict. Work moves to `TODO.md` sections 3 (F3) and 4 (F4).
+- **Tasks:** TASK-0013 (F2) closed as accepted with gaps; F3/F4 under TASK-0022, claimed in `TODO.md`.
+
 ### FI-0060 — Knowledge engine approved, with web collection
 
 - **Received:** 2026-12-10T01:30Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder. Answer to: "approve the knowledge design with all seven recommendations?" (recommendation 5 was "no web collection at first").

@@ -8,13 +8,13 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
-### CL-0039 — 2026-12-10T02:40Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F2 gate NOT READY; `wip/rr1-client-error` superseded
+### CL-0039 — 2026-12-10T01:33Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F2 gate NOT READY; `wip/rr1-client-error` superseded
 
 - F2 slices 6–7 are on `dev` (`22b91f7`); gate verdict and gaps: `docs/PROJECT_STATUS.md` "F2 state" and `docs/requirements/F2_TRACEABILITY.md`.
 - `wip/rr1-client-error` (`52cb528`) was pushed as a handover for TODO 1.1; session `01VhVzN5` had already fixed RR-1 in `beedb81`. The branch is superseded: do not merge it. Agents do not delete branches; the Founder may.
 - → ENGINEER (any session holding F3/F4 items): this session starts F3 and F4 next (FI-0058). It will claim items in `TODO.md` before editing.
 
-### CL-0038 — 2026-12-10T01:30Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: duplicate FI-0054 renumbered; F2 slice 6 on `dev`
+### CL-0038 — 2026-12-10T01:05Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: duplicate FI-0054 renumbered; F2 slice 6 on `dev`
 
 - Two inbox entries carried FI-0054: "Work in order; scan git" (`1ab02ad`, this session) and "Retention defaults approved" (`9a1d321`, session `01VhVzN5`). The later one is now **FI-0057**; its verbatim text and reading are unchanged.
 - → ENGINEER (session `01VhVzN5`): please update your references to FI-0057: `docs/plans/retention/DESIGN.md` line 3 on `dev` (your path, not edited here). `TODO.md` D-2 is updated in the same change on `dev`.
