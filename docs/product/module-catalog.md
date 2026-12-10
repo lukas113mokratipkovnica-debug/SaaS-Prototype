@@ -91,20 +91,22 @@ Every module, when specified, must define (amendment §3, where applicable): bus
 
 ## Industry templates (seed)
 
-Directive §18 names these as starting examples. A workspace may combine modules and templates from several industries (amendment §5). Templates are versioned and composable; none is implemented.
+Directive §18 names these as starting examples. A workspace may combine modules and templates from several industries (amendment §5). Templates are versioned and composable.
 
-| Template                     | Status   | Notes                                                                                                           |
-| ---------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
-| `tpl.hospitality-restaurant` | proposed | needs vertical operations such as recipes, ingredient consumption, kitchen workflow (amendment §3 example)      |
-| `tpl.salon`                  | proposed |                                                                                                                 |
-| `tpl.automotive-service`     | proposed | needs vehicle history, work orders, parts compatibility (amendment §3 example); no seed module covers these yet |
-| `tpl.retail`                 | proposed |                                                                                                                 |
-| `tpl.logistics-transport`    | proposed | needs fleet, dispatch, shipment workflows (amendment §3 example); no seed module covers these yet               |
-| `tpl.construction`           | proposed |                                                                                                                 |
-| `tpl.professional-services`  | proposed |                                                                                                                 |
-| `tpl.clinic-administration`  | proposed | requires a regulatory assessment before development                                                             |
+| Template                     | Status         | Notes                                                                                                                                                                        |
+| ---------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tpl.appointment-services`   | in_development | registered in `packages/module-catalog` (D-1, FI-0053): customers, catalogue, stock, reservations, employees, web chat, tasks. Not offered until its modules are `available` |
+| `tpl.small-retail`           | in_development | registered in `packages/module-catalog` (D-1, FI-0053): customers, catalogue, stock, orders, web chat. Not offered until its modules are `available`                         |
+| `tpl.hospitality-restaurant` | proposed       | needs vertical operations such as recipes, ingredient consumption, kitchen workflow (amendment §3 example)                                                                   |
+| `tpl.salon`                  | proposed       |                                                                                                                                                                              |
+| `tpl.automotive-service`     | proposed       | needs vehicle history, work orders, parts compatibility (amendment §3 example); no seed module covers these yet                                                              |
+| `tpl.retail`                 | proposed       |                                                                                                                                                                              |
+| `tpl.logistics-transport`    | proposed       | needs fleet, dispatch, shipment workflows (amendment §3 example); no seed module covers these yet                                                                            |
+| `tpl.construction`           | proposed       |                                                                                                                                                                              |
+| `tpl.professional-services`  | proposed       |                                                                                                                                                                              |
+| `tpl.clinic-administration`  | proposed       | requires a regulatory assessment before development                                                                                                                          |
 
-The first template to build is open decision OD-1.
+OD-1 is decided (FI-0053): the engineers chose the first two templates above; the platform is meant to cover every industry over time. `tpl.salon` and `tpl.retail` stay proposed as separate, broader templates.
 
 ## Adding an entry
 

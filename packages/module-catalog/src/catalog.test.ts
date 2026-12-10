@@ -1,6 +1,6 @@
 import { MODULE_PERMISSIONS, MODULE_ROLE_PERMISSIONS } from '@saas/module-kernel';
 import type { ModuleManifest } from '@saas/module-sdk';
-import { validateManifest } from '@saas/module-sdk';
+import { parseOverrides, satisfies, validateManifest, validateTemplate } from '@saas/module-sdk';
 import { resolveModules } from '@saas/modules';
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from './index.js';
@@ -117,14 +117,74 @@ describe('first-party catalog', () => {
     }
   });
 
-  it('references only declared permissions in its routes and registers no plans or templates', () => {
+  it('references only declared permissions in its routes and registers no plans', () => {
     for (const m of manifests()) {
       const declared = new Set(m.policy.permissions.map((p) => p.key));
       for (const r of m.api.routes) {
         expect(r.permission === 'workspace_member' || declared.has(r.permission)).toBe(true);
       }
     }
-    expect(CATALOG.templates).toEqual([]);
+    // Plans carry prices and limits: a Founder and product decision, not seeded here.
     expect(CATALOG.plans).toBeUndefined();
+  });
+});
+
+describe('first-party demo templates (D-1, FI-0053)', () => {
+  const templates = () =>
+    CATALOG.templates.map((raw) => {
+      const result = validateTemplate(raw);
+      if (!result.ok) throw new Error(result.issues.join('\n'));
+      return result.template;
+    });
+  const byId = () => new Map(manifests().map((m) => [m.identity.id, m]));
+
+  it('ships the two engineer-chosen demo templates, each valid and listed once', () => {
+    for (const raw of CATALOG.templates) {
+      const result = validateTemplate(raw);
+      expect(result.ok ? [] : result.issues).toEqual([]);
+    }
+    expect(templates().map((t) => t.id)).toEqual(['tpl.appointment-services', 'tpl.small-retail']);
+  });
+
+  it('serves industries that exist in the taxonomy', () => {
+    const industries = new Set(CATALOG.taxonomy.filter((n) => n.kind === 'industry').map((n) => n.key));
+    for (const t of templates()) for (const i of t.industries) expect(industries.has(i), `${t.id}: ${i}`).toBe(true);
+  });
+
+  it('is never ahead of its modules: a template is in development while any module is', () => {
+    const modules = byId();
+    for (const t of templates()) {
+      expect(t.status).toBe('in_development');
+      for (const tm of t.modules)
+        expect(modules.get(tm.module)?.identity.status, `${t.id}: ${tm.module}`).toBe(t.status);
+    }
+  });
+
+  it('names registered module versions, with configuration the modules accept', () => {
+    const modules = byId();
+    for (const t of templates()) {
+      for (const tm of t.modules) {
+        const m = modules.get(tm.module);
+        expect(m, `${t.id}: ${tm.module}`).toBeDefined();
+        if (!m) continue;
+        expect(satisfies(m.identity.version, tm.range), `${t.id}: ${tm.module} ${tm.range}`).toBe(true);
+        const config = parseOverrides(m.configuration.fields, tm.config);
+        expect(config.ok ? [] : config.issues, `${t.id}: ${tm.module}`).toEqual([]);
+      }
+    }
+  });
+
+  it('resolves as a whole: every dependency of a template module is part of the template', () => {
+    for (const t of templates()) {
+      const result = resolveModules({
+        catalog: manifests().map((manifest) => ({ manifest })),
+        requested: t.modules.map((m) => ({ module: m.module, range: m.range })),
+        activatable: ['in_development'],
+      });
+      expect(result.ok ? [] : result.errors, t.id).toEqual([]);
+      if (result.ok) {
+        expect(result.plan.map((p) => p.module).sort(), t.id).toEqual(t.modules.map((m) => m.module).sort());
+      }
+    }
   });
 });
