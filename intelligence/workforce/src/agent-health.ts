@@ -196,9 +196,10 @@ export async function quarantineIfUnhealthy(
       return { quarantined: false, reason: 'not_recommended', report };
     if (profile.status !== 'active') return { quarantined: false, reason: 'not_active', report };
     const { rowCount } = await tx.query(
-      `UPDATE app.agent_profiles SET status = 'quarantined', version = version + 1, updated_at = now()
+      `UPDATE app.agent_profiles SET status = 'quarantined', health_quarantined_by = $3, version = version + 1,
+         updated_at = now()
         WHERE workspace_id = $1 AND id = $2 AND status = 'active'`,
-      [actor.workspaceId, profile.id],
+      [actor.workspaceId, profile.id, actor.userId],
     );
     if (rowCount !== 1) throw conflict('stale_profile', 'the assistant changed; reload');
     await recordAudit(tx, {
