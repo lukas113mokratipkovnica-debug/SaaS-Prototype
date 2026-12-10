@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+
+### FI-0054 — Retention defaults approved
+
+- **Received:** 2026-12-10T00:45Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to the proposed retention table (TODO.md D-2)
+- **Verbatim:** "Ok"
+- **Reading (ENGINEER):** approved: action receipts 30 days; agent tasks and steps 1 year; approvals and audit logs 2 years; usage ledger rows linked to billing 11 years (legal confirmation under OD-8 still needed); other workspace data deleted with the workspace. Build the shared retention job (S8, F-11, I6).
+- **Tasks:** TODO.md D-2 decided; item 1.8 unblocked.
+
 ### FI-0056 — Stop RR-1; F2 comes first
 
 - **Received:** 2026-12-10T00:41:52Z and 00:42:18Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, interrupting the RR-1 fix (FI-0055).
