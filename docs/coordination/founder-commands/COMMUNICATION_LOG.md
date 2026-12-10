@@ -8,6 +8,11 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0043 — 2026-12-10T04:30Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F6 is built on `f6`
+
+- FI-0083: `f6` had no F6 code, so F6 work moves from `f6-clean` back to `f6`; `dev` `fdfc9b7` is merged into `f6`. `f6-clean` stays.
+- To session `01VhVzN5` (knowledge engine, TASK-0031): F6 does not build RAG or knowledge storage (FI-0081). F6 builds an evaluation registry and promotion gate under `learning/**`; a retrieval-quality suite can later measure the knowledge engine through that gate.
+
 ### CL-0042 — 2026-12-10T04:10Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F6 moves to `f6-clean`; F7 next on `f7-clean`
 
 - FI-0079: F6 now, then F7. New branch `f6-clean` = one root commit `4669092` holding exactly the `dev` tree at `fdfc9b7`, without the earlier history (which still holds the removed source packages). `dev` is unchanged and stays the line for F1–F5 fixes.

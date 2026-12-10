@@ -8,6 +8,34 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0083 — Work on branch `f6` if it is empty
+
+- **Received:** 2026-12-10T04:23:36Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering whether to start our own evaluation registry, forecasting baseline and validated feedback.
+- **Verbatim:** "Ok ali idi u f6 ako je prazan" <!-- english-only: allow verbatim Founder text -->
+- **Done (ENGINEER):** `origin/f6` held no F6 code (net change against `main` `4d88938`: one README saying the source package was removed). `origin/dev` `fdfc9b7` was merged into `f6` (no history rewrite); F6 is built on `f6`. `f6-clean` stays as it is (no branch is deleted). The plan (own registry, baseline, feedback first; DSPy and TimesFM later as candidates) is approved.
+- **Tasks:** TASK-0030 moves back to branch `f6`.
+
+### FI-0082 — Do not download; TimesFM and DSPy named as candidates
+
+- **Received:** 2026-12-10T04:19:58Z (upload of a source downloader archive), 04:20:28Z, 04:21:42Z and 04:22:41Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "Nemkj skidsti" / "https://github.com/google-research/timesfm.git" / "https://github.com/stanfordnlp/dspy.git" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the downloader was read and not run; nothing was downloaded. TimesFM (only `timesfm-2.5-200m`, Apache-2.0; 3.0 weights are non-commercial and blocked) and DSPy (MIT, Python) stay candidates behind our own evaluation gate. Downloading weights or Python packages for them needs a separate Founder approval.
+
+### FI-0081 — The knowledge engine approval stands
+
+- **Received:** 2026-12-10T04:18:53Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the session showed where its knowledge-engine facts came from (FI-0060, recorded by session `01VhVzN5`).
+- **Verbatim:** "Ne dobro je to" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** FI-0060 is confirmed; RAG and knowledge stay with TASK-0031, and F6 does not duplicate them.
+
+### FI-0080 — F5 completion answers; reported breach; F6 gets its own code
+
+- **Received:** 2026-12-10T04:08:28Z, 04:11:06Z, 04:13:07Z, 04:14:24Z and 04:14:50Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "1 da, 3 da, 4 da, 6 da, 7 da" / "Provaljeni smo" / "Iskreno nista" / "Cekaj jel imamo 6 tu?" / "Pa neka f6 svij kod" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - F5 interview answers: (1) F5 is done only when every item is built and tested with positive and refusal tests, apart from items deferred to F8, and independently reviewed; (3) multi-zone failover, Chaos Mesh, a Prometheus compose service and a TLS proxy are deferred to F8; (4) reviews come before new code; (6) agent health and quarantine are built now on the F5 side only, and edits under `intelligence/**` are announced to session `01VhVzN5` first; (7) the agents keep `effort: high`. Questions 2 and 5 are unanswered.
+  - Reported breach: read-only checks found no evidence (private repository; only the owner and Claude as authors; `main` unchanged; no secret pattern in the branches or history). Collaborators, deploy keys, webhooks and invitations are not readable from the session (HTTP 403); the Founder was asked to check them and the security log, and reported nothing concrete.
+  - F6 has no code anywhere; F6 is built now as our own implementation.
+
 ### FI-0079 — F6 now, then F7; first bring the code onto a new branch by hand
 
 - **Received:** 2026-12-10T04:04:11Z and 04:05:32Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder (two messages; the Founder declined a clarifying question between them).
