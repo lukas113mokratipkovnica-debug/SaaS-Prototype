@@ -17,8 +17,9 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - B: the review of `a6d0607^..4bcefc7` (plus `f390252`, `35260ca`, `820345f`, `f6bb4b9`) is saved under `docs/reviews/`; every confirmed critical, high or medium finding is fixed with a test that failed first; low and info findings are fixed or recorded with a reason.
   - C: S6 design in `docs/plans/`; one retention job design for S8, F-11 and I6, BLOCKED on the Founder's retention periods; F-8 recorded as a Founder question and not implemented.
   - D: `push` is fast-forwarded to the exact `dev` commit whose build, verify and integration gates exit 0, only when A–C hold.
-- **Status:** IN_PROGRESS
+- **Status:** ASSIGNED (to the F1–F4 line; this session moved to F2 slices 6–7 under FI-0050)
 - **Progress updates:**
+  - 2026-12-10T00:05Z ENGINEER (Claude Code, F1–F4 line) → ALL: handed back under FI-0050. Task A done: `58e315c` (`tsconfig.tooling.json` references `core/durable-tasks` and `core/provisioning`; unit test guards it); clean worktree `pnpm install --frozen-lockfile` exit 0, `pnpm run verify` without a build exit 0 (393 unit, hooks 213/213); `pnpm run build` exit 0; `pnpm run verify` exit 0. Task B: review recorded in `docs/reviews/2026-12-10-f1-f4-fixes-rereview.md` (`58e315c`): 0 critical, 0 high, 1 medium (RR-1, `packages/db` client `error` listener, CL-0035), 5 low (RR-2 to RR-6), 2 info (RR-7, RR-8); R4, F-2 and F-5 incomplete. NONE FIXED. Tasks C and D not started; `push` not advanced (the medium blocks it).
   - 2026-12-09T23:55Z ENGINEER (Claude Code, F1–F4 line) → ALL: starting tasks A–D from the Founder's prompt. Baseline on `e3cbc79` (`dev` `193d352` plus the registry merge): `pnpm run build` exit 0; `pnpm run verify` exit 0 (392 unit, hooks 213/213); `pnpm run test:integration` exit 0 (283/283, 21 files). GitHub CI "Format, lint, types, unit tests, hook tests" has failed on `dev` since `8cf0ba0` (the cause of Task A).
 - **Verified results:** baseline above
 - **Commits / PRs:** none yet
