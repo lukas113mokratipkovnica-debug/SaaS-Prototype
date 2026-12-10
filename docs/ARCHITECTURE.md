@@ -2,6 +2,8 @@
 
 Source of truth: `docs/specifications/` (Croatian). This file is a working summary so sessions do not re-read the PDFs. When they conflict, the specification wins (precedence in `docs/specifications/README.md`). **Architecture Amendment V2.1 is the controlling requirement for catalog size, module architecture, workspace composition and phase alignment** (ADR-0011); it supersedes every fixed 60-module requirement. Section references: **plan ch.N** = Master Plan v2, **§N** = Master Development Prompt v2, **A-N** = Open Source Integration addendum.
 
+**Detailed blueprint (design, awaiting Founder review):** `docs/architecture/AI_BUSINESS_AUTOMATION_BLUEPRINT.md` covers business automation primitives, governance split, placement and 3-zone anti-affinity, failover, fleet health, planned schema, provisioning pipeline, Founder Panel and QA plan. Every part is marked BUILT, PARTIAL, PLANNED or SIM.
+
 ## 1. What the product is
 
 A multi-tenant B2B2C business operating system. An organization (tenant) gets one or more isolated workspaces, one or more composable industry templates, business modules from an **open-ended, continuously extensible catalog** (no fixed module, industry or template count; the directive's 60 modules are seed entries, see §10 and `docs/product/module-catalog.md`), and a governed **digital workforce**: AI assistants that act only through the same business API as humans, under explicit permissions, budgets and approval gates.
