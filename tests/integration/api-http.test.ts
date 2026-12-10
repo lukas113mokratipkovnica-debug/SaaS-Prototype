@@ -1251,6 +1251,26 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     const stranger = await newUser('offers-stranger');
     expect((await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, stranger)).statusCode).toBe(403);
     expect((await call('GET', '/v1/catalog/offers', a.owner)).statusCode).toBe(400);
+
+    // A member of the same tenant who is not its owner is refused too, and every refusal is a
+    // security event, so probing other tenants' identifiers leaves a trail (review 2.9, F4 and F5).
+    const manager = await addMember(a, 'offers-mgr', 'manager');
+    const sameTenant = await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, manager);
+    expect(sameTenant.statusCode).toBe(403);
+    expect(errorOf(sameTenant).code).toBe('forbidden');
+    for (const [user, response] of [
+      [manager, sameTenant],
+      [stranger, null],
+    ] as const) {
+      const { rows } = await migrator.query<{ correlation_id: string; metadata: Record<string, unknown> }>(
+        `SELECT correlation_id, metadata FROM app.security_events
+          WHERE user_id = $1 AND event_type = 'authz.denied' AND metadata->>'route' = '/v1/catalog/offers'`,
+        [user.userId],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.metadata).toMatchObject({ status: 403, method: 'GET' });
+      if (response) expect(rows[0]?.correlation_id).toBe(errorOf(response).correlationId);
+    }
   });
 
   it('lists only available modules in discovery; the founder view shows every status to platform admins only', async () => {

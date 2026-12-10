@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { ErrorBody, MeResponse } from '@saas/contracts';
+import { ErrorBody, MeResponse, ModuleId, Uuid } from '@saas/contracts';
 import { messages } from './messages';
 
 /** A failed API call: the public error code and message only, never server internals. */
@@ -12,6 +12,16 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/** A workspace id from the URL is used in API paths only when it is a UUID (a crafted link cannot reach other routes). */
+export function isWorkspaceId(value: string): boolean {
+  return Uuid.safeParse(value).success;
+}
+
+/** One API path segment for a module id: validated, then encoded. */
+export function moduleSegment(moduleId: string): string {
+  return encodeURIComponent(ModuleId.parse(moduleId));
 }
 
 let csrfToken: string | null = null;

@@ -669,7 +669,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   const requireOwnerOfWorkspace = async (userId: string, workspaceId: string): Promise<{ tenantId: string }> => {
     const m = await membershipOf(userId, workspaceId);
     if (!m) throw new HttpError(404, 'not_found', 'The workspace was not found.');
-    if (m.role !== 'owner') throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    if (m.role !== 'owner') throw new ForbiddenError('only a workspace owner may manage its provisioning');
     return { tenantId: m.tenantId };
   };
 
@@ -692,8 +692,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     const ownsTenant = await withContext(pool, { userId: a.session.userId }, (tx) =>
       tx.query(OWNS_ACTIVE_TENANT, [body.tenantId, a.session.userId]),
     );
-    if (ownsTenant.rows.length === 0)
-      throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    if (ownsTenant.rows.length === 0) throw new ForbiddenError('not an owner of the tenant to provision in');
     const { tenantId, workspaceId, ...rest } = body;
     const result = await provisionWorkspace(pool, {
       ...rest,
@@ -789,7 +788,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       );
       return { plans: plans.rows, planModules, planQuotas, templates: templates.rows, templateModules };
     });
-    if (!rows) throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    if (!rows) throw new ForbiddenError('not an owner of the tenant whose offers were asked for');
     const plans = rows.plans.map((p) => ({
       planKey: p.key,
       name: p.name,
@@ -847,9 +846,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   /** Founder view: every module version and its status. Platform administrators only. */
   app.get('/v1/platform/catalog', async (request, reply) => {
     const a = await auth(request);
-    if (!(await isPlatformAdmin(a.session.userId))) {
-      throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
-    }
+    if (!(await isPlatformAdmin(a.session.userId))) throw new ForbiddenError('platform administrators only');
     const rows = await withContext(pool, { userId: a.session.userId }, (tx) =>
       tx.query<{
         module_id: string;

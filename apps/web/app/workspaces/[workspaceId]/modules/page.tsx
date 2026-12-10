@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import type { z } from 'zod';
-import { ApiError, request } from '../../../../lib/api';
+import { ApiError, isWorkspaceId, moduleSegment, request } from '../../../../lib/api';
 import { messages } from '../../../../lib/messages';
 
 const t = messages.modules;
@@ -50,10 +50,12 @@ export default function WorkspaceModulesRoute() {
   const [notice, setNotice] = useState<string | null>(null);
   const [retiring, setRetiring] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const valid = isWorkspaceId(workspaceId);
 
   const workspace = useQuery({
     queryKey: ['workspace', workspaceId],
     queryFn: () => request('GET', `/v1/workspaces/${workspaceId}`, WorkspaceResponse),
+    enabled: valid,
   });
   // The UI only hides what the server would refuse; the server checks the role on every command.
   const canManage = workspace.data?.access.kind === 'member' && workspace.data.access.role === 'owner';
@@ -61,6 +63,7 @@ export default function WorkspaceModulesRoute() {
   const modules = useQuery({
     queryKey: key,
     queryFn: () => request('GET', `/v1/workspaces/${workspaceId}/modules`, WorkspaceModulesPage),
+    enabled: valid,
   });
 
   const catalog = useQuery({
@@ -80,19 +83,33 @@ export default function WorkspaceModulesRoute() {
           return t.installed(result.changed);
         }
         case 'state': {
-          const result = await request('POST', `${base}/${command.moduleId}/${command.action}`, ModuleStateResponse);
+          const result = await request(
+            'POST',
+            `${base}/${moduleSegment(command.moduleId)}/${command.action}`,
+            ModuleStateResponse,
+          );
           return t.changed(result.module, result.status);
         }
         case 'upgrade': {
-          const result = await request('POST', `${base}/${command.moduleId}/upgrade`, UpgradeModuleResponse, {
-            body: { toVersion: command.toVersion },
-          });
+          const result = await request(
+            'POST',
+            `${base}/${moduleSegment(command.moduleId)}/upgrade`,
+            UpgradeModuleResponse,
+            {
+              body: { toVersion: command.toVersion },
+            },
+          );
           return t.upgraded(result.module, result.version, result.removedOverrides);
         }
         case 'configure': {
-          const result = await request('PUT', `${base}/${command.moduleId}/configuration`, ConfigureModuleResponse, {
-            body: { overrides: command.overrides },
-          });
+          const result = await request(
+            'PUT',
+            `${base}/${moduleSegment(command.moduleId)}/configuration`,
+            ConfigureModuleResponse,
+            {
+              body: { overrides: command.overrides },
+            },
+          );
           return t.configured(result.module);
         }
       }
@@ -108,6 +125,13 @@ export default function WorkspaceModulesRoute() {
     },
   });
 
+  if (!valid) {
+    return (
+      <p role="alert" className="text-red-700">
+        {t.notFound}
+      </p>
+    );
+  }
   if (modules.isPending || workspace.isPending) return <p role="status">{t.loading}</p>;
   if (modules.error || workspace.error) {
     const error = modules.error ?? workspace.error;

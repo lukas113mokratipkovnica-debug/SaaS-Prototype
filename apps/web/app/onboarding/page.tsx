@@ -8,7 +8,7 @@ import {
 } from '@saas/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ApiError, newIdempotencyKey, request } from '../../lib/api';
 import { messages } from '../../lib/messages';
 
@@ -47,10 +47,17 @@ export default function OnboardingPage() {
   const template = templates.find((x) => x.templateId === (picked.templateId ?? templates[0]?.templateId));
   const planKey = picked.planKey ?? plans[0]?.planKey ?? '';
 
+  // One workspace id and idempotency key per form content: a repeated click after a lost response
+  // resumes the same provisioning run instead of colliding on the slug. Editing the form starts afresh.
+  const attempt = useRef<{ signature: string; workspaceId: string; idempotencyKey: string } | null>(null);
+
   const create = useMutation({
     mutationFn: async () => {
-      // The workspace id is client-generated and unguessable; a repeat resumes the same provisioning run.
-      const workspaceId = crypto.randomUUID();
+      const signature = JSON.stringify([tenantId, name, slug, planKey, template?.templateId, template?.version]);
+      if (attempt.current?.signature !== signature) {
+        attempt.current = { signature, workspaceId: crypto.randomUUID(), idempotencyKey: newIdempotencyKey() };
+      }
+      const { workspaceId, idempotencyKey } = attempt.current;
       const body = ProvisionWorkspaceRequest.parse({
         tenantId,
         workspaceId,
@@ -60,10 +67,7 @@ export default function OnboardingPage() {
         templateId: template?.templateId ?? '',
         templateVersion: template?.version ?? '',
       });
-      await request('POST', '/v1/provisioning/workspaces', ProvisioningStatusResponse, {
-        body,
-        idempotencyKey: newIdempotencyKey(),
-      });
+      await request('POST', '/v1/provisioning/workspaces', ProvisioningStatusResponse, { body, idempotencyKey });
       return workspaceId;
     },
     onSuccess: (workspaceId) => {

@@ -4,7 +4,7 @@ import { ProvisioningStatusResponse } from '@saas/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ApiError, request } from '../../../lib/api';
+import { ApiError, isWorkspaceId, request } from '../../../lib/api';
 import { messages, stepLabel } from '../../../lib/messages';
 
 const t = messages.provisioning;
@@ -13,10 +13,12 @@ export default function ProvisioningStatusPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const client = useQueryClient();
   const key = ['provisioning', workspaceId];
+  const valid = isWorkspaceId(workspaceId);
 
   const status = useQuery({
     queryKey: key,
     queryFn: () => request('GET', `/v1/provisioning/workspaces/${workspaceId}`, ProvisioningStatusResponse),
+    enabled: valid,
     // Poll only while the run is in progress.
     refetchInterval: (query) => (query.state.data?.status === 'running' ? 1000 : false),
   });
@@ -28,6 +30,13 @@ export default function ProvisioningStatusPage() {
     },
   });
 
+  if (!valid) {
+    return (
+      <p role="alert" className="text-red-700">
+        {t.notFound}
+      </p>
+    );
+  }
   if (status.isPending) return <p role="status">{t.loading}</p>;
   if (status.error) {
     const message = status.error instanceof ApiError && status.error.status === 404 ? t.notFound : t.loadFailed;

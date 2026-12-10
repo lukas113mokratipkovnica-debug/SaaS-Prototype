@@ -547,3 +547,70 @@ test('a member who is not an owner sees the modules read-only and the catalog is
   await expect(page.getByRole('heading', { name: 'Add a module' })).toHaveCount(0);
   expect(catalogAsked).toBe(false);
 });
+
+test('a second click after a lost response resumes the same workspace; editing the form starts afresh', async ({
+  page,
+}) => {
+  const attempts: { workspaceId: unknown; slug: unknown; key: string | undefined }[] = [];
+  await mockApi(page, [
+    signedIn,
+    ['GET', /^\/v1\/workspaces$/, MyWorkspacesResponse, () => ({ status: 200, body: ownerWorkspaces })],
+    ['GET', /^\/v1\/catalog\/offers$/, OffersPage, () => ({ status: 200, body: offers })],
+    [
+      'POST',
+      /^\/v1\/provisioning\/workspaces$/,
+      ProvisioningStatusResponse,
+      (request) => {
+        const body = request.postDataJSON() as Record<string, unknown>;
+        attempts.push({ workspaceId: body.workspaceId, slug: body.slug, key: request.headers()['idempotency-key'] });
+        // The gateway lost the first two answers; the server may already have started the run.
+        if (attempts.length < 3) {
+          return { status: 503, body: error('service_unavailable', 'The service is unavailable. Try again.') };
+        }
+        return {
+          status: 200,
+          body: { workspaceId: body.workspaceId, status: 'running', attempts: 1, completedSteps: [] },
+        };
+      },
+    ],
+    [
+      'GET',
+      /^\/v1\/provisioning\/workspaces\/[0-9a-f-]{36}$/,
+      ProvisioningStatusResponse,
+      (_request, url) => ({
+        status: 200,
+        body: { workspaceId: url.pathname.split('/').pop(), status: 'succeeded', attempts: 1, completedSteps: [] },
+      }),
+    ],
+  ]);
+  await page.goto('/onboarding');
+  await page.getByLabel('Workspace name').fill('Operations');
+  await page.getByLabel('Workspace address (slug)').fill('operations');
+  const create = page.getByRole('button', { name: 'Create workspace' });
+  await create.click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('The service is unavailable. Try again.');
+  await create.click();
+  await expect.poll(() => attempts.length).toBe(2);
+  // Same form, same request: the server resumes the run instead of refusing a second workspace.
+  expect(attempts[1]).toEqual(attempts[0]);
+
+  await page.getByLabel('Workspace address (slug)').fill('operations-2');
+  await create.click();
+  await expect(page).toHaveURL(/\/onboarding\/[0-9a-f-]{36}$/);
+  expect(attempts[2]?.slug).toBe('operations-2');
+  expect(attempts[2]?.workspaceId).not.toBe(attempts[0]?.workspaceId);
+  expect(attempts[2]?.key).not.toBe(attempts[0]?.key);
+});
+
+test('a workspace address that is not a workspace id is refused without calling the API', async ({ page }) => {
+  const called: string[] = [];
+  await page.route('**/v1/**', async (route) => {
+    called.push(new URL(route.request().url()).pathname);
+    await route.fulfill({ status: 599, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto(`/workspaces/${encodeURIComponent('../me')}/modules`);
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('This workspace was not found.');
+  await page.goto(`/onboarding/${encodeURIComponent('../../v1/me')}`);
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+  expect(called).toEqual([]);
+});
