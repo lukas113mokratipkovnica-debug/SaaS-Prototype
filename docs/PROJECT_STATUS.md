@@ -2,6 +2,16 @@
 
 Updated: 2026-12-09 (late), Claude Code cloud session, per the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`, ADR-0017).
 
+## F5 and F6 promotion to `push` (2026-12-10, session `014fjc8G`)
+
+Written by ENGINEER (Claude Code). Promoted on the Founder's explicit instruction after the report that neither phase has an independent review.
+
+- **F5 (durable execution, supervision, agent health):** core, supervision, worker intake and metrics, agent health and quarantine, independent release of a health quarantine (`20270110030000`).
+- **F6 (learning):** forecasting baselines, evaluation registry (frozen suites, server-computed runs, promotion gate, human approval, one-step rollback), validated feedback (consent, redaction, eval-eligible export), metrics stored as numeric (`20270126000000`).
+- **Gates before the promotion commit:** `pnpm run verify` exit 0 (444 unit tests); `pnpm run test:integration` exit 0 (372 tests, including `tests/integration/smoke/f1-f6-scenario.test.ts`). GitHub CI on the promotion commit is checked before `push` moves.
+- **Verdict: F5 NOT READY, F6 NOT READY.** Protocol §2a condition 2 is NOT met: no independent review of the F5 quarantine code or the F6 registry and feedback. Open: automatic health trigger, credential Policy Enforcer, runbooks, fleet status routes, Module SDK health contract, failure-injection evidence table, a concurrency test that fails when the quarantine guards are removed, use of feedback in evaluations. Redaction is pattern based (names and addresses are not detected).
+- **Exception:** the Founder asked for this promotion knowing condition 2 was open. `main` is untouched; the Founder alone merges into it.
+
 ## The Knowledge (2026-12-10, session `01VhVzN5`)
 
 - General layer (shared, verified sources only): 466,496 English words; 1,725 UK/US spelling pairs (harvested, hidden until the origin is verified); 464 English-Spanish pairs (own data); 11 sections of a math guide (own text). Commits `c6380b6`, `7ee3280`, `12605b6`, `d4f111f`.
