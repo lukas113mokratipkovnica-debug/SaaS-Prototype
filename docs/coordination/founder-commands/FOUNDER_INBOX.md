@@ -9,6 +9,15 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0070 — Licence clean-up method: tools first, then a manual rewrite on new branches
+
+- **Received:** 2026-12-10T03:01Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, as an instruction for the other ENGINEER session (`014fjc8G`).
+- **Verbatim:** "I objasni mu da prvo morra naci alate protiv sklanjanja licence i poslje mora rucno prepisat kod u druge grane i u novim granama zapocet development" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** (1) First find licence-compliance tools: a licence scanner for the tree and dependencies, and code-similarity or clone detection that finds third-party code copied into the repository. Assembly-first checks apply before any tool is installed. (2) Then rewrite every flagged place by hand on new branches, as an independent implementation (FI-0048). It is not a paraphrase of the copied code, and no notice is stripped from code that is kept. (3) Development continues on the new branches. Order relative to FI-0069 (the licence clean-up after F8): open question to the Founder.
+- **Relay:** the direct message to session `014fjc8G` failed ("resource not found"). The instruction reaches it through this registry and TODO.md item 6.6.
+- **Tasks:** TODO.md items 6.6 and 6.7.
+
+
 ### FI-0069 — Finish everything up to F8 first, then the licence clean-up
 
 - **Received:** 2026-12-10T02:59Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
