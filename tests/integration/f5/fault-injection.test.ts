@@ -37,10 +37,6 @@ beforeAll(async () => {
   w = await healthyWorker('faults');
   flakyRuntime = createPool(viaProxy(requireEnv('DATABASE_URL'), await runtimeProxy.start()), { max: 2 });
   flakyWorker = createPool(viaProxy(requireEnv('DATABASE_WORKER_URL'), await workerProxy.start()), { max: 2 });
-  // A client cut while checked out between queries emits 'error' with no listener in
-  // packages/db (finding F5-N1, reported to its owner); absorb it here so the test sees the
-  // query rejection, which is what the code under test handles.
-  for (const pool of [flakyRuntime, flakyWorker]) pool.on('connect', (client) => client.on('error', () => undefined));
 });
 afterAll(async () => {
   await flakyRuntime.end().catch(() => undefined);

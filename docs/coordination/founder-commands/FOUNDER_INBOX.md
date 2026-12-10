@@ -8,6 +8,18 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0058 — When F2 is finished, go straight to F3 and F4
+
+- **Received:** 2026-12-10T01:07:27Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the F2 slice 6 report.
+- **Verbatim:** <!-- english-only: allow verbatim Founder text -->
+
+```text
+Ako je f2 gotov idi odmah na f3 i f4
+```
+
+- **Reading (ENGINEER):** "If F2 is finished, go straight to F3 and F4." F2 is not finished (`TODO.md` 2.4, 2.7–2.10 open), so this session finishes F2 first, then continues with F3 and F4 (`TODO.md` sections 3 and 4) without waiting for another instruction.
+- **Tasks:** TASK-0013 (F2) continues; then F3/F4 under TASK-0022, coordinated with any session that already holds those items in `TODO.md`.
+
 ### FI-0057 — Retention defaults approved
 
 - **Number:** recorded as FI-0054 in `9a1d321`; FI-0054 was already taken (git scan, `1ab02ad`), so renumbered to FI-0057 (CL-0038). The Founder's text is unchanged.

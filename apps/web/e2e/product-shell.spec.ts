@@ -4,13 +4,17 @@
 // and Idempotency-Key on every write) and the page's Content-Security-Policy.
 import {
   CatalogPage,
+  ConfigureModuleResponse,
   ErrorBody,
+  InstallModulesResponse,
   MeResponse,
   ModuleStateResponse,
   MyWorkspacesResponse,
   OffersPage,
   ProvisioningStatusResponse,
+  UpgradeModuleResponse,
   WorkspaceModulesPage,
+  WorkspaceResponse,
 } from '@saas/contracts';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import type { z } from 'zod';
@@ -87,6 +91,45 @@ const offers = {
 };
 const error = (code: string, message: string) => ({ error: { code, message, correlationId: 'corr-test-0001' } });
 const signedIn: Route = ['GET', /^\/v1\/me$/, MeResponse, () => ({ status: 200, body: me })];
+
+/** The workspace as the caller sees it; only an owner may manage modules. */
+const workspaceAs = (role: 'owner' | 'manager'): Route => [
+  'GET',
+  new RegExp(`^/v1/workspaces/${WORKSPACE}$`),
+  WorkspaceResponse,
+  () => ({
+    status: 200,
+    body: {
+      tenantId: TENANT,
+      workspaceId: WORKSPACE,
+      slug: 'hq',
+      name: 'HQ',
+      version: 1,
+      access: { kind: 'member', role },
+    },
+  }),
+];
+const catalogEntry = (moduleId: string, name: string, version: string) => ({
+  moduleId,
+  name,
+  category: 'capability.customers',
+  kind: 'horizontal' as const,
+  version,
+  status: 'available' as const,
+});
+const catalogOf = (items: ReturnType<typeof catalogEntry>[]): Route => [
+  'GET',
+  /^\/v1\/catalog\/modules$/,
+  CatalogPage,
+  () => ({ status: 200, body: { items } }),
+];
+type Item = { moduleId: string; version: string; status: string; config?: Record<string, unknown> };
+const installedModules = (items: () => Item[]): Route => [
+  'GET',
+  new RegExp(`^/v1/workspaces/${WORKSPACE}/modules$`),
+  WorkspaceModulesPage,
+  () => ({ status: 200, body: { items: items() } }),
+];
 
 test('every page carries a nonce-based Content-Security-Policy without eval', async ({ page }) => {
   await mockApi(page, [signedIn]);
@@ -289,12 +332,9 @@ test('disabling a module sends an idempotent request and shows the new status', 
   let postHeaders: Record<string, string> = {};
   await mockApi(page, [
     signedIn,
-    [
-      'GET',
-      new RegExp(`^/v1/workspaces/${WORKSPACE}/modules$`),
-      WorkspaceModulesPage,
-      () => ({ status: 200, body: { items: [{ moduleId: 'mod.customers', version: '1.2.0', status, config: {} }] } }),
-    ],
+    workspaceAs('owner'),
+    catalogOf([]),
+    installedModules(() => [{ moduleId: 'mod.customers', version: '1.2.0', status, config: {} }]),
     [
       'POST',
       new RegExp(`^/v1/workspaces/${WORKSPACE}/modules/mod\\.customers/disable$`),
@@ -316,15 +356,9 @@ test('disabling a module sends an idempotent request and shows the new status', 
 test('a refused change shows the server message, not an internal reason', async ({ page }) => {
   await mockApi(page, [
     signedIn,
-    [
-      'GET',
-      new RegExp(`^/v1/workspaces/${WORKSPACE}/modules$`),
-      WorkspaceModulesPage,
-      () => ({
-        status: 200,
-        body: { items: [{ moduleId: 'mod.customers', version: '1.2.0', status: 'active', config: {} }] },
-      }),
-    ],
+    workspaceAs('owner'),
+    catalogOf([]),
+    installedModules(() => [{ moduleId: 'mod.customers', version: '1.2.0', status: 'active', config: {} }]),
     [
       'POST',
       new RegExp(`^/v1/workspaces/${WORKSPACE}/modules/mod\\.customers/disable$`),
@@ -335,4 +369,181 @@ test('a refused change shows the server message, not an internal reason', async 
   await page.goto(`/workspaces/${WORKSPACE}/modules`);
   await page.getByRole('button', { name: 'Disable mod.customers' }).click();
   await expect(page.getByRole('main').getByRole('alert')).toHaveText('The request conflicts with the current state.');
+});
+
+test('an owner installs a module from the catalog and sees what changed', async ({ page }) => {
+  let installed: Item[] = [{ moduleId: 'mod.customers', version: '1.2.0', status: 'active', config: {} }];
+  let sent: unknown = null;
+  let headers: Record<string, string> = {};
+  await mockApi(page, [
+    signedIn,
+    workspaceAs('owner'),
+    catalogOf([catalogEntry('mod.customers', 'Customers', '1.2.0'), catalogEntry('mod.orders', 'Orders', '1.0.0')]),
+    installedModules(() => installed),
+    [
+      'POST',
+      new RegExp(`^/v1/workspaces/${WORKSPACE}/modules/install$`),
+      InstallModulesResponse,
+      (request) => {
+        sent = request.postDataJSON();
+        headers = request.headers();
+        installed = [...installed, { moduleId: 'mod.orders', version: '1.0.0', status: 'active', config: {} }];
+        return { status: 200, body: { changed: ['mod.orders'], replayed: false } };
+      },
+    ],
+  ]);
+  await page.goto(`/workspaces/${WORKSPACE}/modules`);
+  // An installed module is not offered again.
+  const choice = page.getByRole('combobox', { name: 'Module' });
+  await expect(choice.getByRole('option')).toHaveText(['Choose a module', 'Orders (1.0.0)']);
+  await expect(page.getByRole('button', { name: 'Install' })).toBeDisabled();
+  await choice.selectOption('mod.orders');
+  await page.getByRole('button', { name: 'Install' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Installed: mod.orders.');
+  await expect(page.getByRole('cell', { name: 'mod.orders', exact: true })).toBeVisible();
+  await expect(page.getByText('Every available module is already installed.')).toBeVisible();
+  expect(sent).toEqual({ modules: [{ module: 'mod.orders' }] });
+  expect(headers['x-csrf-token']).toBe(CSRF);
+  expect(headers['idempotency-key']).toMatch(/^key-/);
+});
+
+test('an upgrade is offered only for a newer release of the same major, and reports removed settings', async ({
+  page,
+}) => {
+  let version = '1.2.0';
+  let sent: unknown = null;
+  await mockApi(page, [
+    signedIn,
+    workspaceAs('owner'),
+    catalogOf([catalogEntry('mod.customers', 'Customers', '1.3.0'), catalogEntry('mod.orders', 'Orders', '2.0.0')]),
+    installedModules(() => [
+      { moduleId: 'mod.customers', version, status: 'active', config: { legacy: true } },
+      { moduleId: 'mod.orders', version: '1.0.0', status: 'active', config: {} },
+    ]),
+    [
+      'POST',
+      new RegExp(`^/v1/workspaces/${WORKSPACE}/modules/mod\\.customers/upgrade$`),
+      UpgradeModuleResponse,
+      (request) => {
+        sent = request.postDataJSON();
+        version = '1.3.0';
+        return { status: 200, body: { module: 'mod.customers', version: '1.3.0', removedOverrides: ['legacy'] } };
+      },
+    ],
+  ]);
+  await page.goto(`/workspaces/${WORKSPACE}/modules`);
+  // A new major is a different module contract: never offered as an upgrade.
+  await expect(page.getByRole('button', { name: /Upgrade to .* mod\.orders/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Upgrade to 1.3.0 mod.customers' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    'mod.customers now runs version 1.3.0. Settings the new version no longer has were removed: legacy.',
+  );
+  expect(sent).toEqual({ toVersion: '1.3.0' });
+  await expect(page.getByRole('button', { name: /Upgrade to .* mod\.customers/ })).toHaveCount(0);
+});
+
+test('settings are edited as JSON; invalid input never reaches the server, and server refusals are shown', async ({
+  page,
+}) => {
+  const bodies: unknown[] = [];
+  await mockApi(page, [
+    signedIn,
+    workspaceAs('owner'),
+    catalogOf([]),
+    installedModules(() => [
+      { moduleId: 'mod.customers', version: '1.2.0', status: 'active', config: { greeting: 'Hi' } },
+    ]),
+    [
+      'PUT',
+      new RegExp(`^/v1/workspaces/${WORKSPACE}/modules/mod\\.customers/configuration$`),
+      ConfigureModuleResponse,
+      (request) => {
+        const body = request.postDataJSON() as { overrides: Record<string, unknown> };
+        bodies.push(body);
+        if ('unknown' in body.overrides) {
+          return { status: 400, body: error('validation_failed', 'The configuration is invalid.') };
+        }
+        return { status: 200, body: { module: 'mod.customers', config: body.overrides } };
+      },
+    ],
+  ]);
+  await page.goto(`/workspaces/${WORKSPACE}/modules`);
+  await page.getByRole('button', { name: 'Settings mod.customers' }).click();
+  const editor = page.getByRole('textbox', { name: /Enter only the settings you change/ });
+  await expect(editor).toHaveValue(JSON.stringify({ greeting: 'Hi' }, null, 2));
+
+  await editor.fill('[1, 2]');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
+    'Enter the settings as a JSON object, for example {"name": "value"}.',
+  );
+  await expect(editor).toHaveAttribute('aria-invalid', 'true');
+  expect(bodies).toEqual([]);
+
+  await editor.fill('{"unknown": 1}');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('The configuration is invalid.');
+
+  await editor.fill('{"greeting": "Hello"}');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Settings for mod.customers were saved.');
+  await expect(editor).toHaveCount(0);
+  expect(bodies).toEqual([{ overrides: { unknown: 1 } }, { overrides: { greeting: 'Hello' } }]);
+});
+
+test('retiring a module asks first; cancel sends nothing, confirm retires it', async ({ page }) => {
+  let status = 'disabled';
+  let posts = 0;
+  await mockApi(page, [
+    signedIn,
+    workspaceAs('owner'),
+    catalogOf([]),
+    installedModules(() => [{ moduleId: 'mod.customers', version: '1.2.0', status, config: {} }]),
+    [
+      'POST',
+      new RegExp(`^/v1/workspaces/${WORKSPACE}/modules/mod\\.customers/retire$`),
+      ModuleStateResponse,
+      () => {
+        posts += 1;
+        status = 'retired';
+        return { status: 200, body: { module: 'mod.customers', status: 'retired' } };
+      },
+    ],
+  ]);
+  await page.goto(`/workspaces/${WORKSPACE}/modules`);
+  await page.getByRole('button', { name: 'Retire mod.customers' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect(posts).toBe(0);
+  await page.getByRole('button', { name: 'Retire mod.customers' }).click();
+  await page.getByRole('button', { name: 'Retire module' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('mod.customers is now retired.');
+  await expect(page.getByRole('table').getByRole('cell', { name: 'retired', exact: true })).toBeVisible();
+  // A retired module has no further actions.
+  await expect(page.getByRole('table').getByRole('button')).toHaveCount(0);
+  expect(posts).toBe(1);
+});
+
+test('a member who is not an owner sees the modules read-only and the catalog is not requested', async ({ page }) => {
+  let catalogAsked = false;
+  await mockApi(page, [
+    signedIn,
+    workspaceAs('manager'),
+    [
+      'GET',
+      /^\/v1\/catalog\/modules$/,
+      CatalogPage,
+      () => {
+        catalogAsked = true;
+        return { status: 200, body: { items: [] } };
+      },
+    ],
+    installedModules(() => [{ moduleId: 'mod.customers', version: '1.2.0', status: 'active' }]),
+  ]);
+  await page.goto(`/workspaces/${WORKSPACE}/modules`);
+  await expect(page.getByText('Only a workspace owner can change modules.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'mod.customers', exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Add a module' })).toHaveCount(0);
+  expect(catalogAsked).toBe(false);
 });

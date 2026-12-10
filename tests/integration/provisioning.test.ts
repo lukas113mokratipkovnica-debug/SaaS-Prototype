@@ -28,9 +28,12 @@ function requireEnv(name: string): string {
 }
 
 const migrator = new pg.Pool({ connectionString: requireEnv('DATABASE_MIGRATION_URL'), max: 2 });
+// The outbox is readable by the worker role only (the runtime may write events, not read them).
+const outboxReader = new pg.Pool({ connectionString: requireEnv('DATABASE_WORKER_URL'), max: 1 });
 
 afterAll(async () => {
   await migrator.end();
+  await outboxReader.end();
 });
 
 const tag = randomBytes(4).toString('hex');
@@ -126,7 +129,7 @@ function input(
   org: { tenantId: string; users: Record<string, { userId: string }> },
   workspaceId: string,
   label: string,
-  fault?: (step: StepName, attempt: number) => void,
+  fault?: (step: StepName, attempt: number) => void | Promise<void>,
 ): ProvisioningInput {
   return {
     tenantId: org.tenantId,
@@ -368,5 +371,69 @@ describe('provisioning review fixes (R3–R5)', () => {
 
     // The same request still resumes (idempotent repeat).
     expect((await provisionWorkspace(runtimePool, input(org, ws, 'j3'))).status).toBe('succeeded');
+  });
+
+  it('RR-4: the modules step installs nothing when the owner is revoked just before the install', async () => {
+    const org = await seedOrg(`pv-rr4-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const owner = org.users.owner?.userId ?? '';
+    const revokeBeforeInstall = async (step: StepName): Promise<void> => {
+      if (step !== 'modules') return;
+      await asWorkspace(org, ws, (tx) =>
+        tx.query(
+          `UPDATE app.role_bindings SET revoked_at = now(), revoked_by = $2
+            WHERE workspace_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [ws, owner],
+        ),
+      );
+    };
+    const result = await provisionWorkspace(runtimePool, input(org, ws, 'rr4', revokeBeforeInstall));
+
+    expect(result.status).toBe('failed');
+    expect(result.failedStep).toBe('modules');
+    expect(
+      await countRows(org, ws, `SELECT count(*)::int AS n FROM app.module_installations WHERE workspace_id = $1`),
+    ).toBe(0);
+    expect(
+      await countRows(
+        org,
+        ws,
+        `SELECT count(*)::int AS n FROM app.audit_events WHERE workspace_id = $1 AND action = 'module.installed'`,
+      ),
+    ).toBe(0);
+  });
+
+  it('RR-5: start, failure and retry each leave one audit record and one outbox event', async () => {
+    const org = await seedOrg(`pv-rr5-${tag}`, { owner: 'owner' });
+    const ws = crypto.randomUUID();
+    const audit = (action: string): Promise<number> =>
+      countRows(
+        org,
+        ws,
+        `SELECT count(*)::int AS n FROM app.audit_events WHERE workspace_id = $1 AND action = '${action}'`,
+      ); // action is a test constant, not user input
+    const events = async (type: string): Promise<number> => {
+      const r = await outboxReader.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM app.outbox_events WHERE workspace_id = $1 AND type = $2`,
+        [ws, type],
+      );
+      return r.rows[0]?.n ?? 0;
+    };
+
+    const failed = await provisionWorkspace(runtimePool, input(org, ws, 'rr5', failAt('configuration')));
+    expect(failed.status).toBe('failed');
+    expect(await audit('workspace.provisioning_started')).toBe(1);
+    expect(await events('workspace.provisioning_started.v1')).toBe(1);
+    expect(await audit('workspace.provisioning_failed')).toBe(1);
+    expect(await events('workspace.provisioning_failed.v1')).toBe(1);
+
+    const retried = await retryProvisioning(runtimePool, input(org, ws, 'rr5-retry'));
+    expect(retried.status).toBe('succeeded');
+    expect(await audit('workspace.provisioning_retried')).toBe(1);
+    expect(await events('workspace.provisioning_retried.v1')).toBe(1);
+
+    // A repeated start of a finished run writes no second start record.
+    await provisionWorkspace(runtimePool, input(org, ws, 'rr5-again'));
+    expect(await audit('workspace.provisioning_started')).toBe(1);
   });
 });
