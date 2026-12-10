@@ -1,0 +1,8 @@
+# Security-critical paths require review by the project owner.
+# Enforced only when branch protection with "Require review from Code Owners" is enabled on main.
+*                         @lukas113mokratipkovnica-debug
+/.claude/                 @lukas113mokratipkovnica-debug
+/.github/                 @lukas113mokratipkovnica-debug
+/database/                @lukas113mokratipkovnica-debug
+/packages/config/         @lukas113mokratipkovnica-debug
+/docs/SECURITY.md         @lukas113mokratipkovnica-debug

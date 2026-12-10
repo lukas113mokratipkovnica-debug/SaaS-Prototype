@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+docs/specifications/
+*.pdf
+node_modules/
+coverage/
+dist/
+.next/
+next-env.d.ts
+apps/web/AGENTS.md
+test-results/
+playwright-report/
+blob-report/
+*.tsbuildinfo

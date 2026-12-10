@@ -1,0 +1,103 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.cache/tsc-tooling",
+    "rootDir": "."
+  },
+  "include": ["tests/**/*.ts", "vitest.config.ts", ".claude/hooks/lib/*.d.mts", "scripts/lib/*.d.mts"],
+  "exclude": ["node_modules", "packages"],
+  "references": [
+    {
+      "path": "./packages/config"
+    },
+    {
+      "path": "./packages/db"
+    },
+    {
+      "path": "./core/authorization"
+    },
+    {
+      "path": "./core/audit"
+    },
+    {
+      "path": "./core/events"
+    },
+    {
+      "path": "./core/execution"
+    },
+    {
+      "path": "./core/identity"
+    },
+    {
+      "path": "./core/tenancy"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./packages/module-sdk"
+    },
+    {
+      "path": "./core/modules"
+    },
+    {
+      "path": "./packages/module-catalog"
+    },
+    {
+      "path": "./apps/api"
+    },
+    {
+      "path": "./apps/dev-idp"
+    },
+    {
+      "path": "./apps/worker"
+    },
+    {
+      "path": "./modules/kernel"
+    },
+    {
+      "path": "./modules/customers"
+    },
+    {
+      "path": "./modules/catalog"
+    },
+    {
+      "path": "./modules/inventory"
+    },
+    {
+      "path": "./modules/orders"
+    },
+    {
+      "path": "./modules/booking"
+    },
+    {
+      "path": "./modules/staff"
+    },
+    {
+      "path": "./modules/tasks"
+    },
+    {
+      "path": "./modules/webchat"
+    },
+    {
+      "path": "./modules/overview"
+    },
+    {
+      "path": "./intelligence/gateway"
+    },
+    {
+      "path": "./intelligence/tools"
+    },
+    {
+      "path": "./intelligence/workforce"
+    },
+    {
+      "path": "./core/provisioning"
+    },
+    {
+      "path": "./core/durable-tasks"
+    }
+  ]
+}

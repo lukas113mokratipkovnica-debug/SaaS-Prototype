@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [main, push, dev, 'project-dev-*', 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege for the GITHUB_TOKEN; jobs never need write access.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format, lint, types, unit tests, hook tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run test
+      - run: pnpm run test:hooks
+
+  integration:
+    name: Integration tests (PostgreSQL 16, runtime role)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The throwaway container listens on loopback only and has no TLS. dbmate (Go lib/pq)
+      # defaults to sslmode=require, so the mode is stated explicitly. Deployed environments
+      # must use sslmode=verify-full (enforced by packages/config).
+      - name: Generate ephemeral application database URLs
+        run: |
+          for role in migrator runtime worker; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::${value}"
+            case "${role}" in
+              migrator) var=DATABASE_MIGRATION_URL ;;
+              runtime) var=DATABASE_URL ;;
+              worker) var=DATABASE_WORKER_URL ;;
+            esac
+            echo "${var}=postgres://app_${role}:${value}@127.0.0.1:5432/saas_ci?sslmode=disable" >> "$GITHUB_ENV"
+          done
+      # The superuser password exists only inside this step; later steps never see it.
+      - name: Start PostgreSQL (localhost only) and bootstrap roles
+        env:
+          APP_ENV: ci
+        run: |
+          admin_pw="$(openssl rand -hex 24)"
+          echo "::add-mask::${admin_pw}"
+          docker run -d --name pg -e POSTGRES_PASSWORD="${admin_pw}" -p 127.0.0.1:5432:5432 postgres:16-bookworm
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres && break; sleep 2; done
+          docker exec pg pg_isready -U postgres
+          DATABASE_ADMIN_URL="postgres://postgres:${admin_pw}@127.0.0.1:5432/postgres?sslmode=disable" pnpm run db:bootstrap
+      - name: Migrate and run integration tests
+        env:
+          APP_ENV: ci
+          NODE_ENV: test
+        run: |
+          pnpm run db:migrate
+          pnpm run db:status
+          pnpm run test:integration
+      # Build every package, load the two fixture organizations through the core libraries, then
+      # start the built API, worker and loopback dev IdP and probe them before a clean SIGTERM stop.
+      - name: Build, load fixtures and start the services (smoke)
+        env:
+          APP_ENV: test
+          NODE_ENV: test
+          API_PUBLIC_ORIGIN: http://127.0.0.1:3000
+          WEB_ORIGIN: http://127.0.0.1:3001
+          OIDC_ISSUER: http://127.0.0.1:4000
+          OIDC_CLIENT_ID: saas-local
+        run: |
+          pnpm run build
+          pnpm run db:fixtures
+          node apps/dev-idp/dist/main.js & idp=$!
+          node apps/api/dist/server.js & api=$!
+          node apps/worker/dist/main.js & worker=$!
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/readyz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/v1/auth/login)" = 302
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/v1/me)" = 401
+          kill -TERM "$api" "$worker" "$idp"
+          wait "$api"
+          wait "$worker"
+          wait "$idp"
+
+  security:
+    name: Secret scan and dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Install gitleaks (Go module proxy, checksum-verified)
+        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - name: Scan git history for secrets
+        run: '$(go env GOPATH)/bin/gitleaks git --no-banner --redact --exit-code 1 .'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency vulnerability audit (high and critical fail the build)
+        run: pnpm audit --audit-level=high

@@ -1,0 +1,16 @@
+# Dependency update PRs. Every update goes through CI and human review;
+# pnpm's minimumReleaseAge (1 day) still applies at install time.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      dev-tooling:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
