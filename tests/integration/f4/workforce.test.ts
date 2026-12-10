@@ -37,7 +37,7 @@ import { createStockItem, recordMovement } from '@saas/mod-inventory';
 import type { ModuleDeps } from '@saas/module-kernel';
 import { configureOperations, DomainError, setOpeningHours } from '@saas/module-kernel';
 import { deactivateMember, withWorkspace, WorkspaceAccessDeniedError } from '@saas/tenancy';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Org } from '../f3/fixtures.js';
 import {
   ALL_MODULES,
@@ -813,6 +813,39 @@ describe('execution ownership, revocation and duplicate side effects', () => {
       args.title,
     ]);
     expect(rows).toHaveLength(1);
+    await cancelTask(env, access(a, a.lead), task.id);
+  });
+
+  it('lease expiry follows the database clock, not a skewed application clock', async () => {
+    const { task } = await submitTask(env, access(a, a.lead), {
+      profileId: a.profiles.t1.id,
+      dedupKey: key('clock'),
+      kind: 'deterministic',
+      input: { job: 'low_stock_followup' },
+    });
+    const owned = await acquireLease(env, access(a, a.lead), task.id);
+    const run = {
+      env,
+      access: access(a, a.lead),
+      tenantId: owned.tenantId,
+      task: owned.task,
+      profile: owned.profile,
+      lease: owned.lease,
+      messages: [],
+    };
+    // This process's clock runs a day ahead; the lease set by the database is still live.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 24 * 3600 * 1000 });
+    try {
+      await expectCode(acquireLease(env, access(a, a.lead), task.id), 'task_not_startable');
+      const outcome = await callTool(run, 'tasks.create@1', {
+        title: `Clock check ${task.id}`,
+        priority: 'low',
+        subject: null,
+      });
+      expect(outcome).toMatchObject({ kind: 'ok' });
+    } finally {
+      vi.useRealTimers();
+    }
     await cancelTask(env, access(a, a.lead), task.id);
   });
 
