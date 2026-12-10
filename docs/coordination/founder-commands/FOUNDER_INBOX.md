@@ -9,6 +9,18 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0064 — Multilingual is mandatory; first customers: a kitchen, a tyre shop, mechanics
+
+- **Received:** 2026-12-10T01:49Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after being told that automatic translation conflicts with the English-Only Amendment V2.2 and that only the Founder can authorize languages.
+- **Verbatim:** "Vidi. Obavezno je da se stavi multilingual, samo ajde valjda cemo to nekako implementirati... ovako prvi plan je ici u kuhinju kod jednog lika, imam lika vulkanizera imam mehanicare i slicno..." <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - **Multilingual application is mandatory.** This authorizes languages beyond English and supersedes the English-only product rule of Amendment V2.2 (FD-0015, ADR-0019) for the application. The Founder did not set the timing or the list of languages; both were asked.
+  - Proposed scope until the Founder decides otherwise: code, identifiers, comments, technical docs, commit messages and the repository stay English. Only the product (UI, assistants, notifications, templates) becomes multilingual. Language is chosen from the browser setting, with location as a fallback and a manual switch. UI text is pre-translated and reviewed, not machine-translated live. English stays the default and the fallback.
+  - Needed before the build: an ADR superseding ADR-0019 for the product layer; updates to `.claude/rules/english-only.md`, `AGENTS.md` rule 8, `CLAUDE.md`, `SUPPORTED_LOCALES` in `@saas/contracts`, and `check:language` (which today blocks non-English text).
+  - **First customers (OD-1, refines FI-0053):** a restaurant kitchen, a tyre shop (vulcanizer), car mechanics, "and similar". The first demo templates follow these: food service, and vehicle service (tyres and mechanics: bookings, work orders, parts stock, customers, chat).
+- **Tasks:** new TODO item 7.1 (multilingual: ADR and rules, then i18n in the web app and the assistants); TODO D-1 and item 2.7 updated; D-16 (languages and timing) asked.
+
+
 ### FI-0063 — GPU budget up to 200 EUR
 
 - **Received:** 2026-12-10T01:38Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after the model hosting decision (FI-0062) and a proposed work order.
