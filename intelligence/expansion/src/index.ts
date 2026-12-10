@@ -13,3 +13,14 @@ export type { LoopGuardOptions, LoopVerdict } from './loop-guard.js';
 export { actionKey, DEFAULT_LOOP_GUARD, LoopGuard } from './loop-guard.js';
 export type { ClassifiedError, ErrorKind, RetryDeps, RetryPolicy, RetryResult, RetryStop } from './retry.js';
 export { backoffDelayMs, classifyError, DEFAULT_RETRY_POLICY, runWithRetries, validateRetryPolicy } from './retry.js';
+export { canonicalJson, sha256Hex } from './canonical.js';
+export type {
+  ChangeReport,
+  CheckInput,
+  CheckKind,
+  CheckView,
+  DecisionInput,
+  ProposalInput,
+  ProposalStatus,
+} from './proposals.js';
+export { CHECK_KINDS, createProposal, decideProposal, getChangeReport, recordCheck } from './proposals.js';

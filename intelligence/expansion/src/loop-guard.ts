@@ -1,3 +1,5 @@
+import { canonicalJson } from './canonical.js';
+
 /**
  * Loop detection and action deduplication for an agent run (F7-03). The agent proposes structured
  * actions; this guard decides, deterministically, whether the next one may run.
@@ -17,16 +19,7 @@ export const DEFAULT_LOOP_GUARD: LoopGuardOptions = { maxRepeats: 3, maxSteps: 5
 
 /** Stable text for an action: object keys sorted, so key order never hides a repeat. */
 export function actionKey(tool: string, args: unknown): string {
-  return `${tool}:${stable(args)}`;
-}
-
-function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
-  if (typeof value === 'object' && value !== null) {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`).join(',')}}`;
-  }
-  return JSON.stringify(value);
+  return `${tool}:${canonicalJson(args)}`;
 }
 
 export class LoopGuard {

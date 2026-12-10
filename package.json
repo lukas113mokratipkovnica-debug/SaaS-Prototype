@@ -51,6 +51,7 @@
     "@saas/intel-gateway": "workspace:*",
     "@saas/intel-tools": "workspace:*",
     "@saas/intel-workforce": "workspace:*",
+    "@saas/intel-expansion": "workspace:*",
     "@saas/learning-evals": "workspace:*",
     "@saas/mod-booking": "workspace:*",
     "@saas/mod-catalog": "workspace:*",

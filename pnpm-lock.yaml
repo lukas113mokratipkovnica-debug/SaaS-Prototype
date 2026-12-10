@@ -44,6 +44,9 @@ importers:
       '@saas/identity':
         specifier: workspace:*
         version: link:core/identity
+      '@saas/intel-expansion':
+        specifier: workspace:*
+        version: link:intelligence/expansion
       '@saas/intel-gateway':
         specifier: workspace:*
         version: link:intelligence/gateway
@@ -378,7 +381,26 @@ importers:
         specifier: workspace:*
         version: link:../events
 
-  intelligence/expansion: {}
+  intelligence/expansion:
+    dependencies:
+      '@saas/audit':
+        specifier: workspace:*
+        version: link:../../core/audit
+      '@saas/authorization':
+        specifier: workspace:*
+        version: link:../../core/authorization
+      '@saas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@saas/module-kernel':
+        specifier: workspace:*
+        version: link:../../modules/kernel
+      '@saas/tenancy':
+        specifier: workspace:*
+        version: link:../../core/tenancy
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   intelligence/gateway:
     dependencies:

@@ -17,5 +17,13 @@
   ],
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@saas/audit": "workspace:*",
+    "@saas/authorization": "workspace:*",
+    "@saas/db": "workspace:*",
+    "@saas/module-kernel": "workspace:*",
+    "@saas/tenancy": "workspace:*",
+    "zod": "4.6.7"
   }
 }
