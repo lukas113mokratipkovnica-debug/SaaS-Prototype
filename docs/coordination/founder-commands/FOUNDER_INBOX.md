@@ -8,6 +8,19 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0073 — F5 first
+
+- **Received:** 2026-12-10T03:13:34Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the report on F3 3.3 and F4 RR-2.
+- **Verbatim:** "U kojoj smo fazi. Kad ides na f5?\nOk. Prvo idemo sa f5" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** this session moves to F5 now, before the rest of F3/F4 (3.1, 3.4, 3.5, 4.1–4.4 wait). It takes over TASK-0025 from the F5 thread, which has not pushed since 2026-12-09T22:43Z: bring the supervision and worker task loop (`10f49dd`) onto `dev`, mount the incident intake route, get the independent security review F5 still needs, and close the NOT READY items that can be done locally.
+- **Tasks:** TASK-0025 (owner change), TASK-0022 paused; TODO.md 5.1.
+
+### FI-0072 — GitHub spending budgets set to zero
+
+- **Received:** 2026-12-10T03:12:52Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, with a screenshot of the GitHub Budgets page (five account budgets at $0.00: Packages, AI Credit SKUs, Codespaces, Actions, Git LFS).
+- **Verbatim:** "Provjeri sta je ovo ja sam to sada sve iskljucio" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** checked. Since about 03:00Z GitHub refuses every CI job ("recent account payments have failed or your spending limit needs to be increased"); the last green run was 02:51Z. The repository is private, so Actions needs paid minutes once the free ones are used. Until the Founder decides, gates are local only and reported with commands and exit codes. Offered: skip CI for `claude/coordination` and docs-only pushes (about a third of the runs) after the Founder confirms, as `ci.yml` is a security control.
+- **Tasks:** none until the Founder answers.
 
 ### FI-0071 — Licence tool research may start now; the rewrite waits for F8
 
@@ -15,7 +28,6 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 - **Verbatim:** "Moze" <!-- english-only: allow verbatim Founder text -->
 - **Reading (ENGINEER):** TODO 6.6 (find the licence-compliance tools) is open now, meant for the other ENGINEER session (`014fjc8G`). TODO 6.7 (the manual rewrite on new branches) starts after F1–F8.
 - **Tasks:** TODO.md 6.6, 6.7.
-
 
 ### FI-0070 — Licence clean-up method: tools first, then a manual rewrite on new branches
 
@@ -25,14 +37,12 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 - **Relay:** the direct message to session `014fjc8G` failed ("resource not found"). The instruction reaches it through this registry and TODO.md item 6.6.
 - **Tasks:** TODO.md items 6.6 and 6.7.
 
-
 ### FI-0069 — Finish everything up to F8 first, then the licence clean-up
 
 - **Received:** 2026-12-10T02:59Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
 - **Verbatim:** "U todo stavi da se zavrsi prvo sve do f8 zatim ukljucujuci micanje licenci" <!-- english-only: allow verbatim Founder text -->
 - **Reading (ENGINEER):** priority order: F1–F8 first; after that, the removal of third-party licence texts and credits (FI-0048). If the Founder meant the licence removal to be part of the F1–F8 scope instead, this entry is corrected.
 - **Tasks:** TODO.md priority line and item 6.6.
-
 
 ### FI-0068 — AI message log: two years, owners and managers only
 
