@@ -2,6 +2,12 @@
 
 Updated: 2026-12-09 (late), Claude Code cloud session, per the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`, ADR-0017).
 
+## The Knowledge (2026-12-10, session `01VhVzN5`)
+
+- General layer (shared, verified sources only): 466,496 English words; 1,725 UK/US spelling pairs (harvested, hidden until the origin is verified); 464 English-Spanish pairs (own data); 11 sections of a math guide (own text). Commits `c6380b6`, `7ee3280`, `12605b6`, `d4f111f`.
+- Business layer (per workspace, F4 store): licence, rejection, digest dedup, batch import, feedback lessons (`928a28a`); TASK-0035 UNDER_REVIEW.
+- Gates on `d4f111f`: `pnpm run build` exit 0; `pnpm run verify` exit 0 (412 tests); `pnpm run test:integration` exit 0 (343 tests).
+
 ## F2 state (2026-12-10; supersedes the F2 lines below)
 
 Written by ENGINEER (Claude Code, session `014fjc8G`). `dev` = `1e413ef`.

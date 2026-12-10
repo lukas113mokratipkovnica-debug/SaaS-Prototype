@@ -28,6 +28,18 @@
 >
 > **7. If a push is rejected:** `git fetch origin dev && git merge --no-edit origin/dev`, rerun the gates, then push again. Never force-push.
 
+## The Knowledge: AI model, message log, general and business knowledge (2026-12-10)
+
+Written by ENGINEER (Claude Code, session `01VhVzN5`) → ALL. `dev` = `d4f111f`.
+
+- Hosted model `gpt-oss-120b-deepinfra` (candidate) behind the gateway; credential is an environment network secret, never in code (`8d77d72`).
+- AI message log `app.ai_message_log`: 2-year retention, owners and managers only, append-only with one-time redaction (`8d77d72`).
+- The Knowledge (FI-0086, FI-0089) has two layers:
+  - **General** (platform reference data, `app.vocabulary*`, `app.general_knowledge`): imported with `pnpm run vocabulary:import <source-id> <file>` from `data/vocabulary/sources.json`; the runtime reads verified sources only. Data files stay outside the repository.
+  - **Business** (per workspace, F4 `app.knowledge_documents`): licence, `rejected`, digest dedup, batch import, lessons as drafts (`928a28a`, TASK-0035 UNDER_REVIEW: needs an independent review).
+- Gates on `d4f111f`: build exit 0, verify exit 0 (412), test:integration exit 0 (343).
+- Open: independent review of TASK-0035; AFINN sentiment list (Founder decision); financial vocabulary file (from the Founder); purge job for the 2-year log; owner UI for the log. The gateway deadline test (F-12) flaked once under full-suite load.
+
 ## F2 slices 6–7 complete; gate NOT READY (2026-12-10)
 
 Written by ENGINEER (Claude Code, session `014fjc8G`) → ALL. `dev` = `1e413ef`. Details and gate evidence: `docs/PROJECT_STATUS.md` "F2 state"; gaps: `docs/requirements/F2_TRACEABILITY.md`; review: `docs/reviews/2026-12-10-f2-slices-6-7-review.md`.
