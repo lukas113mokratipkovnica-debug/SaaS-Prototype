@@ -27,27 +27,28 @@ Upstream candidates are attached to **capabilities and modules**, not to a fixed
 
 ## Summary by decision
 
-| Decision                               | Count | Items                                                                                                                                                                                                                       |
-| -------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Integrated (in lockfile or CI)         | 11    | zod 4.6.7, dbmate 2.38.2, pg 8.23.1, PostgreSQL 16, gitleaks 8.30.1, actionlint 1.7.12, fastify 5.12.8, @fastify/cookie 11.1.5, @fastify/rate-limit 11.3.0, openid-client 6.9.1, oidc-provider 9.16.1 (dev IdP only)        |
-| Approved for the phase that needs them | 8     | Next.js + React + Tailwind + TanStack Query (F2), Playwright (F2), jose (transitive via openid-client; direct use when needed), CloudEvents (event envelope reference), Standard Webhooks (webhooks)                        |
-| Candidate (verify again at adoption)   | 81    | see registry                                                                                                                                                                                                                |
-| Rejected                               | 6     | TypeBox (Zod chosen, ADR-0006); socket.io (SSE first); casbin (in-process RBAC + OpenFGA/OPA path); AutoGen (one orchestrator only; root license CC-BY-4.0); Ray (no measured need); Renovate (Dependabot chosen, ADR-0007) |
+| Decision                               | Count | Items                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Integrated (in lockfile or CI)         | 13    | zod 4.6.7, dbmate 2.38.2, pg 8.23.1, PostgreSQL 16, gitleaks 8.30.1, actionlint 1.7.12, fastify 5.12.8, @fastify/cookie 11.1.5, @fastify/rate-limit 11.3.0, openid-client 6.9.1, oidc-provider 9.16.1 (dev IdP only), Next.js 16.5.1 + React 19.3.1 + Tailwind 4.3.5 + TanStack Query 5.108.7 (F2 web shell), Playwright 1.63.0 (F2 e2e) |
+| Approved for the phase that needs them | 6     | jose (transitive via openid-client; direct use when needed), CloudEvents (event envelope reference), Standard Webhooks (webhooks)                                                                                                                                                                                                        |
+| Candidate (verify again at adoption)   | 81    | see registry                                                                                                                                                                                                                                                                                                                             |
+| Rejected                               | 6     | TypeBox (Zod chosen, ADR-0006); socket.io (SSE first); casbin (in-process RBAC + OpenFGA/OPA path); AutoGen (one orchestrator only; root license CC-BY-4.0); Ray (no measured need); Renovate (Dependabot chosen, ADR-0007)                                                                                                              |
 
 Maintenance signal: 98 active (≤ 90 days), 3 slowing (SWE-agent, Aider, actionlint), 1 stale (QwenLM/Qwen3-Embedding repository; the model itself is current on Hugging Face).
 
 ## Licenses that need a decision before use
 
-| Repository                                 | Root license           | Consequence                                                                                           |
-| ------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| getlago/lago                               | AGPL-3.0               | billing service; run unmodified as a separate service or choose Stripe Billing (OD-6). Legal review.  |
-| grafana/grafana, grafana/loki              | AGPL-3.0               | acceptable as separately deployed, unmodified ops tools; never embed                                  |
-| twentyhq/twenty                            | AGPL-3.0 + commercial  | reference only                                                                                        |
-| frappe/erpnext, frappe/hrms                | GPL-3.0                | reference only (domain modelling); no code reuse                                                      |
-| odoo/odoo, semgrep/semgrep                 | LGPL                   | Odoo reference only; Semgrep as a CLI tool is fine                                                    |
-| openbao/openbao, opentofu/opentofu         | MPL-2.0                | file-level copyleft; fine as unmodified tools                                                         |
-| medusajs/medusa, activepieces/activepieces | MIT + enterprise terms | only the MIT parts; check every imported path                                                         |
-| QwenLM/Qwen3-Embedding                     | no root license file   | the Hugging Face license tag of `Qwen/Qwen3-Embedding-0.6B` is apache-2.0; repository code UNVERIFIED |
+| Repository                                 | Root license           | Consequence                                                                                                                 |
+| ------------------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| @img/sharp-libvips (optional dep of next)  | LGPL-3.0-or-later      | prebuilt, unmodified, dynamically loaded image library; not used (`images.unoptimized`). Founder decides before production. |
+| getlago/lago                               | AGPL-3.0               | billing service; run unmodified as a separate service or choose Stripe Billing (OD-6). Legal review.                        |
+| grafana/grafana, grafana/loki              | AGPL-3.0               | acceptable as separately deployed, unmodified ops tools; never embed                                                        |
+| twentyhq/twenty                            | AGPL-3.0 + commercial  | reference only                                                                                                              |
+| frappe/erpnext, frappe/hrms                | GPL-3.0                | reference only (domain modelling); no code reuse                                                                            |
+| odoo/odoo, semgrep/semgrep                 | LGPL                   | Odoo reference only; Semgrep as a CLI tool is fine                                                                          |
+| openbao/openbao, opentofu/opentofu         | MPL-2.0                | file-level copyleft; fine as unmodified tools                                                                               |
+| medusajs/medusa, activepieces/activepieces | MIT + enterprise terms | only the MIT parts; check every imported path                                                                               |
+| QwenLM/Qwen3-Embedding                     | no root license file   | the Hugging Face license tag of `Qwen/Qwen3-Embedding-0.6B` is apache-2.0; repository code UNVERIFIED                       |
 
 ## Models (verified on Hugging Face, none gated)
 
@@ -105,3 +106,21 @@ Checked with `npm view <pkg>@<version> license repository.url time.modified scri
 | oidc-provider       | 9.16.1  | MIT     | panva/node-oidc-provider   | apps/dev-idp (dev only) | Loopback dev IdP for local runs and tests. Never deployed; any certified IdP (Keycloak, Zitadel, Entra) replaces it in deploys.                                              |
 
 Production dependency tree after this change (`pnpm licenses list --prod`): MIT 93, ISC 6, BSD-3-Clause 3.
+
+## F2 web shell dependencies (added 2026-12-10, TASK-0013, slice 6)
+
+Checked from the installed packages (`package.json` name, version, license, repository) in `apps/web`; `pnpm install --frozen-lockfile` (strictDepBuilds, `allowBuilds: {}`) ran no build scripts. Approved for F2 in the summary above. All are exact pins in `apps/web/package.json`.
+
+| Package               | Version | License    | Upstream                        | Used by               | Why / replacement path                                                                                                                                                                |
+| --------------------- | ------- | ---------- | ------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| next                  | 16.5.1  | MIT        | vercel/next.js                  | apps/web              | App Router web shell, same-origin rewrite to the API, per-request nonce CSP in `proxy.ts`. Pages stay thin over `@saas/contracts`, so another React framework is a page-layer change. |
+| react                 | 19.3.1  | MIT        | react/react                     | apps/web              | UI library required by next.                                                                                                                                                          |
+| react-dom             | 19.3.1  | MIT        | react/react                     | apps/web              | DOM renderer required by next.                                                                                                                                                        |
+| @tanstack/react-query | 5.108.7 | MIT        | TanStack/query                  | apps/web              | The one server-state library (`.claude/rules/frontend.md`): loading, error and retry states, cache invalidation after writes.                                                         |
+| tailwindcss           | 4.3.5   | MIT        | tailwindlabs/tailwindcss        | apps/web (build only) | Utility CSS from one token source. Build-time only; no runtime JavaScript.                                                                                                            |
+| @tailwindcss/postcss  | 4.3.5   | MIT        | tailwindlabs/tailwindcss        | apps/web (build only) | PostCSS plugin that runs tailwindcss in the next build.                                                                                                                               |
+| @playwright/test      | 1.63.0  | Apache-2.0 | microsoft/playwright            | apps/web (e2e only)   | Browser tests of the shell against a production build, with every API response checked against its contract. Uses the pre-installed Chromium; dev-only, not shipped.                  |
+| @types/react          | 19.3.3  | MIT        | DefinitelyTyped/DefinitelyTyped | apps/web (types only) | Types for react.                                                                                                                                                                      |
+| @types/react-dom      | 19.3.0  | MIT        | DefinitelyTyped/DefinitelyTyped | apps/web (types only) | Types for react-dom.                                                                                                                                                                  |
+
+Production tree of `@saas/web` (`pnpm --filter @saas/web licenses list --prod`): MIT 20, Apache-2.0 8, ISC 2, BSD-3-Clause 1, CC-BY-4.0 1 (`caniuse-lite`, browser support data), LGPL-3.0-or-later 1 (`@img/sharp-libvips-linux-x64`, see the licenses table). The LGPL binary arrives through next's optional `sharp` dependency for image optimization; the shell serves no raster images and sets `images.unoptimized: true`, so the optimizer and its library are not on the runtime path. Whether to keep the optional package installed or exclude it is a decision for the Founder before a production deployment.

@@ -13,6 +13,8 @@ import {
   ModuleActionParams,
   ModuleParams,
   ModuleStateResponse,
+  OffersPage,
+  OffersQuery,
   PlatformCatalogPage,
   ProvisionWorkspaceRequest,
   ProvisioningStatusResponse,
@@ -656,6 +658,13 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     return row ? { tenantId: row.tenant_id, role: row.role_key } : null;
   };
 
+  /** One row when the user owns an active workspace of the active tenant ($1 tenant, $2 user). */
+  const OWNS_ACTIVE_TENANT = `SELECT 1 FROM app.memberships m
+           JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
+           JOIN app.workspaces w ON w.id = m.workspace_id AND w.status = 'active'
+           JOIN app.tenants t ON t.id = m.tenant_id AND t.status = 'active'
+          WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND rb.role_key = 'owner' LIMIT 1`;
+
   /** Provisioning status and retry are an owner's act. Non-members get not_found (no existence oracle). */
   const requireOwnerOfWorkspace = async (userId: string, workspaceId: string): Promise<{ tenantId: string }> => {
     const m = await membershipOf(userId, workspaceId);
@@ -681,14 +690,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     idempotencyKey(request);
     const body = ProvisionWorkspaceRequest.parse(request.body);
     const ownsTenant = await withContext(pool, { userId: a.session.userId }, (tx) =>
-      tx.query(
-        `SELECT 1 FROM app.memberships m
-           JOIN app.role_bindings rb ON rb.workspace_id = m.workspace_id AND rb.user_id = m.user_id AND rb.revoked_at IS NULL
-           JOIN app.workspaces w ON w.id = m.workspace_id AND w.status = 'active'
-           JOIN app.tenants t ON t.id = m.tenant_id AND t.status = 'active'
-          WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'active' AND rb.role_key = 'owner' LIMIT 1`,
-        [body.tenantId, a.session.userId],
-      ),
+      tx.query(OWNS_ACTIVE_TENANT, [body.tenantId, a.session.userId]),
     );
     if (ownsTenant.rows.length === 0)
       throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
@@ -733,6 +735,86 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       return send(reply, 200, ProvisioningStatusResponse, { workspaceId, ...status });
     },
   );
+
+  /**
+   * Onboarding offers for one tenant the caller owns (others get 403). Plans follow the provisioning
+   * rules: once the tenant has a subscription only its plan can be used; before that, every plan a
+   * tenant may select itself, never a platform-assigned pre-release plan. Templates are the newest
+   * available version of each, with the modules they require.
+   */
+  app.get('/v1/catalog/offers', async (request, reply) => {
+    const a = await auth(request);
+    const { tenantId } = OffersQuery.parse(request.query);
+    const rows = await withContext(pool, { userId: a.session.userId }, async (tx) => {
+      const owner = await tx.query(OWNS_ACTIVE_TENANT, [tenantId, a.session.userId]);
+      if (owner.rows.length === 0) return null;
+      // The subscription is tenant-scoped: read it only after the ownership check passed.
+      await tx.setContext({ tenantId });
+      const sub = (
+        await tx.query<{ plan_key: string; status: string }>(
+          `SELECT plan_key, status FROM app.tenant_subscriptions WHERE tenant_id = $1`,
+          [tenantId],
+        )
+      ).rows[0];
+      // An inactive subscription offers nothing: provisioning would refuse it (subscription_inactive).
+      const plans = await tx.query<{ key: string; name: string }>(
+        sub
+          ? `SELECT key, name FROM app.plans WHERE key = $1 AND $2 = 'active'`
+          : `SELECT key, name FROM app.plans WHERE NOT pre_release_allowed ORDER BY key`,
+        sub ? [sub.plan_key, sub.status] : [],
+      );
+      const planKeys = plans.rows.map((p) => p.key);
+      const planModules = await tx.query<{ plan_key: string; module_id: string }>(
+        `SELECT plan_key, module_id FROM app.plan_modules WHERE plan_key = ANY($1::text[]) ORDER BY module_id`,
+        [planKeys],
+      );
+      const planQuotas = await tx.query<{ plan_key: string; quota_key: string; limit_value: string }>(
+        `SELECT plan_key, quota_key, limit_value::text FROM app.plan_quotas WHERE plan_key = ANY($1::text[]) ORDER BY quota_key`,
+        [planKeys],
+      );
+      const templates = await tx.query<{ template_id: string; version: string; name: string }>(
+        `SELECT template_id, version, name FROM app.template_versions WHERE status = 'available'`,
+      );
+      const templateModules = await tx.query<{
+        template_id: string;
+        version: string;
+        module_id: string;
+        version_range: string;
+      }>(
+        `SELECT tm.template_id, tm.version, tm.module_id, tm.version_range
+           FROM app.template_modules tm
+           JOIN app.template_versions tv ON tv.template_id = tm.template_id AND tv.version = tm.version
+          WHERE tv.status = 'available'
+          ORDER BY tm.module_id`,
+      );
+      return { plans: plans.rows, planModules, planQuotas, templates: templates.rows, templateModules };
+    });
+    if (!rows) throw new HttpError(403, 'forbidden', 'You do not have permission for this action.');
+    const plans = rows.plans.map((p) => ({
+      planKey: p.key,
+      name: p.name,
+      modules: rows.planModules.rows.filter((m) => m.plan_key === p.key).map((m) => m.module_id),
+      quotas: rows.planQuotas.rows
+        .filter((q) => q.plan_key === p.key)
+        .map((q) => ({ quotaKey: q.quota_key, limit: Number(q.limit_value) })),
+    }));
+    const newest = new Map<string, (typeof rows.templates)[number]>();
+    for (const t of rows.templates) {
+      const current = newest.get(t.template_id);
+      if (!current || compareVersions(t.version, current.version) > 0) newest.set(t.template_id, t);
+    }
+    const templates = [...newest.values()]
+      .sort((x, y) => x.template_id.localeCompare(y.template_id))
+      .map((t) => ({
+        templateId: t.template_id,
+        version: t.version,
+        name: t.name,
+        modules: rows.templateModules.rows
+          .filter((m) => m.template_id === t.template_id && m.version === t.version)
+          .map((m) => ({ moduleId: m.module_id, versionRange: m.version_range })),
+      }));
+    return send(reply, 200, OffersPage, { plans, templates });
+  });
 
   /** Discovery: the newest available version of each module, for any signed-in user. */
   app.get('/v1/catalog/modules', async (request, reply) => {
