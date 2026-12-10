@@ -8,6 +8,20 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0055 — Take the to-do item
+
+- **Received:** 2026-12-10T00:39:31Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, in answer to the question whether to take `TODO.md` item 1.1 (RR-1).
+- **Verbatim:** "Preuzmi todo ajde" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** take `TODO.md` item 1.1 (RR-1) and fix it test-first; the fix stays under review until someone other than its author has reviewed it.
+- **Tasks:** TASK-0032 (now IN_PROGRESS in session `014fjc8G`)
+
+### FI-0054 — Work in order; scan git
+
+- **Received:** 2026-12-10T00:30:24Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the inventory report (FI-0052). Numbered after FI-0053, which another session recorded first.
+- **Verbatim:** "Ovako. Idemo po redu. Skeniraj git" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** go step by step; first a scan of the git state (branches, sync, unpushed work). Done and reported in the session: `dev` had moved to `3515bd6` (shared `TODO.md` from session `01VhVzN5`), nothing lost.
+- **Tasks:** none new
+
 ### FI-0053 — Answers on first industries, assistant approvals and data retention
 
 - **Received:** 2026-12-10T00:39Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder
