@@ -133,15 +133,15 @@ These are owned by their own sessions. Do not edit their paths from here.
 
 ## 6. Repository, tooling and housekeeping
 
-| #   | Item                                                                                                                                                                                       | Owner      | Status  | Evidence               |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------- | ---------------------- |
-| 6.1 | Full repository and tooling inventory (`docs/coordination/REPOSITORY_INVENTORY.md`): rules, settings, hooks, agents, skills, plugins, gates, code map, findings.                           | `014fjc8G` | DONE    | `6779a24`              |
-| 6.2 | Fix the findings from 6.1, after the Founder has seen them.                                                                                                                                |            | BLOCKED | needs 6.1              |
-| 6.3 | F0 leftovers: traceability matrix (BL-F0-01) and full risk register (BL-F0-02), TASK-0012.                                                                                                 |            | TODO    |                        |
-| 6.4 | Keep `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` current after every milestone (every session, always).                                                                                 | everyone   | DOING   |                        |
-| 6.5 | Correct FI-0049 and FI-0050 in the registry: they are prompts the Founder approved but did not write word for word.                                                                        |            | TODO    |                        |
-| 6.6 | Licence clean-up, step 1 (FI-0070): find licence-compliance tools (licence scanner, copied-code detection); assembly-first checks before installing any.                                   |            | BLOCKED | timing asked (FI-0069) |
-| 6.7 | Licence clean-up, step 2 (FI-0048, FI-0070): rewrite every flagged place by hand on new branches as our own implementation, then continue development there. Starts after F1–F8 (FI-0069). |            | BLOCKED | after F8 and 6.6       |
+| #   | Item                                                                                                                                                                                       | Owner      | Status  | Evidence                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------- | ----------------------- |
+| 6.1 | Full repository and tooling inventory (`docs/coordination/REPOSITORY_INVENTORY.md`): rules, settings, hooks, agents, skills, plugins, gates, code map, findings.                           | `014fjc8G` | DONE    | `6779a24`               |
+| 6.2 | Fix the findings from 6.1, after the Founder has seen them.                                                                                                                                |            | BLOCKED | needs 6.1               |
+| 6.3 | F0 leftovers: traceability matrix (BL-F0-01) and full risk register (BL-F0-02), TASK-0012.                                                                                                 |            | TODO    |                         |
+| 6.4 | Keep `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` current after every milestone (every session, always).                                                                                 | everyone   | DOING   |                         |
+| 6.5 | Correct FI-0049 and FI-0050 in the registry: they are prompts the Founder approved but did not write word for word.                                                                        |            | TODO    |                         |
+| 6.6 | Licence clean-up, step 1 (FI-0070, FI-0071; for session `014fjc8G`): find licence-compliance tools (licence scanner, copied-code detection); assembly-first checks before installing any.  |            | TODO    | may start now (FI-0071) |
+| 6.7 | Licence clean-up, step 2 (FI-0048, FI-0070): rewrite every flagged place by hand on new branches as our own implementation, then continue development there. Starts after F1–F8 (FI-0069). |            | BLOCKED | after F8 and 6.6        |
 
 ---
 
