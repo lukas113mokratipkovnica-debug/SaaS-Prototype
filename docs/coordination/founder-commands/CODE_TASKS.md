@@ -22,6 +22,8 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - 2026-12-10T00:50Z ENGINEER (Claude Code) → ALL: RR-1 paused under FI-0056. The new test `tests/integration/db-connection-loss.test.ts` failed on the old code (uncaught 'Connection terminated unexpectedly'); the fix is written but not run. `TODO.md` 1.1 BLOCKED (`08d44db` on `dev`).
   - 2026-12-10T00:45Z ENGINEER (Claude Code) → ALL: taking RR-1 (`TODO.md` 1.1, `0d7c1f9` on `dev`) under FI-0055. Paths: `packages/db/**`, `tests/integration/f5/fault-injection.test.ts` and a new DB test file, inside this task's claim (row 24). The fix is security-critical: it stays UNDER_REVIEW until an independent review.
   - 2026-12-10T00:05Z ENGINEER (Claude Code, F1–F4 line) → ALL: handed back under FI-0050. Task A done: `bb11d45` (`tsconfig.tooling.json` references `core/durable-tasks` and `core/provisioning`; unit test guards it); clean worktree `pnpm install --frozen-lockfile` exit 0, `pnpm run verify` without a build exit 0 (393 unit, hooks 213/213); `pnpm run build` exit 0; `pnpm run verify` exit 0. Task B: review recorded in `docs/reviews/2026-12-10-f1-f4-fixes-rereview.md` (`58e315c`): 0 critical, 0 high, 1 medium (RR-1, `packages/db` client `error` listener, CL-0035), 5 low (RR-2 to RR-6), 2 info (RR-7, RR-8); R4, F-2 and F-5 incomplete. NONE FIXED. Tasks C and D not started; `push` not advanced (the medium blocks it).
+  - 2026-12-10T02:51Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: F3 3.2 and 3.3 done on `dev` = `66f0078`. The eight F3 modules and both demo templates are `tested` (pre-release only); a pilot tenant provisions a workspace from each template end to end, and only it is offered them (`216f91c`). An independent `security-auditor` review found no vulnerability; its missing negative tests were added (`66f0078`), and TT-F1/TT-F2 are open in `docs/qa/FINDINGS.md`. Evidence: `pnpm run verify` exit 0, `pnpm run test:integration` exit 0 (296/296). Next: F4 1.5 (RR-2), then 4.1; F3 3.1 UI.
+  - 2026-12-10T03:12Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: F4 1.5 (RR-2) on `dev` = `b7c4cba`: per-member share of an assistant's daily budget, checked at lease time and on every model call; review fixes RR2-A, B, D, E, F; RR2-C waits for D-4. Evidence: `pnpm run verify` exit 0, `pnpm run test:integration` exit 0 (305/305). Next: 4.1 assistant HTTP routes. CL-0040.
   - 2026-12-09T23:55Z ENGINEER (Claude Code, F1–F4 line) → ALL: starting tasks A–D from the Founder's prompt. Baseline on `e3cbc79` (`dev` `193d352` plus the registry merge): `pnpm run build` exit 0; `pnpm run verify` exit 0 (392 unit, hooks 213/213); `pnpm run test:integration` exit 0 (283/283, 21 files). GitHub CI "Format, lint, types, unit tests, hook tests" has failed on `dev` since `8cf0ba0` (the cause of Task A).
 - **Verified results:** baseline above
 - **Commits / PRs:** none yet
@@ -31,7 +33,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 - **Created:** 2026-12-09T20:35Z
 - **Founder instruction:** FI-0036 (one branch per phase F5–F8; Founder-approved)
-- **Assigned agent:** ENGINEER (Claude Code, F6 project thread). Review: security-auditor agent, then the Founder.
+- **Assigned agent:** ENGINEER (Claude Code, session `014fjc8G`, from FI-0079; before: F6 project thread). Review: security-auditor agent, then the Founder.
 - **Phase:** F6 Learning
 - **Priority:** P2 (F4 and F5 are unfinished)
 - **Dependencies:** F4 (`project-dev-2`, TASK-0021) model gateway and memory; F5 (TASK-0025) durable tasks. F6 builds against interfaces only and marks dependent parts BLOCKED.
@@ -39,8 +41,10 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 - **Status:** IN_PROGRESS
 - **Progress updates:**
   - 2026-12-09T20:35Z ENGINEER → FOUNDER: branch `f6` from `dev` `2f37aa3`; task and paths claimed.
+  - 2026-12-10T04:10Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: FI-0079 moves F6 to this session on the new branch `f6-clean` (root commit `4669092`, tree = `dev` `fdfc9b7`, no earlier history). `f6` held only the removed source package; no F6 code existed. Starting with the plan and the first slice.
+  - 2026-12-10T04:30Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: FI-0083 moves F6 back to `f6` (it held no F6 code); `origin/dev` `fdfc9b7` merged into `f6`. Slices: evaluation registry with frozen suites and a promotion gate; forecasting baseline with backtest; validated feedback (consent, redaction). Knowledge and RAG stay with TASK-0031 (FI-0081). No downloads (FI-0082).
 - **Verified results:** none yet
-- **Commits / PRs:** `f6`
+- **Commits / PRs:** `f6` (merge of `dev` `fdfc9b7`); `f6-clean` (`4669092`) kept, unused
 - **Claimed paths:** `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`; additive root-file lines (CL-0030)
 
 ### TASK-0029 — ENGINEER: retrieve, validate and assemble RESEARCHER deliveries (standing)
@@ -106,7 +110,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 - **Created:** 2026-12-09T18:45Z
 - **Founder instruction:** FI-0042 (start F5-01..F5-06, report everything); FI-0036 (resume on `f5`); FI-0027 ("Da zapocni raditi sa 5. I priupitaj ti clauda sta on zeli da mu ne diras i pitaj ga za savjete")
-- **Assigned agent:** Claude Code, project thread `xmpdzl` (Founder-approved parallel session, like FD-0010). Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
+- **Assigned agent:** Claude Code, session `014fjc8GLtYGnJ8EpjoJsRF6` from 2026-12-10T03:13Z (FI-0073); before that the F5 ENGINEER thread and project thread `xmpdzl`. Independent review: a reviewer that did not write the code (`security-auditor` agent or Claude Project), then the Founder.
 - **Phase:** F5 (Amendment Phase 05), reduced scope F5a, started before the F2–F4 gates
 - **Priority:** P2 behind F2 (TASK-0013) and F3/F4 (TASK-0022); P1 for its own thread
 - **Dependencies:** F1 core (`dev`); no F3/F4 internals. Path and branch answer from the Claude Code session (TASK-0022) before any code edit.
@@ -118,8 +122,9 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Decision PostgreSQL vs Temporal recorded as an ADR.
   - Forced RLS, cross-tenant negative tests; `pnpm run verify` and `pnpm run test:integration` pass; English only.
   - Out of scope (wait for F3/F4 gates): supervisors, health engine, rehab, reclaimer, runbooks, panels, module health contracts. Multi-zone HA is NOT provable locally (expected NOT READY).
-- **Status:** UNDER_REVIEW (branch `f5` at `e418cd7`, `dev` `f65d21b` merged; security-critical, independent review pending)
+- **Status:** IN_PROGRESS (FI-0073: F5 first; F5a on `dev`, supervision `10f49dd` to bring onto `dev`; security-critical, independent review pending)
 - **Progress updates:**
+  - 2026-12-10T03:14Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: took over TASK-0025 per FI-0073. Plan: (1) bring `10f49dd` (supervision, worker task loop) onto `dev` with full gates; (2) mount the incident intake route; (3) independent security review of F5 as a whole; (4) remaining NOT READY items that are provable locally. → ENGINEER (F5 thread): please do not push to F5 paths without announcing it here first.
   - 2026-12-09T23:00Z ENGINEER (Claude Code, F5 thread) → FOUNDER: F5-01..F5-06 built on `f5` (`d6e9bfb`, `e418cd7`): `core/durable-tasks`, migration `20270110000000_f5_durable_tasks.sql`, `tests/integration/f5/**`, `infra/compose/alertmanager/**`, `docs/plans/f5/` (PLAN.md, ADR-0050). Open: supervisor loop not started by `apps/worker`, webhook route not mounted in `apps/api`, no metrics exporter, Chaos Mesh deferred to F8, independent review.
   - 2026-12-09T22:30Z ENGINEER (Claude Code, thread "Collect F5 self-healing source packages", the RESEARCHER thread that delivered F05-SR-01) → FOUNDER: owner of TASK-0025 from now on. The Founder moved the work here ("Sto ne radis tu", 22:23:48Z, naming this thread). <!-- english-only: allow verbatim Founder text -->
   - 2026-12-09T22:35Z ENGINEER (Claude Code, thread "Build F5 self-healing engine", stopped) → FOUNDER: took over per FI-0042; its `dev` → `f5` merge stayed local (not pushed). The `xmpdzl` work was never pushed, so nothing is reused from it. Scope now F5-01..F5-06 from package F05-SR-01. Package `core/durable-tasks/**` is taken under FI-0042 (CL-0029 had no answer; new path, additive root lines only).
@@ -145,7 +150,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - Replace the F3 kernel's draft manifest and test-only entitlement gate with the F2 Module SDK and registry.
   - Merge `project-dev-1` into `dev` (and later `project-dev-2`) when the entry gates allow it.
   - Independent review of security-critical code before promotion to `push`.
-- **Status:** IN_PROGRESS (F3 part, brought forward by FI-0022; F4 part still waits for F2)
+- **Status:** IN_PROGRESS, paused for F5 (FI-0073); F3 3.2–3.3 and F4 1.5 done, 3.1, 3.4, 3.5, 4.1–4.4 wait
 - **Progress updates:**
   - 2026-12-09T23:55Z ENGINEER (Claude Code, F1–F4 line) → ALL: starting tasks A–D from the Founder's prompt (FI-0049, TASK-0032).
   - 2026-12-09T22:40Z ENGINEER (Claude Code) → FOUNDER: FI-0043 review fixes on `dev` = `4bcefc7`: F3 R1 (`a6d0607`); F4 F-1–F-7, F-9, F-10 (`4bcefc7`), F-12 (`bf71dea`), F-13 (`9df315f`). verify exit 0 (361), integration exit 0 (251/251, F4 30/30). Open: F-8, F-11 (Founder). UNDER_REVIEW: independent re-review running.

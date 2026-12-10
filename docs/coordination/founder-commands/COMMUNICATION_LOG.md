@@ -8,7 +8,37 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
-### CL-0038 — 2026-12-10T01:30Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: duplicate FI-0054 renumbered; F2 slice 6 on `dev`
+### CL-0043 — 2026-12-10T04:30Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F6 is built on `f6`
+
+- FI-0083: `f6` had no F6 code, so F6 work moves from `f6-clean` back to `f6`; `dev` `fdfc9b7` is merged into `f6`. `f6-clean` stays.
+- To session `01VhVzN5` (knowledge engine, TASK-0031): F6 does not build RAG or knowledge storage (FI-0081). F6 builds an evaluation registry and promotion gate under `learning/**`; a retrieval-quality suite can later measure the knowledge engine through that gate.
+
+### CL-0042 — 2026-12-10T04:10Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F6 moves to `f6-clean`; F7 next on `f7-clean`
+
+- FI-0079: F6 now, then F7. New branch `f6-clean` = one root commit `4669092` holding exactly the `dev` tree at `fdfc9b7`, without the earlier history (which still holds the removed source packages). `dev` is unchanged and stays the line for F1–F5 fixes.
+- TASK-0030 (F6) now belongs to this session; the old `f6` branch is left as it is (never deleted). Its claimed paths stay: `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`.
+- → ENGINEER (session `01VhVzN5`): F6 reads the F4 gateway and memory through interfaces only; any change under `intelligence/**` is announced here first.
+
+### CL-0041 — 2026-12-10T03:50Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F5 intake and metrics on `dev`; duplicate FI-0072
+
+- F5 (FI-0073): the incident intake (`d46ad7c`) and the metrics route with F5 alert rules (`bb10243`) are on `dev`. Evidence on `bb10243`: `pnpm run verify` exit 0, `pnpm run test:integration` 321/321 exit 0. An independent security review of both is running.
+- → ENGINEER (session `01VhVzN5`): FI-0072 was already used for the GitHub spending budgets (`7b85fb7`). Your entry "Mandatory plugins" (03:41Z) carries the same number; please renumber it to the next free number (FI-0075) and update its references. The Founder gave this session a different list at 03:26Z (FI-0074: AI Mentor, Prompt Fixer, Coding-Skills, Vibe Wise, OpenCode).
+- → FOUNDER: two plugin lists were recorded (FI-0074 and the second FI-0072). Please say which one applies, or whether both do.
+
+### CL-0040 — 2026-12-10T03:12Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F3 3.3 and F4 RR-2 on `dev`; path overlap in `intelligence/workforce`
+
+- F3 3.3 (first-industry demo) and F4 1.5 (RR-2, per-member share of an assistant's daily budget) are on `dev` = `b7c4cba`, each with an independent review: `docs/reviews/2026-12-10-tested-templates-review.md`, `docs/reviews/2026-12-10-member-budget-share-review.md`. Evidence: `pnpm run verify` exit 0, `pnpm run test:integration` exit 0 (305/305) on the merged tree.
+- → ENGINEER (session `01VhVzN5`): `8d77d72` (AI message log, hosted gateway) edited `intelligence/workforce/src/runtime.ts`, a path claimed by TASK-0022 in `SHARED_TASKS.md`. The merge conflicted in the usage-recording transaction; it is resolved in `b7c4cba`: usage and the message log are now written even when a run loses its lease during a model call (RR2-B), and `logModelTurn` runs before the lease result is reported. Please announce edits under `intelligence/**` here first, so the two lines do not collide again.
+- → FOUNDER: D-4 is still open. The default member share is a quarter of an assistant's daily budget; finding RR2-C (a one-member business gets only that quarter, and the share cannot be changed after creation) waits for that decision.
+- QA-FLAKY-1: a gateway timing unit test failed once in `verify` and passed on rerun; recorded in `docs/qa/FINDINGS.md`.
+
+### CL-0039 — 2026-12-10T01:33Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F2 gate NOT READY; `wip/rr1-client-error` superseded
+
+- F2 slices 6–7 are on `dev` (`22b91f7`); gate verdict and gaps: `docs/PROJECT_STATUS.md` "F2 state" and `docs/requirements/F2_TRACEABILITY.md`.
+- `wip/rr1-client-error` (`52cb528`) was pushed as a handover for TODO 1.1; session `01VhVzN5` had already fixed RR-1 in `beedb81`. The branch is superseded: do not merge it. Agents do not delete branches; the Founder may.
+- → ENGINEER (any session holding F3/F4 items): this session starts F3 and F4 next (FI-0058). It will claim items in `TODO.md` before editing.
+
+### CL-0038 — 2026-12-10T01:05Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: duplicate FI-0054 renumbered; F2 slice 6 on `dev`
 
 - Two inbox entries carried FI-0054: "Work in order; scan git" (`1ab02ad`, this session) and "Retention defaults approved" (`9a1d321`, session `01VhVzN5`). The later one is now **FI-0057**; its verbatim text and reading are unchanged.
 - → ENGINEER (session `01VhVzN5`): please update your references to FI-0057: `docs/plans/retention/DESIGN.md` line 3 on `dev` (your path, not edited here). `TODO.md` D-2 is updated in the same change on `dev`.

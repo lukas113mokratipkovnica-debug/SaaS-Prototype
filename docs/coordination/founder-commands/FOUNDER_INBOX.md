@@ -8,6 +8,216 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0083 — Work on branch `f6` if it is empty
+
+- **Received:** 2026-12-10T04:23:36Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering whether to start our own evaluation registry, forecasting baseline and validated feedback.
+- **Verbatim:** "Ok ali idi u f6 ako je prazan" <!-- english-only: allow verbatim Founder text -->
+- **Done (ENGINEER):** `origin/f6` held no F6 code (net change against `main` `4d88938`: one README saying the source package was removed). `origin/dev` `fdfc9b7` was merged into `f6` (no history rewrite); F6 is built on `f6`. `f6-clean` stays as it is (no branch is deleted). The plan (own registry, baseline, feedback first; DSPy and TimesFM later as candidates) is approved.
+- **Tasks:** TASK-0030 moves back to branch `f6`.
+
+### FI-0082 — Do not download; TimesFM and DSPy named as candidates
+
+- **Received:** 2026-12-10T04:19:58Z (upload of a source downloader archive), 04:20:28Z, 04:21:42Z and 04:22:41Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "Nemkj skidsti" / "https://github.com/google-research/timesfm.git" / "https://github.com/stanfordnlp/dspy.git" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the downloader was read and not run; nothing was downloaded. TimesFM (only `timesfm-2.5-200m`, Apache-2.0; 3.0 weights are non-commercial and blocked) and DSPy (MIT, Python) stay candidates behind our own evaluation gate. Downloading weights or Python packages for them needs a separate Founder approval.
+
+### FI-0081 — The knowledge engine approval stands
+
+- **Received:** 2026-12-10T04:18:53Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the session showed where its knowledge-engine facts came from (FI-0060, recorded by session `01VhVzN5`).
+- **Verbatim:** "Ne dobro je to" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** FI-0060 is confirmed; RAG and knowledge stay with TASK-0031, and F6 does not duplicate them.
+
+### FI-0080 — F5 completion answers; reported breach; F6 gets its own code
+
+- **Received:** 2026-12-10T04:08:28Z, 04:11:06Z, 04:13:07Z, 04:14:24Z and 04:14:50Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "1 da, 3 da, 4 da, 6 da, 7 da" / "Provaljeni smo" / "Iskreno nista" / "Cekaj jel imamo 6 tu?" / "Pa neka f6 svij kod" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - F5 interview answers: (1) F5 is done only when every item is built and tested with positive and refusal tests, apart from items deferred to F8, and independently reviewed; (3) multi-zone failover, Chaos Mesh, a Prometheus compose service and a TLS proxy are deferred to F8; (4) reviews come before new code; (6) agent health and quarantine are built now on the F5 side only, and edits under `intelligence/**` are announced to session `01VhVzN5` first; (7) the agents keep `effort: high`. Questions 2 and 5 are unanswered.
+  - Reported breach: read-only checks found no evidence (private repository; only the owner and Claude as authors; `main` unchanged; no secret pattern in the branches or history). Collaborators, deploy keys, webhooks and invitations are not readable from the session (HTTP 403); the Founder was asked to check them and the security log, and reported nothing concrete.
+  - F6 has no code anywhere; F6 is built now as our own implementation.
+
+### FI-0079 — F6 now, then F7; first bring the code onto a new branch by hand
+
+- **Received:** 2026-12-10T04:04:11Z and 04:05:32Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder (two messages; the Founder declined a clarifying question between them).
+- **Verbatim:** "Ne. Zaboravi, idemo na f6 idi prvo rucno prepisi kod u novi branch" / ", idemo nakon toga u f7 idi prvo rucno prepisi kod u novi branch" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the F5 completion interview is dropped; F6 starts now and F7 follows it, each on a new branch that holds the code without the earlier history (FI-0070 method, ahead of the FI-0069 order). The `dev` tree was checked first: no third-party copies, licence files or credit lines (only our own note `docs/coordination/source-research/F05/README.md`). Branch `f6-clean` was created as one root commit `4669092` whose tree is exactly `dev` `fdfc9b7` (0 diff lines); the removed source packages in older history are not carried over. `dev` is unchanged. F6 is built on `f6-clean` as our own implementation; the F06 package is read for ideas only (FI-0048). F7 starts the same way on `f7-clean` after F6. If the Founder meant a different rewrite, this entry is corrected.
+- **Tasks:** TASK-0030 (F6) reassigned to session `014fjc8G`, branch `f6-clean`; F7 task when F6 is done.
+
+### FI-0078 — Delete the effort mechanism
+
+- **Received:** 2026-12-10T03:53:21Z, 03:53:37Z and 03:53:53Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder (three messages).
+- **Verbatim:** "Brisi effort" / "Izbrisi deaktiviraj" / "Izbrisi effort" <!-- english-only: allow verbatim Founder text -->
+- **Done (ENGINEER):** the task-effort router (UserPromptSubmit hook and rating library), the `effort-max` and `effort-medium` skills, their self-test cases and their language-check exception are removed; `CLAUDE.md` and the operating notes are updated. Commit `1a9701a`, merged to `dev` as `e3084c4`. Gates: `pnpm run verify` exit 0 (unit 407/407, hook selftest 190/190) before and after merging `origin/dev`. Supersedes FI-0024, FI-0076 and FI-0077.
+
+### FI-0077 — Set effort in the environment, not with a / command; answer: always max
+
+- **Received:** 2026-12-10T03:52:09Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "Nadogradnja; neka effort ne pise / komandu vec u environmentu mjenja" <!-- english-only: allow verbatim Founder text -->
+- **Founder's choice (question in the session):** "Uvijek max".
+- **Result:** the cloud environment refused to let a session set `CLAUDE_CODE_EFFORT_LEVEL` (a reserved runtime variable; only the Founder can set it in the environment settings). Nothing was changed. Superseded by FI-0078.
+
+### FI-0076 — Allow the effort skills
+
+- **Received:** 2026-12-10T03:49:46Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "Dozvoli efforte" <!-- english-only: allow verbatim Founder text -->
+- **Result:** the session invoked `effort-max` once; superseded by FI-0077 and FI-0078.
+
+### FI-0075 — The plugin list of session 01VhVzN5 is the correct one
+
+- **Received:** 2026-12-10T03:48:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering which plugin list applies.
+- **Verbatim:** "Druga sesija: AI Mentor, Vibe Wise, Fastify, 10x Team. Ondje si naknadno pojasnio da se dodaci koriste u svakoj drugoj poruci. Ovo je prava" <!-- english-only: allow verbatim Founder text -->
+- **Decision:** the list recorded by session `01VhVzN5` (AI Mentor, Vibe Wise, Fastify, 10x-Team, used in every second message a session sends) applies. FI-0074 is superseded by this entry.
+- **State in session `014fjc8G` (checked 2026-12-10T03:48Z):** the account lists no enabled plugins; Fastify is available as the locally installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team are not available until the Founder enables them.
+
+### FI-0074 — Always use: AI Mentor, Prompt Fixer, Coding-Skills, Vibe Wise, OpenCode (superseded by FI-0075)
+
+- **Received:** 2026-12-10T03:26:05Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "ALWAYS USE: • AI Mentor • Prompt Fixer • Coding-Skills • Vibe Wise • OpenCode"
+- **Reading (ENGINEER):** all five exist in the plugin directory (AI Mentor, Prompt Fixer, coding-skills, Vibe Wise, opencode) and were not installed in this session; an install card was shown and the Founder enables them on the account. Until a later session lists them as installed, they cannot be used. OpenCode sends code to another provider's models: it is used only for reviews and only after the Founder confirms each case (security boundaries). Prompt Fixer asks questions first, so it is used for unclear instructions only.
+- **Number note:** a second, different plugin instruction was recorded 15 minutes later by session `01VhVzN5` under the number FI-0072, which FI-0072 (GitHub spending budgets) already used; see CL-0041. Both lists are recorded as given; the Founder decides which list applies.
+
+### FI-0072 — Mandatory plugins: AI Mentor, Vibe Wise, Fastify, 10x-Team
+
+- **Received:** 2026-12-10T03:41Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
+- **Verbatim:** "Ovo stavi i napisi da svaki drugi red koji odgovori nek to * AI Mentor * Vibe Wise * Fastify * 10x Team" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** every session and agent that answers uses these four plugins where they apply. "Fastify" is the installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team exist in the plugin directory and are enabled by the Founder on the claude.ai account. Earlier in the same exchange the Founder was shown Prompt Fixer, coding-skills and opencode too; they are not in this list. Corrected by the Founder (see the next line): "every second message" means every second message a session sends.
+- **Correction (verbatim):** "Ne svaki drugi put kad meni odgovori vec svaku drugu poruku koju posalje" <!-- english-only: allow verbatim Founder text -->
+- **Tasks:** CLAUDE.md section "Mandatory plugins".
+
+### FI-0073 — F5 first
+
+- **Received:** 2026-12-10T03:13:34Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the report on F3 3.3 and F4 RR-2.
+- **Verbatim:** "U kojoj smo fazi. Kad ides na f5?\nOk. Prvo idemo sa f5" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** this session moves to F5 now, before the rest of F3/F4 (3.1, 3.4, 3.5, 4.1–4.4 wait). It takes over TASK-0025 from the F5 thread, which has not pushed since 2026-12-09T22:43Z: bring the supervision and worker task loop (`10f49dd`) onto `dev`, mount the incident intake route, get the independent security review F5 still needs, and close the NOT READY items that can be done locally.
+- **Tasks:** TASK-0025 (owner change), TASK-0022 paused; TODO.md 5.1.
+
+### FI-0072 — GitHub spending budgets set to zero
+
+- **Received:** 2026-12-10T03:12:52Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, with a screenshot of the GitHub Budgets page (five account budgets at $0.00: Packages, AI Credit SKUs, Codespaces, Actions, Git LFS).
+- **Verbatim:** "Provjeri sta je ovo ja sam to sada sve iskljucio" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** checked. Since about 03:00Z GitHub refuses every CI job ("recent account payments have failed or your spending limit needs to be increased"); the last green run was 02:51Z. The repository is private, so Actions needs paid minutes once the free ones are used. Until the Founder decides, gates are local only and reported with commands and exit codes. Offered: skip CI for `claude/coordination` and docs-only pushes (about a third of the runs) after the Founder confirms, as `ci.yml` is a security control.
+- **Tasks:** none until the Founder answers.
+
+### FI-0071 — Licence tool research may start now; the rewrite waits for F8
+
+- **Received:** 2026-12-10T03:03Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "may the tool research (FI-0070 step 1) start now, and the rewrite only after F8?"
+- **Verbatim:** "Moze" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** TODO 6.6 (find the licence-compliance tools) is open now, meant for the other ENGINEER session (`014fjc8G`). TODO 6.7 (the manual rewrite on new branches) starts after F1–F8.
+- **Tasks:** TODO.md 6.6, 6.7.
+
+### FI-0070 — Licence clean-up method: tools first, then a manual rewrite on new branches
+
+- **Received:** 2026-12-10T03:01Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, as an instruction for the other ENGINEER session (`014fjc8G`).
+- **Verbatim:** "I objasni mu da prvo morra naci alate protiv sklanjanja licence i poslje mora rucno prepisat kod u druge grane i u novim granama zapocet development" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** (1) First find licence-compliance tools: a licence scanner for the tree and dependencies, and code-similarity or clone detection that finds third-party code copied into the repository. Assembly-first checks apply before any tool is installed. (2) Then rewrite every flagged place by hand on new branches, as an independent implementation (FI-0048). It is not a paraphrase of the copied code, and no notice is stripped from code that is kept. (3) Development continues on the new branches. Order relative to FI-0069 (the licence clean-up after F8): open question to the Founder.
+- **Relay:** the direct message to session `014fjc8G` failed ("resource not found"). The instruction reaches it through this registry and TODO.md item 6.6.
+- **Tasks:** TODO.md items 6.6 and 6.7.
+
+### FI-0069 — Finish everything up to F8 first, then the licence clean-up
+
+- **Received:** 2026-12-10T02:59Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
+- **Verbatim:** "U todo stavi da se zavrsi prvo sve do f8 zatim ukljucujuci micanje licenci" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** priority order: F1–F8 first; after that, the removal of third-party licence texts and credits (FI-0048). If the Founder meant the licence removal to be part of the F1–F8 scope instead, this entry is corrected.
+- **Tasks:** TODO.md priority line and item 6.6.
+
+### FI-0068 — AI message log: two years, owners and managers only
+
+- **Received:** 2026-12-10T02:03Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "keep messages 2 years, readable only by the owner and administrators?" (FI-0067).
+- **Verbatim:** "Da" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** retention 2 years (730 days); readers: workspace owners and managers (the managing role in the role model). Built as `app.ai_message_log`.
+- **Tasks:** FI-0067.
+
+### FI-0068 — Research language and knowledge libraries on a branch named research
+
+- **Received:** 2026-12-10T02:04Z, Claude Code project thread (session `01VhVzN8MG7xJUTHduCekBYr`), directly from the Founder.
+- **Verbatim:** "Napravi novi branch sa imenom research. Tvoj posao je istraziti sve gitove za language library, i za knowledge tojest znanje, to nam je za onog bota knowledgr" <!-- english-only: allow verbatim Founder text -->
+- **Reading (RESEARCHER):** create branch `research`; research open-source repositories for language libraries and for knowledge (knowledge base, RAG, retrieval) for the Knowledge assistant. Research only.
+- **Tasks:** TASK-0034
+
+### FI-0067 — Log every message the AI assistant sends and receives
+
+- **Received:** 2026-12-10T02:01Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, while the first hosted model was being set up.
+- **Verbatim:** "Napravi log za bota da sprema sve poruke." <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** store the full text of every assistant request and answer, per workspace. This reverses the F4 design choice that keeps prompts and customer text out of `agent_task_steps`, so it needs: a workspace-scoped, append-only table with forced RLS; a retention period (open item D-14, proposal 2 years); redaction for erasure requests; read access limited to owners and admins. Open questions to the Founder: the retention period and who may read the log.
+- **Tasks:** TODO.md item 5.x (AI message log), owner `01VhVzN5`, waiting on the two answers.
+
+### FI-0066 — First languages: English, German, Spanish, Romanian, Croatian
+
+- **Received:** 2026-12-10T01:52Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages are offered first?" (FI-0065).
+- **Verbatim:** "Engleski njemacki spanjolski rumunjski hrvatski" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the owner can choose one of five languages at registration: English (`en`, default and fallback), German (`de`), Spanish (`es`), Romanian (`ro`), Croatian (`hr`). Still unanswered: whether staff or end customers may switch language, and the timing (proposals: customers yes, staff no; right after F1–F4, language choice at registration now).
+- **Tasks:** TODO.md D-16 and items 7.1–7.4.
+
+### FI-0065 — The business owner chooses the language at registration
+
+- **Received:** 2026-12-10T01:51Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages first, and when?" (FI-0064).
+- **Verbatim:** "Jezik ce biti onaj koji ce klijent odnosno vlasnik poduzeca odabrati prilikom registracije svojeg biznisa" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - The language is a setting of the business. The owner selects it when registering the business (onboarding / workspace provisioning). It is stored on the tenant or workspace and drives the UI, assistants, notifications and templates of that business.
+  - This replaces the proposal to detect the language from the browser or location. English stays the fallback when a text has no translation.
+  - Still open: the list of languages the owner can choose from (each needs reviewed translations), whether staff and end customers may switch to another language, and the timing.
+- **Tasks:** TODO.md items 7.2 and D-16 updated.
+
+### FI-0064 — Multilingual is mandatory; first customers: a kitchen, a tyre shop, mechanics
+
+- **Received:** 2026-12-10T01:49Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after being told that automatic translation conflicts with the English-Only Amendment V2.2 and that only the Founder can authorize languages.
+- **Verbatim:** "Vidi. Obavezno je da se stavi multilingual, samo ajde valjda cemo to nekako implementirati... ovako prvi plan je ici u kuhinju kod jednog lika, imam lika vulkanizera imam mehanicare i slicno..." <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - **Multilingual application is mandatory.** This authorizes languages beyond English and supersedes the English-only product rule of Amendment V2.2 (FD-0015, ADR-0019) for the application. The Founder did not set the timing or the list of languages; both were asked.
+  - Proposed scope until the Founder decides otherwise: code, identifiers, comments, technical docs, commit messages and the repository stay English. Only the product (UI, assistants, notifications, templates) becomes multilingual. Language is chosen from the browser setting, with location as a fallback and a manual switch. UI text is pre-translated and reviewed, not machine-translated live. English stays the default and the fallback.
+  - Needed before the build: an ADR superseding ADR-0019 for the product layer; updates to `.claude/rules/english-only.md`, `AGENTS.md` rule 8, `CLAUDE.md`, `SUPPORTED_LOCALES` in `@saas/contracts`, and `check:language` (which today blocks non-English text).
+  - **First customers (OD-1, refines FI-0053):** a restaurant kitchen, a tyre shop (vulcanizer), car mechanics, "and similar". The first demo templates follow these: food service, and vehicle service (tyres and mechanics: bookings, work orders, parts stock, customers, chat).
+- **Tasks:** new TODO item 7.1 (multilingual: ADR and rules, then i18n in the web app and the assistants); TODO D-1 and item 2.7 updated; D-16 (languages and timing) asked.
+
+### FI-0063 — GPU budget up to 200 EUR
+
+- **Received:** 2026-12-10T01:38Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after the model hosting decision (FI-0062) and a proposed work order.
+- **Verbatim:** "Odobravam do 200e za graficke" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** up to 200 EUR is approved for renting GPUs (on demand, not 24/7), for example to run or fine-tune open-weight models on our own rented hardware during evaluation. This is in addition to the 100 USD/month provider limit (FI-0062). **Monthly** (Founder answer at 2026-12-10T01:40Z: "Mjesecno" <!-- english-only: allow verbatim Founder text -->). The Founder creates the GPU provider account; agents never see its credentials.
+- **Tasks:** TODO.md D-8 updated.
+
+### FI-0062 — Model hosting: pay-per-use provider, 100 USD a month to start
+
+- **Received:** 2026-12-10T01:38Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder. Answer to: "Do you approve a pay-per-use provider with a monthly limit of 100 USD to start?"
+- **Verbatim:** "Odobravam" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** OD-5 / D-8 decided for development and evaluation:
+  - open-weight models through a hosted inference provider, paid per use, behind the existing gateway (provider-agnostic adapter);
+  - a hard monthly spending limit of 100 USD, enforced in the gateway budget and at the provider;
+  - the provider must not retain or train on request data, EU region preferred;
+  - first an evaluation set of about 200 business questions, then 2–3 candidates are measured (starting with gpt-oss-120b and a Qwen3.5 model);
+  - own GPU hosting is revisited when spend or privacy needs justify it.
+  - The provider account and API key are created by the Founder; agents never see the key (request_credential or environment secrets).
+- **Tasks:** TODO.md D-8 decided; item 4.2 unblocked (evaluation set first).
+
+### FI-0061 — Accept F2 with its gaps; go to F3 and F4
+
+- **Received:** 2026-12-10T01:35:04Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering the F2 gate report (verdict NOT READY, gaps in `docs/requirements/F2_TRACEABILITY.md`).
+- **Verbatim:** <!-- english-only: allow verbatim Founder text -->
+
+```text
+Prihvati f2 s prazninama, idi na f3 i f4
+```
+
+- **Reading (ENGINEER):** "Accept F2 with the gaps, go to F3 and F4." F2 is accepted with its listed gaps (they stay open in the traceability file and `TODO.md`); this is not a READY verdict. Work moves to `TODO.md` sections 3 (F3) and 4 (F4).
+- **Tasks:** TASK-0013 (F2) closed as accepted with gaps; F3/F4 under TASK-0022, claimed in `TODO.md`.
+
+### FI-0060 — Knowledge engine approved, with web collection
+
+- **Received:** 2026-12-10T01:30Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder. Answer to: "approve the knowledge design with all seven recommendations?" (recommendation 5 was "no web collection at first").
+- **Verbatim:** "Da skupljanje weba" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - The knowledge design (PR #8, `docs/plans/knowledge/DESIGN.md` on `knowledge`) is approved with the recommendations for decisions 1–4, 6 and 7: start as an F4 extension; PostgreSQL only; bge-m3 embeddings; workspace-only sharing; conversations opt-in per workspace; no collective layer.
+  - Decision 5 is answered **yes: web collection is allowed in v1**. Guardrails: the governed fetcher only (no free URL tool); public pages only; robots.txt and site terms respected; rate limits; no personal data kept; web facts get the lowest source authority and never override module data; SSRF protections and tests; copyright review stays under OD-8.
+  - Still open: model hosting and the monthly AI budget (D-8, OD-5).
+- **Tasks:** TASK-0031 (knowledge) moves from design to build step K1; TODO.md section 0.
+
+### FI-0059 — Session 01VhVzN5 takes over the F1 fixes
+
+- **Received:** 2026-12-10T01:09Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after an estimate of about 3–4 hours for the F1 fixes
+- **Verbatim:** "Uredu receno mu je da radi f2 pa f3 i f4 koliko tebi treba da fixas f1" and then "Pa hajde" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** session `014fjc8G` does F2, then F3 and F4. Session `01VhVzN5` takes over TASK-0032: RR-1, RR-4, RR-5 (test first), an independent review of those fixes, then the retention job (TODO 1.8). Shared path: `core/provisioning` (RR-4, RR-5 only).
+- **Tasks:** TASK-0032 (owner changes to session `01VhVzN5`); TODO.md items 1.1, 1.2, 1.3, 1.8, 1.11.
+
 ### FI-0058 — When F2 is finished, go straight to F3 and F4
 
 - **Received:** 2026-12-10T01:07:27Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the F2 slice 6 report.
