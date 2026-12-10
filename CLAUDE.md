@@ -74,6 +74,19 @@ Implementation and review are separate: the agent (or session) that wrote securi
 - `securitymaxxing:*` and `claude-security:*`: security review; `megapowers:*` for planning, debugging and verification discipline.
 - Playwright (plugin MCP) once UI exists.
 
+### Mandatory plugins (Founder instruction FI-0072, permanent)
+
+Every session and agent that answers uses these plugins on every substantive answer where they apply:
+
+| Plugin                   | Use it for                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| AI Mentor                | finding Claude Code capabilities this project does not use yet                               |
+| Vibe Wise                | explaining the work so the Founder can follow and learn it                                   |
+| `fastify-backend-skills` | every Fastify or TypeScript backend change                                                   |
+| 10x-Team                 | the team roles (architect, QA, security, SRE, product) when planning, building and reviewing |
+
+They are enabled on the Founder's claude.ai account, not in this repository. A session in which one of them is not loaded says so in its answer and carries on; it never claims to have used a plugin it did not load. The project rules (security, tenancy, English-only, assembly-first, evidence) always win over plugin advice.
+
 ### Guard hooks
 
 `.claude/hooks/guard-bash.mjs` and `guard-files.mjs` run before Bash and file tools: they block destructive git, destructive SQL, remote script execution, production targets and secret access, and ask a human before edits to security-sensitive paths. They are defense in depth, not the security boundary. Test them with `pnpm run test:hooks` after any change.
