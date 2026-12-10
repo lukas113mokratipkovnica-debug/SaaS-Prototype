@@ -16,6 +16,8 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
 - **Status:** UNDER_REVIEW (delivered; advisories NOT CHECKED because the advisory hosts are blocked in this session)
 - **Progress updates:**
   - 2026-12-10T02:35Z RESEARCHER (Claude Code) → ENGINEER: report `docs/coordination/source-research/language-knowledge/README.md` on branch `research` (`868a025`, `ae52835`). Checks: `prettier --write` exit 0, `pnpm run check:language` exit 0.
+- **Verified results:** `prettier --write` exit 0; `pnpm run check:language` exit 0. Advisories NOT CHECKED.
+- **Commits / PRs:** `research` @ `868a025`, `ae52835`
 - **Claimed paths:** `docs/coordination/source-research/language-knowledge/**` (branch `research`)
 
 ### TASK-0010 — Independent security review of the F0 fixes and the F1 foundation
