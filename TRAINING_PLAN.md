@@ -71,9 +71,9 @@ The flags `--load_in_4bit`, `--use_peft`, `--lora_r`, `--lora_alpha`, `--lora_dr
 2. Which GPU infrastructure, if any, may be used?
 3. Whether the first goal is the intent classifier (possible now) or the generative model (needs data and a GPU).
 
-## Base model decision (2026-12-10, Founder delegated the choice)
+## Base model decision (2026-12-10, Founder delegated the choice) (superseded below)
 
-**Chosen: `Qwen/Qwen3.5-4B-Base`, revision `1001bb4d826a52d1f399e183466143f4da7b741b`, Apache-2.0.**
+**First pick: `Qwen/Qwen3.5-4B-Base`, revision `1001bb4d826a52d1f399e183466143f4da7b741b`, Apache-2.0.**
 
 Checked today through the Hugging Face API (metadata only, nothing downloaded): revision matches, not gated, licence apache-2.0, 4,659,865,088 parameters in safetensors.
 
@@ -90,3 +90,17 @@ Costs and limits:
 - It is a base checkpoint, so supervised fine-tuning must also teach the chat and JSON answer format. The bot's current default `qwen3:4b` is a post-trained model.
 - About 8 GB to download; QLoRA training needs a GPU (none here). Download and training still wait for the Founder's approval and a GPU decision.
 - SmolLM2-135M stays a candidate only for a CPU smoke test of the pipeline, not for answers.
+
+## Base model decision, final (2026-12-10, Founder)
+
+The Founder chose a separate model family for the knowledge bot (Qwen stays with the other assistants).
+
+**Chosen: `HuggingFaceTB/SmolLM3-3B-Base`, revision `d78a42f79198603e614095753484a04c10c2b940`, Apache-2.0.**
+
+Checked through the Hugging Face API today (metadata only, nothing downloaded): not gated, licence apache-2.0, 3,075,098,624 parameters, languages en, fr, es, it, pt, zh, ar, ru.
+
+- It is listed in `docs/INTEGRATIONS.md` (T2 conversation).
+- It covers English and Spanish, as the product needs.
+- 3B fits one GPU with QLoRA; about 6 GB of weights.
+- It is a base checkpoint, so fine-tuning must also teach the chat and JSON answer format. The post-trained sibling `HuggingFaceTB/SmolLM3-3B` (revision `a07cc9a04f16550a088caea529712d1d335b0ac1`, same licence) is the fallback if the base needs too much data to follow the format.
+- Download and training still wait for the Founder's approval and a GPU decision. Nothing has been downloaded.
