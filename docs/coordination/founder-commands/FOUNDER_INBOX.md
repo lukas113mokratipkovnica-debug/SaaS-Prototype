@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+
+### FI-0059 — Session 01VhVzN5 takes over the F1 fixes
+
+- **Received:** 2026-12-10T01:09Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after an estimate of about 3–4 hours for the F1 fixes
+- **Verbatim:** "Uredu receno mu je da radi f2 pa f3 i f4 koliko tebi treba da fixas f1" and then "Pa hajde" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** session `014fjc8G` does F2, then F3 and F4. Session `01VhVzN5` takes over TASK-0032: RR-1, RR-4, RR-5 (test first), an independent review of those fixes, then the retention job (TODO 1.8). Shared path: `core/provisioning` (RR-4, RR-5 only).
+- **Tasks:** TASK-0032 (owner changes to session `01VhVzN5`); TODO.md items 1.1, 1.2, 1.3, 1.8, 1.11.
+
 ### FI-0058 — When F2 is finished, go straight to F3 and F4
 
 - **Received:** 2026-12-10T01:07:27Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the F2 slice 6 report.
