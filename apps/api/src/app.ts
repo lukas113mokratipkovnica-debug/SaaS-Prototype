@@ -13,6 +13,7 @@ import {
   ModuleActionParams,
   ModuleParams,
   ModuleStateResponse,
+  OffersPage,
   PlatformCatalogPage,
   ProvisionWorkspaceRequest,
   ProvisioningStatusResponse,
@@ -733,6 +734,28 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       return send(reply, 200, ProvisioningStatusResponse, { workspaceId, ...status });
     },
   );
+
+  /** Offers for onboarding: the newest available version of each template, and every plan. */
+  app.get('/v1/catalog/offers', async (request, reply) => {
+    const a = await auth(request);
+    const rows = await withContext(pool, { userId: a.session.userId }, async (tx) => {
+      const templates = await tx.query<{ template_id: string; version: string; name: string }>(
+        `SELECT template_id, version, name FROM app.template_versions WHERE status = 'available'`,
+      );
+      const plans = await tx.query<{ key: string; name: string }>(`SELECT key, name FROM app.plans ORDER BY key`);
+      return { templates: templates.rows, plans: plans.rows };
+    });
+    const newest = new Map<string, (typeof rows.templates)[number]>();
+    for (const t of rows.templates) {
+      const current = newest.get(t.template_id);
+      if (!current || compareVersions(t.version, current.version) > 0) newest.set(t.template_id, t);
+    }
+    const templates = [...newest.values()]
+      .sort((x, y) => x.template_id.localeCompare(y.template_id))
+      .map((t) => ({ templateId: t.template_id, version: t.version, name: t.name }));
+    const plans = rows.plans.map((p) => ({ planKey: p.key, name: p.name }));
+    return send(reply, 200, OffersPage, { templates, plans });
+  });
 
   /** Discovery: the newest available version of each module, for any signed-in user. */
   app.get('/v1/catalog/modules', async (request, reply) => {

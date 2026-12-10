@@ -105,3 +105,10 @@ export const UpgradeModuleResponse = z.strictObject({
   version: SemVer,
   removedOverrides: z.array(z.string().max(64)),
 });
+
+// Offers: what a new workspace can be provisioned with ----------------------------------------------
+
+export const OffersPage = z.strictObject({
+  templates: z.array(z.strictObject({ templateId: TemplateId, version: SemVer, name: z.string().max(80) })),
+  plans: z.array(z.strictObject({ planKey: PlanKey, name: z.string().max(80) })),
+});
