@@ -9,6 +9,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0087 — English-Spanish starter vocabulary (own work) and a Spanish-English dictionary (CC BY-SA)
+
+- **Received:** 2026-12-10T05:55Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, with two uploads: `English_Spanish_Vocabulary_Starter.zip` and, without text, `es-en.zip`.
+- **Verbatim:** "Takodjer druga sesija" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the starter package was written by another of our sessions: its 464 English-Spanish pairs are our own data and were imported as platform vocabulary (Spanish is an approved product language, FI-0066). Its builder script targets Wiktionary data (CC BY-SA) and was not run. `es-en.zip` is a third-party StarDict dictionary (129,570 entries, 1,136,244 forms) licensed CC BY-SA 4.0, compiled from Wiktionary, Open Multilingual Wordnet and Princeton WordNet; it requires attribution, share-alike for adapted data and the WordNet copyright notice on every copy. That conflicts with FI-0048 (no third-party credits in the repository), so it is NOT imported until the Founder decides.
+- **Tasks:** vocabulary (TODO 5.5); Founder decision on CC BY-SA dictionaries.
+
 ### FI-0086 — The knowledge bot is named "The Knowledge"; CIC is our own code
 
 - **Received:** 2026-12-10T05:40Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "integrate CIC now, and under which name?".
