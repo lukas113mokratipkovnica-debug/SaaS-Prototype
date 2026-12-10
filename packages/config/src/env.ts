@@ -37,6 +37,15 @@ const ALLOWED_QUERY_KEYS = new Set([
 const SSL_MODES = new Set(['disable', 'prefer', 'require', 'verify-ca', 'verify-full']);
 
 /** True for hosts that resolve to this machine. */
+/**
+ * True only for an address that listens on loopback alone. Stricter than isLoopbackHost: as a
+ * bind address, 0.0.0.0, :: and the empty host mean every interface, not this machine.
+ */
+export function isLoopbackBindAddress(address: string): boolean {
+  const host = address.toLowerCase().replace(/^\[(.*)\]$/, '$1');
+  return host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host);
+}
+
 export function isLoopbackHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[(.*)\]$/, '$1');
   return (
@@ -151,6 +160,20 @@ const envSchema = z
 
     if (deployed && env.NODE_ENV !== 'production') {
       issue('NODE_ENV', `must be "production" when APP_ENV=${env.APP_ENV}`);
+    }
+
+    // The worker's internal server (incident intake, metrics). One token per route, so the
+    // scraper can never write incidents; and plain HTTP, so in a deployed environment it stays on
+    // loopback and a TLS proxy in front of it is the only way in from the network.
+    if (env.ALERT_WEBHOOK_TOKEN !== undefined && env.ALERT_WEBHOOK_TOKEN === env.METRICS_TOKEN) {
+      issue('METRICS_TOKEN', 'must differ from ALERT_WEBHOOK_TOKEN');
+    }
+    const serves = env.ALERT_WEBHOOK_TOKEN !== undefined || env.METRICS_TOKEN !== undefined;
+    if (deployed && serves && !isLoopbackBindAddress(env.WORKER_HTTP_HOST)) {
+      issue(
+        'WORKER_HTTP_HOST',
+        'must be a loopback address in deployed environments; the internal server has no TLS, so put a TLS proxy in front of it',
+      );
     }
   });
 

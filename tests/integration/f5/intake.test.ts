@@ -5,7 +5,8 @@ import { withContext } from '@saas/db';
 import { buildIntake, INTAKE_PATH, METRICS_PATH } from '@saas/worker';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { enqueueIn, newOrgs, runtime, uniqueKind, worker } from './fixtures.js';
+import { createPool } from '@saas/db';
+import { enqueueIn, healthyWorker, newOrgs, requireEnv, runtime, uniqueKind, worker } from './fixtures.js';
 
 const token = randomBytes(32).toString('hex');
 const metricsToken = randomBytes(32).toString('hex');
@@ -142,6 +143,7 @@ describe('metrics route on the worker', () => {
 
   it('serves the F5 gauges to the scraper, counting tasks across workspaces without naming them', async () => {
     const [alpha, beta] = await newOrgs();
+    const workerNode = await healthyWorker('metrics');
     const kind = uniqueKind('metrics');
     const ids = [await enqueueIn(alpha, { kind }), await enqueueIn(alpha, { kind }), await enqueueIn(beta, { kind })];
     const res = await scrape(both, { authorization: `Bearer ${metricsToken}` });
@@ -153,7 +155,7 @@ describe('metrics route on the worker', () => {
     expect(res.body).toMatch(new RegExp(`saas_durable_task_oldest_queued_seconds\\{kind="${kind}"\\} \\d`));
     expect(res.body).toMatch(/^saas_incidents_open\{severity="critical"\} \d+$/m);
     // No tenant, workspace or task identifier ever appears in a scrape.
-    for (const id of [alpha.tenantId, alpha.workspaceId, beta.tenantId, beta.workspaceId, ...ids]) {
+    for (const id of [alpha.tenantId, alpha.workspaceId, beta.tenantId, beta.workspaceId, workerNode, ...ids]) {
       expect(res.body).not.toContain(id);
     }
     expect(res.headers['x-powered-by']).toBeUndefined();
@@ -206,5 +208,45 @@ describe('metrics route on the worker', () => {
     expect(() => buildIntake({ pool: worker, token, metricsToken: token })).toThrow('must differ');
     expect(() => buildIntake({ pool: worker, metricsToken: 'too-short' })).toThrow('at least 32 characters');
     expect(() => buildIntake({ pool: worker })).toThrow('no route is configured');
+  });
+
+  it('answers other methods, spellings and undecodable paths without reaching a handler or echoing them', async () => {
+    const auth = { authorization: `Bearer ${metricsToken}` };
+    for (const [method, url] of [
+      ['HEAD', METRICS_PATH],
+      ['GET', `${METRICS_PATH}/`],
+      ['GET', '/%6Detrics'],
+      ['GET', '/METRICS'],
+    ] as const) {
+      expect((await both.inject({ method, url, headers: auth })).statusCode).toBe(404);
+    }
+    const bad = '/%E0%A4%A';
+    for (const server of [both, intake]) {
+      const res = await server.inject({ method: 'POST', url: bad });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ error: { code: 'validation_failed' } });
+      expect(res.body).not.toContain('%E0');
+      expect(res.body).not.toContain('FST_');
+      expect(res.headers['x-correlation-id']).toMatch(/^[0-9a-f-]{36}$/);
+    }
+  });
+
+  it('answers a failed scrape with 500, reports only the error name, and does not keep the failure', async () => {
+    const closed = createPool(requireEnv('DATABASE_WORKER_URL'), { max: 1, applicationName: 'f5-closed' });
+    await closed.end();
+    const records: { error: string; correlationId: string }[] = [];
+    const server = buildIntake({ pool: closed, metricsToken, onError: (r) => records.push(r) });
+    try {
+      const res = await scrape(server, { authorization: `Bearer ${metricsToken}` });
+      expect(res.statusCode).toBe(500);
+      expect(res.json()).toMatchObject({ error: { code: 'internal_error' } });
+      expect(res.body).not.toContain('pool');
+      expect(records).toEqual([{ error: 'Error', correlationId: res.headers['x-correlation-id'] }]);
+      // The failure is not cached: the next scrape tries the database again.
+      expect((await scrape(server, { authorization: `Bearer ${metricsToken}` })).statusCode).toBe(500);
+      expect(records).toHaveLength(2);
+    } finally {
+      await server.close();
+    }
   });
 });

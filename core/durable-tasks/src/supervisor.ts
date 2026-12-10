@@ -166,8 +166,17 @@ export interface SlaReport {
   openIncidents: { severity: string; count: number }[];
 }
 
-export async function slaReport(pool: Pool): Promise<SlaReport> {
+export interface SlaReportOptions {
+  /** Cancel the report's queries after this many milliseconds (scrapes); unset, they wait. */
+  statementTimeoutMs?: number;
+}
+
+export async function slaReport(pool: Pool, options: SlaReportOptions = {}): Promise<SlaReport> {
   return withContext(pool, {}, async (tx) => {
+    if (options.statementTimeoutMs !== undefined) {
+      const ms = Math.max(1, Math.floor(options.statementTimeoutMs));
+      await tx.query(`SELECT set_config('statement_timeout', $1, true)`, [String(ms)]);
+    }
     const queues = await tx.query<{
       kind: string;
       queued: number;
@@ -180,7 +189,8 @@ export async function slaReport(pool: Pool): Promise<SlaReport> {
               (count(*) FILTER (WHERE status = 'retry_wait'))::integer AS retry_wait,
               (count(*) FILTER (WHERE status = 'running'))::integer AS running,
               extract(epoch FROM now() - min(created_at) FILTER (WHERE status = 'queued'))::double precision AS oldest
-         FROM app.durable_tasks WHERE status IN ('queued', 'retry_wait', 'running')
+         FROM app.durable_tasks
+        WHERE status IN ('queued', 'retry_wait') OR status = 'running'
         GROUP BY kind ORDER BY kind`,
     );
     const totals = await tx.query<{ stuck: number; overdue: number; dead: number; unknown: number }>(
@@ -189,7 +199,10 @@ export async function slaReport(pool: Pool): Promise<SlaReport> {
               (count(*) FILTER (WHERE status IN ('queued', 'retry_wait', 'running') AND deadline_at < now()))::integer AS overdue,
               (count(*) FILTER (WHERE status = 'dead'))::integer AS dead,
               (count(*) FILTER (WHERE status = 'unknown_outcome'))::integer AS unknown
-         FROM app.durable_tasks`,
+         FROM app.durable_tasks
+        -- Only unfinished and attention rows: finished history is never scanned. Each arm matches
+        -- a partial index (due, running, attention), so the cost follows the open work.
+        WHERE status IN ('queued', 'retry_wait') OR status = 'running' OR status IN ('dead', 'unknown_outcome')`,
     );
     const fairness = await tx.query<{ workspaces: number; max_queued: number | null }>(
       `SELECT count(*)::integer AS workspaces, max(n)::integer AS max_queued

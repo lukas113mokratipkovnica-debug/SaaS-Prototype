@@ -37,7 +37,16 @@ async function main(): Promise<void> {
     ...(config.ALERT_WEBHOOK_TOKEN === undefined ? {} : { token: config.ALERT_WEBHOOK_TOKEN }),
     ...(config.METRICS_TOKEN === undefined ? {} : { metricsToken: config.METRICS_TOKEN }),
   };
-  const intake = Object.keys(tokens).length === 0 ? null : buildIntake({ pool, ...tokens });
+  const intake =
+    Object.keys(tokens).length === 0
+      ? null
+      : buildIntake({
+          pool,
+          ...tokens,
+          onError: (record) => {
+            log({ msg: 'internal http failed', ...record });
+          },
+        });
   if (intake) {
     await intake.listen({ host: config.WORKER_HTTP_HOST, port: config.WORKER_HTTP_PORT });
     log({

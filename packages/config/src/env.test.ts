@@ -61,6 +61,16 @@ describe('loadConfig', () => {
     expect(describeConfig(open)).toMatchObject({ METRICS_TOKEN_SET: true });
   });
 
+  it('refuses one token for both internal routes, without printing it', () => {
+    const token = 'k'.repeat(31) + 'R';
+    const error = expectConfigError(
+      () => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, ALERT_WEBHOOK_TOKEN: token, METRICS_TOKEN: token }),
+      'METRICS_TOKEN',
+    );
+    expect(error.message).toContain('must differ from ALERT_WEBHOOK_TOKEN');
+    expect(error.message).not.toContain(token);
+  });
+
   it('requires APP_ENV explicitly', () => {
     const error = expectConfigError(() => loadConfig({ DATABASE_URL: RUNTIME_URL }), 'APP_ENV');
     expect(error.message).toContain('is required');
@@ -140,6 +150,34 @@ describe('loadConfig', () => {
     it('accepts a hardened production configuration', () => {
       const config = loadConfig({ ...PROD, DATABASE_URL: PROD_URL });
       expect(config.APP_ENV).toBe('production');
+    });
+
+    it('keeps the internal server on loopback once a token opens it', () => {
+      const token = 'p'.repeat(31) + 'S';
+      // Every interface, an empty host and a routable address are refused; 0.0.0.0 and :: are not loopback here.
+      for (const host of ['0.0.0.0', '::', '[::]', '10.0.0.5', 'worker.internal.example']) {
+        const error = expectConfigError(
+          () => loadConfig({ ...PROD, DATABASE_URL: PROD_URL, METRICS_TOKEN: token, WORKER_HTTP_HOST: host }),
+          'WORKER_HTTP_HOST',
+        );
+        expect(error.message).not.toContain(token);
+      }
+      expectConfigError(
+        () => loadConfig({ ...PROD, DATABASE_URL: PROD_URL, ALERT_WEBHOOK_TOKEN: token, WORKER_HTTP_HOST: '0.0.0.0' }),
+        'WORKER_HTTP_HOST',
+      );
+      for (const host of ['127.0.0.1', '::1', '[::1]', 'localhost']) {
+        const config = loadConfig({ ...PROD, DATABASE_URL: PROD_URL, METRICS_TOKEN: token, WORKER_HTTP_HOST: host });
+        expect(config.WORKER_HTTP_HOST).toBe(host);
+      }
+      // Without a token nothing listens, so the address does not matter; locally any address is allowed.
+      expect(loadConfig({ ...PROD, DATABASE_URL: PROD_URL, WORKER_HTTP_HOST: '0.0.0.0' }).WORKER_HTTP_HOST).toBe(
+        '0.0.0.0',
+      );
+      expect(
+        loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, METRICS_TOKEN: token, WORKER_HTTP_HOST: '0.0.0.0' })
+          .WORKER_HTTP_HOST,
+      ).toBe('0.0.0.0');
     });
 
     it('requires NODE_ENV=production', () => {
