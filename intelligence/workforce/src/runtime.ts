@@ -336,8 +336,10 @@ export async function acquireLease(
     if (!profile) throw notFound('agent_profile');
     const task = await loadTask(tx, actor.workspaceId, taskId, true);
     if (!task) throw notFound('agent_task');
+    // Leases are set with the database clock, so expiry is judged with it too (never the app clock).
+    const dbNow = await databaseNow(tx);
     const takeover =
-      task.status === 'running' && task.lease_expires_at !== null && task.lease_expires_at.getTime() <= Date.now();
+      task.status === 'running' && task.lease_expires_at !== null && task.lease_expires_at.getTime() <= dbNow.getTime();
     if (task.status !== 'queued' && !takeover) throw conflict('task_not_startable', `task is ${task.status}`);
     const { rows: busy } = await tx.query<{ n: string }>(
       `SELECT count(*) AS n FROM app.agent_tasks
@@ -383,6 +385,14 @@ export async function acquireLease(
   });
   if (owned === null) throw conflict('daily_budget_exhausted', 'this assistant used its daily budget');
   return owned;
+}
+
+/** The database clock; every lease, deadline and approval expiry is written with it. */
+async function databaseNow(tx: Tx): Promise<Date> {
+  const { rows } = await tx.query<{ now: Date }>('SELECT now() AS now');
+  const value = rows[0]?.now;
+  if (!value) throw new Error('database clock unavailable');
+  return value;
 }
 
 /** Lock the task and check that this run still owns it. Every runtime write goes through here. */
@@ -627,9 +637,9 @@ export async function callTool(run: Run, toolId: string, rawArgs: unknown): Prom
   }
   const args: unknown = parsedArgs?.success ? parsedArgs.data : rawArgs;
   const hash = actionHash(toolId, run.access.workspaceId, run.task.id, args);
-  const now = run.env.now?.() ?? new Date();
-
   const decideAndRun = async (tx: Tx, actor: WorkspaceActor | null): Promise<ToolOutcome> => {
+    // Lease, deadline and approval expiry are written with the database clock; compare with it too.
+    const now = run.env.now?.() ?? (await databaseNow(tx));
     const task = await loadTask(tx, run.access.workspaceId, run.task.id, true);
     const profile = await loadProfile(tx, run.access.workspaceId, run.profile.id);
     if (!task || !profile) return { kind: 'denied', reason: 'task_not_running', terminal: true };
