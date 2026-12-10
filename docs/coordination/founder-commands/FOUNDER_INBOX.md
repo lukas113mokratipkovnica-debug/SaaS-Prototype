@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0096 — The knowledge to be sold is written by the Founder and by our other sessions
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering "who writes the knowledge: you, other sessions, or outside sources?".
+- **Verbatim:** "Druge sesije isto pisu" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the content is our own work (Founder and other sessions), so no third-party licence is involved; each record still carries source and licence fields, and its licence names our own authorship. Outside sources are not part of this plan; one would need its own licence check first.
+- **Tasks:** TASK-0036.
+
 ### FI-0095 — Domain of the knowledge bot: the knowledge that will be sold
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering "what is the knowledge domain?" (first answer interrupted and corrected).
