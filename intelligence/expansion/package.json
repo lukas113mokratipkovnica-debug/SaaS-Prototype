@@ -22,6 +22,8 @@
     "@saas/audit": "workspace:*",
     "@saas/authorization": "workspace:*",
     "@saas/db": "workspace:*",
+    "@saas/intel-tools": "workspace:*",
+    "@saas/intel-workforce": "workspace:*",
     "@saas/module-kernel": "workspace:*",
     "@saas/tenancy": "workspace:*",
     "zod": "4.6.7"

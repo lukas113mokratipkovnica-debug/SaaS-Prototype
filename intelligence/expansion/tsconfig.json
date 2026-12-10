@@ -6,10 +6,26 @@
   },
   "include": ["src/**/*.ts"],
   "references": [
-    { "path": "../../core/authorization" },
-    { "path": "../../core/audit" },
-    { "path": "../../packages/db" },
-    { "path": "../../modules/kernel" },
-    { "path": "../../core/tenancy" }
+    {
+      "path": "../../core/authorization"
+    },
+    {
+      "path": "../../core/audit"
+    },
+    {
+      "path": "../../packages/db"
+    },
+    {
+      "path": "../../modules/kernel"
+    },
+    {
+      "path": "../../core/tenancy"
+    },
+    {
+      "path": "../tools"
+    },
+    {
+      "path": "../workforce"
+    }
   ]
 }

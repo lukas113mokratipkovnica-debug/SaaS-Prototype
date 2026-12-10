@@ -392,6 +392,12 @@ importers:
       '@saas/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@saas/intel-tools':
+        specifier: workspace:*
+        version: link:../tools
+      '@saas/intel-workforce':
+        specifier: workspace:*
+        version: link:../workforce
       '@saas/module-kernel':
         specifier: workspace:*
         version: link:../../modules/kernel

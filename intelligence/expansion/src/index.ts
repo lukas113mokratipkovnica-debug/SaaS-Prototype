@@ -24,3 +24,23 @@ export type {
   ProposalStatus,
 } from './proposals.js';
 export { CHECK_KINDS, createProposal, decideProposal, getChangeReport, recordCheck } from './proposals.js';
+export { createEngineeringAgent } from './factory.js';
+export type {
+  AgentConfig,
+  Capability,
+  ConfigOverrides,
+  EngineeringRole,
+  Handoff,
+  HandoffCheck,
+  RoleBudget,
+  TaskRequirements,
+} from './roles.js';
+export {
+  buildAgentConfig,
+  CAPABILITIES,
+  checkHandoff,
+  ENGINEERING_ROLES,
+  getRole,
+  mayJudge,
+  selectRoles,
+} from './roles.js';
