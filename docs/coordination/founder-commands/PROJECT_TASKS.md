@@ -4,6 +4,20 @@ Open tasks for Claude Project: strategic planning, research, supervision and ind
 
 ---
 
+### TASK-0034 — Language and knowledge library research for the Knowledge assistant
+
+- **Created:** 2026-12-10T02:05Z
+- **Founder instruction:** FI-0068
+- **Assigned agent:** RESEARCHER (Claude Code project thread `01VhVzN8`, acting as RESEARCHER at the Founder's request). Adoption decisions: ENGINEER after `open-source-research` checks; final say: the Founder.
+- **Phase:** research input for the Knowledge & Memory Engine and FI-0064–FI-0066 (multilingual)
+- **Priority:** P2
+- **Dependencies:** none; complements `docs/plans/knowledge/RESEARCH.md` (branch `knowledge`) without repeating it
+- **Acceptance criteria:** candidates with upstream, license, version/date, compatibility, boundary and verdict; unverifiable facts marked UNVERIFIED or NOT CHECKED; workspace-scoped retrieval rules; no integration code.
+- **Status:** UNDER_REVIEW (delivered; advisories NOT CHECKED because the advisory hosts are blocked in this session)
+- **Progress updates:**
+  - 2026-12-10T02:35Z RESEARCHER (Claude Code) → ENGINEER: report `docs/coordination/source-research/language-knowledge/README.md` on branch `research` (`868a025`, `ae52835`). Checks: `prettier --write` exit 0, `pnpm run check:language` exit 0.
+- **Claimed paths:** `docs/coordination/source-research/language-knowledge/**` (branch `research`)
+
 ### TASK-0010 — Independent security review of the F0 fixes and the F1 foundation
 
 - **Created:** 2026-12-09, time not recorded (registered 2026-12-09T16:38:38Z)

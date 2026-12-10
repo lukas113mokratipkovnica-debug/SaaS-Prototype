@@ -8,6 +8,12 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0068 — Research language and knowledge libraries on a branch named research
+
+- **Received:** 2026-12-10T02:04Z, Claude Code project thread (session `01VhVzN8MG7xJUTHduCekBYr`), directly from the Founder.
+- **Verbatim:** "Napravi novi branch sa imenom research. Tvoj posao je istraziti sve gitove za language library, i za knowledge tojest znanje, to nam je za onog bota knowledgr" <!-- english-only: allow verbatim Founder text -->
+- **Reading (RESEARCHER):** create branch `research`; research open-source repositories for language libraries and for knowledge (knowledge base, RAG, retrieval) for the Knowledge assistant. Research only.
+- **Tasks:** TASK-0034
 
 ### FI-0067 — Log every message the AI assistant sends and receives
 
@@ -16,14 +22,12 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 - **Reading (ENGINEER):** store the full text of every assistant request and answer, per workspace. This reverses the F4 design choice that keeps prompts and customer text out of `agent_task_steps`, so it needs: a workspace-scoped, append-only table with forced RLS; a retention period (open item D-14, proposal 2 years); redaction for erasure requests; read access limited to owners and admins. Open questions to the Founder: the retention period and who may read the log.
 - **Tasks:** TODO.md item 5.x (AI message log), owner `01VhVzN5`, waiting on the two answers.
 
-
 ### FI-0066 — First languages: English, German, Spanish, Romanian, Croatian
 
 - **Received:** 2026-12-10T01:52Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages are offered first?" (FI-0065).
 - **Verbatim:** "Engleski njemacki spanjolski rumunjski hrvatski" <!-- english-only: allow verbatim Founder text -->
 - **Reading (ENGINEER):** the owner can choose one of five languages at registration: English (`en`, default and fallback), German (`de`), Spanish (`es`), Romanian (`ro`), Croatian (`hr`). Still unanswered: whether staff or end customers may switch language, and the timing (proposals: customers yes, staff no; right after F1–F4, language choice at registration now).
 - **Tasks:** TODO.md D-16 and items 7.1–7.4.
-
 
 ### FI-0065 — The business owner chooses the language at registration
 
@@ -34,7 +38,6 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
   - This replaces the proposal to detect the language from the browser or location. English stays the fallback when a text has no translation.
   - Still open: the list of languages the owner can choose from (each needs reviewed translations), whether staff and end customers may switch to another language, and the timing.
 - **Tasks:** TODO.md items 7.2 and D-16 updated.
-
 
 ### FI-0064 — Multilingual is mandatory; first customers: a kitchen, a tyre shop, mechanics
 
@@ -47,14 +50,12 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
   - **First customers (OD-1, refines FI-0053):** a restaurant kitchen, a tyre shop (vulcanizer), car mechanics, "and similar". The first demo templates follow these: food service, and vehicle service (tyres and mechanics: bookings, work orders, parts stock, customers, chat).
 - **Tasks:** new TODO item 7.1 (multilingual: ADR and rules, then i18n in the web app and the assistants); TODO D-1 and item 2.7 updated; D-16 (languages and timing) asked.
 
-
 ### FI-0063 — GPU budget up to 200 EUR
 
 - **Received:** 2026-12-10T01:38Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after the model hosting decision (FI-0062) and a proposed work order.
 - **Verbatim:** "Odobravam do 200e za graficke" <!-- english-only: allow verbatim Founder text -->
 - **Reading (ENGINEER):** up to 200 EUR is approved for renting GPUs (on demand, not 24/7), for example to run or fine-tune open-weight models on our own rented hardware during evaluation. This is in addition to the 100 USD/month provider limit (FI-0062). **Monthly** (Founder answer at 2026-12-10T01:40Z: "Mjesecno" <!-- english-only: allow verbatim Founder text -->). The Founder creates the GPU provider account; agents never see its credentials.
 - **Tasks:** TODO.md D-8 updated.
-
 
 ### FI-0062 — Model hosting: pay-per-use provider, 100 USD a month to start
 
@@ -68,7 +69,6 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
   - own GPU hosting is revisited when spend or privacy needs justify it.
   - The provider account and API key are created by the Founder; agents never see the key (request_credential or environment secrets).
 - **Tasks:** TODO.md D-8 decided; item 4.2 unblocked (evaluation set first).
-
 
 ### FI-0061 — Accept F2 with its gaps; go to F3 and F4
 
@@ -91,7 +91,6 @@ Prihvati f2 s prazninama, idi na f3 i f4
   - Decision 5 is answered **yes: web collection is allowed in v1**. Guardrails: the governed fetcher only (no free URL tool); public pages only; robots.txt and site terms respected; rate limits; no personal data kept; web facts get the lowest source authority and never override module data; SSRF protections and tests; copyright review stays under OD-8.
   - Still open: model hosting and the monthly AI budget (D-8, OD-5).
 - **Tasks:** TASK-0031 (knowledge) moves from design to build step K1; TODO.md section 0.
-
 
 ### FI-0059 — Session 01VhVzN5 takes over the F1 fixes
 
