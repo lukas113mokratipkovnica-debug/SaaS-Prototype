@@ -20,7 +20,7 @@ The platform serves every kind of business (industry templates and modules compo
 
 ## Not done (needs decisions)
 
-0. The module `modules/voice` (manifest, permissions, entitlement, workspace configuration of language and voice) and its catalog evidence.
+0. `modules/voice` holds the manifest draft (`mod.voice`, status `in_development`, validated by the Module SDK). Still missing: registration in the first-party catalog (its permission `voice.use` must first exist in the module kernel role table, which is security-sensitive and needs independent review), the capability node `capability.communication.voice`, entitlement, workspace configuration of language and voice, and module evidence beyond manifest validity.
 1. Speech providers behind the ports. `docs/INTEGRATIONS.md` lists self-hosted candidates (whisper-large-v3, Kokoro-82M); a hosted provider would need its own entry, data-residency review and consent (audio leaves the platform).
 2. Route and session wiring in `apps/api` (per-user consent, rate and budget limits through the existing gateway budgets).
 3. Audio retention: this slice stores none; any recording needs a retention period (D-11).

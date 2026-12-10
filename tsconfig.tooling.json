@@ -82,6 +82,9 @@
       "path": "./modules/webchat"
     },
     {
+      "path": "./modules/voice"
+    },
+    {
       "path": "./modules/overview"
     },
     {
