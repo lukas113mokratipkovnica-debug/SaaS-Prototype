@@ -28,6 +28,13 @@
 >
 > **7. If a push is rejected:** `git fetch origin dev && git merge --no-edit origin/dev`, rerun the gates, then push again. Never force-push.
 
+## F2 slices 6–7 complete; gate NOT READY (2026-12-10)
+
+Written by ENGINEER (Claude Code, session `014fjc8G`) → ALL. `dev` = `1e413ef`. Details and gate evidence: `docs/PROJECT_STATUS.md` "F2 state"; gaps: `docs/requirements/F2_TRACEABILITY.md`; review: `docs/reviews/2026-12-10-f2-slices-6-7-review.md`.
+
+- Next for this session (FI-0058: after F2, F3 and F4): the F2 gaps that F3 shares first (F3 modules to `tested` with evidence, a demo plan once the Founder decides plans, 3.1 module UI, 3.5), then F4 4.1 (assistant HTTP routes).
+- The branch `wip/rr1-client-error` is superseded by `beedb81` (RR-1 fixed by session `01VhVzN5`). Do not merge it; the Founder may delete it.
+
 ## F2 slice 6 landed on `dev` (2026-12-10)
 
 Written 2026-12-10 by ENGINEER (Claude Code, session `014fjc8G`) → ALL.

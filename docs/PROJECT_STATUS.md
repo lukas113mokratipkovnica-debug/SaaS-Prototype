@@ -2,6 +2,14 @@
 
 Updated: 2026-12-09 (late), Claude Code cloud session, per the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`, ADR-0017).
 
+## F2 state (2026-12-10; supersedes the F2 lines below)
+
+Written by ENGINEER (Claude Code, session `014fjc8G`). `dev` = `1e413ef`.
+
+- **Slices 1–7 are built on `dev`:** offers route `17c6b77`; web shell with per-request nonce CSP `ef9d643`; module management UI `1326abc`; the two D-1 demo templates `f92d951`; traceability `docs/requirements/F2_TRACEABILITY.md`; independent review `docs/reviews/2026-12-10-f2-slices-6-7-review.md` with its low findings fixed in `1e413ef`'s parent.
+- **Gates on the final F2 tree:** `pnpm run verify` exit 0 (398 unit); `pnpm run test:integration` exit 0 (288); `check:language` 0; `check:deps` 0; `cd apps/web && pnpm exec playwright test --trace off` exit 0 (17/17, production build, API mocked at the browser boundary and checked against the contracts); `verify` 0 again on the pushed merge `1e413ef`.
+- **F2 exit gate: NOT READY.** Met: provisioning saga, lifecycle, entitlements, quotas, resolver, registry, SDK, cross-tenant tests, onboarding and module UI. Open (traceability "Summary of gaps"): founder and owner dashboards, switcher and invitation UI, taxonomy depth and research, accessibility scan and mobile run, a browser run against the real API, and real modules that can activate (F3 modules are `in_development`; no plans seeded, a Founder decision). Before a shared environment: `TODO.md` 2.11 (rate limits behind the rewrite, review F1, medium).
+
 ## Current state (2026-12-09, late; supersedes older lines below where they differ)
 
 - **Branches:** `main` = `4d88938` (Founder only). `push` = `fd8282b` (F1–F4 promoted under FI-0041, before the review fixes below). `dev` = working branch `claude/f2-kod-zavrsavanje-3u61c1` = `4bcefc7` plus this status update. `f5` = `c37a235`, owned by the F5 ENGINEER thread (TASK-0025, FI-0042); this line does not touch F5 code.
