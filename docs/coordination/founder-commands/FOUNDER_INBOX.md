@@ -8,6 +8,25 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0078 — Delete the effort mechanism
+
+- **Received:** 2026-12-10T03:53:21Z, 03:53:37Z and 03:53:53Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder (three messages).
+- **Verbatim:** "Brisi effort" / "Izbrisi deaktiviraj" / "Izbrisi effort" <!-- english-only: allow verbatim Founder text -->
+- **Done (ENGINEER):** the task-effort router (UserPromptSubmit hook and rating library), the `effort-max` and `effort-medium` skills, their self-test cases and their language-check exception are removed; `CLAUDE.md` and the operating notes are updated. Commit `1a9701a`, merged to `dev` as `e3084c4`. Gates: `pnpm run verify` exit 0 (unit 407/407, hook selftest 190/190) before and after merging `origin/dev`. Supersedes FI-0024, FI-0076 and FI-0077.
+
+### FI-0077 — Set effort in the environment, not with a / command; answer: always max
+
+- **Received:** 2026-12-10T03:52:09Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "Nadogradnja; neka effort ne pise / komandu vec u environmentu mjenja" <!-- english-only: allow verbatim Founder text -->
+- **Founder's choice (question in the session):** "Uvijek max".
+- **Result:** the cloud environment refused to let a session set `CLAUDE_CODE_EFFORT_LEVEL` (a reserved runtime variable; only the Founder can set it in the environment settings). Nothing was changed. Superseded by FI-0078.
+
+### FI-0076 — Allow the effort skills
+
+- **Received:** 2026-12-10T03:49:46Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "Dozvoli efforte" <!-- english-only: allow verbatim Founder text -->
+- **Result:** the session invoked `effort-max` once; superseded by FI-0077 and FI-0078.
+
 ### FI-0075 — The plugin list of session 01VhVzN5 is the correct one
 
 - **Received:** 2026-12-10T03:48:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering which plugin list applies.
