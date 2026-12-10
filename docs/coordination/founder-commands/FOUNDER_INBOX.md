@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0095 — Domain of the knowledge bot: the knowledge that will be sold
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering "what is the knowledge domain?" (first answer interrupted and corrected).
+- **Verbatim:** "Domena je poslovno znanje trgovine" · "Domena je znanje koje cemo prodavati" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the corrected answer governs: the knowledge itself is the product that will be sold. So every record needs a licence that allows commercial resale, a verified source and a human approval before it is used for answers or for training data; provenance (FI-0048) and workspace isolation (FI-0060) apply to the content as to code. The earlier reading "business knowledge of retail" is superseded.
+- **Tasks:** TASK-0036.
+
 ### FI-0094 — The model being trained is for a knowledge-only bot
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder.
