@@ -60,8 +60,9 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - 2026-12-09T20:35Z ENGINEER → FOUNDER: branch `f6` from `dev` `2f37aa3`; task and paths claimed.
   - 2026-12-10T04:10Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: FI-0079 moves F6 to this session on the new branch `f6-clean` (root commit `4669092`, tree = `dev` `fdfc9b7`, no earlier history). `f6` held only the removed source package; no F6 code existed. Starting with the plan and the first slice.
   - 2026-12-10T04:30Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: FI-0083 moves F6 back to `f6` (it held no F6 code); `origin/dev` `fdfc9b7` merged into `f6`. Slices: evaluation registry with frozen suites and a promotion gate; forecasting baseline with backtest; validated feedback (consent, redaction). Knowledge and RAG stay with TASK-0031 (FI-0081). No downloads (FI-0082).
-- **Verified results:** none yet
-- **Commits / PRs:** `f6` (merge of `dev` `fdfc9b7`); `f6-clean` (`4669092`) kept, unused
+  - 2026-12-10T04:50Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: `38be2cb` on `f6` adds `learning/forecasting` (baselines + rolling-origin backtest), `learning/evals` (promotion gate, frozen-suite digest, registry with human approval and rollback) and migration `20270120000000` (applied locally). Session ended by the Founder (usage). Next: integration and cross-tenant tests for the registry (NOT WRITTEN), independent review, then the validated-feedback slice. Plan: `docs/plans/f6/PLAN.md`.
+- **Verified results:** `pnpm run verify` exit 0 on `38be2cb` (unit 432/432, hook selftest 190/190). Integration tests for F6: NOT RUN (not written).
+- **Commits / PRs:** `f6` `38be2cb` (merge of `dev` `fdfc9b7` before it); `f6-clean` (`4669092`) kept, unused
 - **Claimed paths:** `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`; additive root-file lines (CL-0030)
 
 ### TASK-0029 — ENGINEER: retrieve, validate and assemble RESEARCHER deliveries (standing)
