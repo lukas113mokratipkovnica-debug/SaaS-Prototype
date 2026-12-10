@@ -7,7 +7,7 @@
 ### Start of every session
 
 1. Synchronize with GitHub first (`docs/coordination/PROTOCOL.md` §3): `git fetch origin`, `git status`, then compare `origin/main` (approved), `origin/push` (release candidate) and `origin/dev` (active development branch, unmerged; PROTOCOL.md §2a). Never discard uncommitted work.
-2. Read `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` from the newest branch (short). Do not re-read the specification PDFs; use `docs/ARCHITECTURE.md` and Grep the spec only for the section you need.
+2. Read `TODO.md` (the shared to-do list: take an item there before you start, update it when you finish), then `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` from the newest branch (short). Do not re-read the specification PDFs; use `docs/ARCHITECTURE.md` and Grep the spec only for the section you need.
 3. Check open PRs and issues with `gh api` (REST only in cloud sessions) for notes from the Founder or Claude Project.
 4. Read the task registry from `origin/claude/coordination` (`docs/coordination/founder-commands/`): your tasks in `CODE_TASKS.md`, file claims in `SHARED_TASKS.md`, and new entries in `FOUNDER_INBOX.md` and `FOUNDER_DECISIONS.md`. Merge it into the development branch with `git merge origin/claude/coordination`.
 
