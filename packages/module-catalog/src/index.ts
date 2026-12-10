@@ -1,5 +1,6 @@
 import type { CatalogInput, TaxonomyNodeInput } from '@saas/modules';
 import { TAXONOMY_ROOTS } from '@saas/modules';
+import type { IndustryTemplateInput } from '@saas/module-sdk';
 import { MANIFEST as BOOKING } from '@saas/mod-booking';
 import { MANIFEST as CATALOGUE } from '@saas/mod-catalog';
 import { MANIFEST as CUSTOMERS } from '@saas/mod-customer-profiles';
@@ -14,11 +15,13 @@ import { MANIFEST as WEBCHAT } from '@saas/mod-webchat';
  * exactly what is listed here. Adding a module means adding its package and one import in
  * `modules`; no core registry code changes. The catalog has no size limit (ADR-0011).
  *
- * Current content: the taxonomy roots, the capability nodes the eight F3 modules provide, and the
+ * Current content: the taxonomy roots, the capability nodes the eight F3 modules provide, the
  * eight F3 module manifests (status `in_development`: they have code and domain tests, but no
- * install/upgrade/disable/migration/recovery evidence yet). There are no plans and no templates:
- * they are Founder and product decisions (OD-1). The taxonomy research seed and templates follow
- * in slice 7 (docs/plans/f2/PLAN.md).
+ * install/upgrade/disable/migration/recovery evidence yet), two industry nodes and two demo
+ * templates. The Founder left the first industries to the engineers (D-1, FI-0053): appointment-
+ * based services and small retail with delivery. A template is never ahead of its modules, so both
+ * stay `in_development` and are not offered to tenants until their modules are. There are no
+ * plans: prices and limits are a Founder and product decision.
  */
 const capability = (key: string, label: string, description: string): TaxonomyNodeInput => ({
   key,
@@ -45,8 +48,95 @@ export const CAPABILITY_NODES: readonly TaxonomyNodeInput[] = [
   capability('capability.communication.web-chat', 'Web chat', 'Customer chat intake and handoff to staff.'),
 ];
 
+const industry = (key: string, label: string, description: string): TaxonomyNodeInput => ({
+  key,
+  kind: 'industry',
+  label,
+  description,
+});
+
+/** Industry nodes, parents before children. The list grows with every industry the platform serves. */
+export const INDUSTRY_NODES: readonly TaxonomyNodeInput[] = [
+  industry('industry.services', 'Services', 'Businesses that sell their time and skills.'),
+  industry(
+    'industry.services.appointments',
+    'Appointment-based services',
+    'Salons, clinics, therapy practices and other businesses that work by appointment.',
+  ),
+  industry('industry.retail', 'Retail', 'Businesses that sell goods to consumers.'),
+  industry(
+    'industry.retail.small-shops',
+    'Small shops with delivery',
+    'Independent shops that sell from a catalogue, keep stock and deliver or hand over orders.',
+  ),
+];
+
+const UNPINNED = '^0.1.0';
+const STARTER_SETTINGS = { timeZone: 'UTC', currency: 'EUR', weekStartsOn: 'monday' } as const;
+const use = (module: string) => ({ module, range: UNPINNED, config: {} });
+
+/** Demo template 1 (D-1): a business that works by appointment. */
+export const APPOINTMENT_SERVICES: IndustryTemplateInput = {
+  templateVersion: 1,
+  id: 'tpl.appointment-services',
+  version: '0.1.0',
+  name: 'Appointment-based services',
+  description:
+    'Bookings of priced services, the team and its roster, customer records, web chat intake and daily tasks.',
+  industries: ['industry.services.appointments'],
+  status: 'in_development',
+  modules: [
+    use(CUSTOMERS.identity.id),
+    // Bookings price services from the catalogue, and the catalogue needs the stock ledger today
+    // (TODO.md section 3 asks whether a service catalogue should need stock at all).
+    use(CATALOGUE.identity.id),
+    use(INVENTORY.identity.id),
+    use(BOOKING.identity.id),
+    use(STAFF.identity.id),
+    use(WEBCHAT.identity.id),
+    use(TASKS.identity.id),
+  ],
+  roleProfiles: [
+    { key: 'owner', role: 'owner', label: 'Owner' },
+    { key: 'manager', role: 'manager', label: 'Manager' },
+    { key: 'front_desk', role: 'operator', label: 'Front desk' },
+    { key: 'practitioner', role: 'service_agent', label: 'Practitioner' },
+    { key: 'client', role: 'customer', label: 'Client' },
+  ],
+  assistantProfiles: [],
+  navigation: [],
+  settings: STARTER_SETTINGS,
+};
+
+/** Demo template 2 (D-1): a small shop that sells from a catalogue and delivers. */
+export const SMALL_RETAIL: IndustryTemplateInput = {
+  templateVersion: 1,
+  id: 'tpl.small-retail',
+  version: '0.1.0',
+  name: 'Small retail with delivery',
+  description: 'A product catalogue, stock with a movement ledger, customer orders, customer records and web chat.',
+  industries: ['industry.retail.small-shops'],
+  status: 'in_development',
+  modules: [
+    use(CUSTOMERS.identity.id),
+    use(CATALOGUE.identity.id),
+    use(INVENTORY.identity.id),
+    use(ORDERS.identity.id),
+    use(WEBCHAT.identity.id),
+  ],
+  roleProfiles: [
+    { key: 'owner', role: 'owner', label: 'Owner' },
+    { key: 'manager', role: 'manager', label: 'Manager' },
+    { key: 'shop_staff', role: 'operator', label: 'Shop staff' },
+    { key: 'customer', role: 'customer', label: 'Customer' },
+  ],
+  assistantProfiles: [],
+  navigation: [],
+  settings: STARTER_SETTINGS,
+};
+
 export const CATALOG: CatalogInput = {
-  taxonomy: [...TAXONOMY_ROOTS, ...CAPABILITY_NODES],
+  taxonomy: [...TAXONOMY_ROOTS, ...CAPABILITY_NODES, ...INDUSTRY_NODES],
   modules: [CUSTOMERS, INVENTORY, CATALOGUE, ORDERS, BOOKING, STAFF, TASKS, WEBCHAT],
-  templates: [],
+  templates: [APPOINTMENT_SERVICES, SMALL_RETAIL],
 };
