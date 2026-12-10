@@ -27,3 +27,11 @@ test('remote providers cannot access private scopes by default',()=>{const p={..
 import { selectIntent,evaluateSelective } from '../src/learning.ts';
 test('ambiguous intent abstains instead of choosing arbitrarily',()=>{assert.equal(selectIntent([{label:'a',probability:0.51},{label:'b',probability:0.49}]).label,null);assert.equal(selectIntent([{label:'a',probability:0.9},{label:'b',probability:0.1}]).label,'a');});
 test('selective evaluation reports coverage separately from accuracy',()=>{const training=[{text:'invoice invoice payment',label:'finance'},{text:'truck truck delivery',label:'logistics'}];const stats=evaluateSelective(training,[{text:'invoice invoice',label:'finance'},{text:'unknown',label:'finance'}]);assert.equal(stats.coverage,0.5);assert.equal(stats.accuracyWhenAccepted,1);});
+import { rank,rarityWeight,lexiconSize } from '../src/lexicon.ts';
+test('lexicon loads the frequency list and ranks by frequency',()=>{assert.equal(lexiconSize(),53373);assert.equal(rank('the'),1);assert.equal(rank('zzzz-not-a-word'),null);assert.ok(rarityWeight('the')<rarityWeight('consultant'));assert.ok(rarityWeight('consultant')<rarityWeight('zzzz-not-a-word'));});
+test('passage selection prefers the rare question word over two common ones',()=>{
+  const content='have make '+'x'.repeat(3000)+' backorders '+'y'.repeat(3000);
+  const ev=evidenceFor('have make backorders',[{...record,id:'long',content}])[0];
+  assert.ok(ev.content.includes('backorders'));
+  assert.ok(!ev.content.includes('have make'));
+});
