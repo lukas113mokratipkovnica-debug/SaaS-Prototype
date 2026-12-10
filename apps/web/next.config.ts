@@ -7,17 +7,16 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@saas/contracts'],
+  // The shell serves no raster images. Turning the image optimizer off keeps its native image
+  // library (an optional dependency with an LGPL binary, see docs/INTEGRATIONS.md) out of the runtime path.
+  images: { unoptimized: true },
   rewrites: () => Promise.resolve([{ source: '/v1/:path*', destination: `${apiOrigin}/v1/:path*` }]),
   headers: () =>
     Promise.resolve([
       {
         source: '/:path*',
+        // The Content-Security-Policy is set per request with a nonce in `proxy.ts`.
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            value:
-              "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
-          },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'no-referrer' },

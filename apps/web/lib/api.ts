@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { ErrorBody, MeResponse } from '@saas/contracts';
+import { messages } from './messages';
 
 /** A failed API call: the public error code and message only, never server internals. */
 export class ApiError extends Error {
@@ -65,5 +66,16 @@ export async function request<S extends z.ZodType>(
     if (code === 'csrf_failed') csrfToken = null;
     throw new ApiError(response.status, code, message);
   }
-  return schema.parse(await response.json());
+  // A body that is not JSON or does not match the contract is an error the page shows, never data.
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new ApiError(response.status, 'unexpected_response', messages.common.unexpectedResponse);
+  }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new ApiError(response.status, 'unexpected_response', messages.common.unexpectedResponse);
+  }
+  return parsed.data;
 }
