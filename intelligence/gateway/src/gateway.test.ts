@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ModelGateway } from './gateway.js';
+import { hostedProviders } from './hosted.js';
 import { OpenAICompatibleProvider, ProviderError, StubProvider } from './providers.js';
 import type { ModelEntry, ModelRegistry } from './registry.js';
 import { DEFAULT_LANGUAGE, LANGUAGES, parseRegistry, scopeAllows } from './registry.js';
@@ -48,7 +49,7 @@ describe('model registry', () => {
   it('parses the repository registry and pins every non-blocked model to a revision and digest', () => {
     expect(repoRegistry.models.length).toBeGreaterThan(0);
     for (const m of repoRegistry.models) {
-      if (m.status !== 'blocked') {
+      if (m.status !== 'blocked' && !m.hosted) {
         expect(m.upstream?.revision).toMatch(/^[0-9a-f]{40}$/);
         expect(m.upstream?.sha256).toMatch(/^[0-9a-f]{64}$/);
       }
@@ -350,6 +351,93 @@ describe('OpenAI-compatible adapter', () => {
       maxResponseBytes: 1024,
     });
     expect((await p3.chat(request)).content).toBe('ok');
+  });
+});
+
+describe('hosted models (FI-0062)', () => {
+  const hosted = repoRegistry.models.find((m) => m.hosted);
+
+  it('the registry carries a hosted candidate that is external, unevaluated and has no artifact', () => {
+    expect(hosted?.hosted?.service).toBe('deepinfra');
+    expect(hosted?.processingScope).toBe('external');
+    expect(hosted?.status).toBe('candidate');
+    expect(hosted?.upstream).toBeNull();
+  });
+
+  it('rejects hosted entries that claim to be local, carry an artifact, or use a non-https endpoint', () => {
+    if (!hosted) throw new Error('no hosted model');
+    const local = repoRegistry.models.find((m) => m.upstream !== null);
+    expect(() => parseRegistry({ schemaVersion: 1, models: [{ ...hosted, processingScope: 'local' }] })).toThrow(
+      /hosted/,
+    );
+    expect(() => parseRegistry({ schemaVersion: 1, models: [{ ...hosted, upstream: local?.upstream }] })).toThrow(
+      /hosted/,
+    );
+    expect(() =>
+      parseRegistry({
+        schemaVersion: 1,
+        models: [{ ...hosted, hosted: { ...hosted.hosted, baseUrl: 'http://api.example.test/v1/' } }],
+      }),
+    ).toThrow();
+  });
+
+  it('calls the hosted chat path on its own host only, with the key from configuration', async () => {
+    const seen: { url: string; auth: string | null }[] = [];
+    const fetchImpl = ((url: URL, init: RequestInit) => {
+      seen.push({ url: url.toString(), auth: new Headers(init.headers).get('authorization') });
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'ok' } }],
+            usage: { prompt_tokens: 1, completion_tokens: 1 },
+          }),
+          {
+            status: 200,
+          },
+        ),
+      );
+    }) as unknown as typeof fetch;
+    const providers = hostedProviders(repoRegistry, { apiKeys: { deepinfra: 'test-key-0001' }, fetchImpl });
+    const provider = hosted ? providers[hosted.id] : undefined;
+    if (!hosted || !provider) throw new Error('no hosted provider');
+    const r = await provider.chat({
+      modelId: hosted.id,
+      messages: [{ role: 'user', content: 'hi' }],
+      maxOutputTokens: 5,
+      temperature: 0,
+      timeoutMs: 1000,
+    });
+    expect(r.content).toBe('ok');
+    expect(r.stub).toBe(false);
+    expect(seen).toEqual([
+      { url: 'https://api.deepinfra.com/v1/openai/chat/completions', auth: 'Bearer test-key-0001' },
+    ]);
+    // Without a configured key no header is sent (an egress proxy may add the credential).
+    const bare = hostedProviders(repoRegistry, { fetchImpl })[hosted.id];
+    await bare?.chat({
+      modelId: hosted.id,
+      messages: [{ role: 'user', content: 'hi' }],
+      maxOutputTokens: 5,
+      temperature: 0,
+      timeoutMs: 1000,
+    });
+    expect(seen[1]?.auth).toBeNull();
+  });
+
+  it('refuses keys over plain http, malformed keys and escaping paths', () => {
+    const base = { name: 'x', servedModels: {}, allowedHosts: ['api.example.test', '127.0.0.1'] };
+    expect(
+      () => new OpenAICompatibleProvider({ ...base, baseUrl: 'http://127.0.0.1:9/', apiKey: 'abcdefgh1' }),
+    ).toThrow(/https/);
+    expect(
+      () => new OpenAICompatibleProvider({ ...base, baseUrl: 'https://api.example.test/', apiKey: 'bad key\r\nx: y' }),
+    ).toThrow(/format/);
+    expect(
+      () => new OpenAICompatibleProvider({ ...base, baseUrl: 'https://api.example.test/', chatPath: '../admin' }),
+    ).toThrow(/path/);
+    expect(
+      () => new OpenAICompatibleProvider({ ...base, baseUrl: 'https://api.example.test/', chatPath: '//evil.test/x' }),
+    ).toThrow(/path/);
   });
 });
 

@@ -235,6 +235,37 @@
         "passed": null,
         "evaluatedOn": null
       }
+    },
+    {
+      "id": "gpt-oss-120b-deepinfra",
+      "provider": "openai_compatible",
+      "upstream": null,
+      "hosted": {
+        "service": "deepinfra",
+        "baseUrl": "https://api.deepinfra.com/v1/openai/",
+        "servedModel": "openai/gpt-oss-120b"
+      },
+      "license": {
+        "spdx": "Apache-2.0",
+        "verifiedFrom": "https://huggingface.co/openai/gpt-oss-120b",
+        "verifiedOn": "2026-12-09"
+      },
+      "parametersB": 120,
+      "tiers": [2, 3, 4],
+      "languages": ["en"],
+      "toolCalling": true,
+      "contextTokens": 131072,
+      "maxOutputTokens": 4096,
+      "processingScope": "external",
+      "routeClasses": ["chat-small", "chat-medium", "analysis"],
+      "costMicroEurPer1kTokens": 160,
+      "status": "candidate",
+      "statusReason": "Hosted on DeepInfra, pay per use (FI-0062, budget USD 100/month). One live request answered on 2026-12-10; no evaluation yet, so it stays a candidate. US-hosted: processing scope external.",
+      "eval": {
+        "report": null,
+        "passed": null,
+        "evaluatedOn": null
+      }
     }
   ]
 }

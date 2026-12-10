@@ -55,8 +55,19 @@ const ModelEntrySchema = z
         quantization: z.string().min(1),
       })
       .strict()
-      // null only for models that were never downloaded (status `blocked`).
+      // null only for models that were never downloaded (status `blocked`) or are served by a
+      // hosted API (`hosted`), where no artifact is ours to pin.
       .nullable(),
+    // A model served by a hosted, OpenAI-compatible API, paid per use (FI-0062). The endpoint is
+    // reviewed data like the rest of the registry; the API key is never stored here.
+    hosted: z
+      .object({
+        service: z.string().regex(/^[a-z][a-z0-9-]{1,40}$/),
+        baseUrl: z.url().refine((u) => u.startsWith('https://') && u.endsWith('/'), 'https base URL ending in /'),
+        servedModel: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{1,120}$/),
+      })
+      .strict()
+      .optional(),
     license: z.object({ spdx: z.string().min(1), verifiedFrom: z.url(), verifiedOn: z.iso.date() }).strict(),
     parametersB: z.number().positive(),
     tiers: z.array(z.number().int().min(1).max(5)).min(1),
@@ -90,7 +101,11 @@ export function parseRegistry(data: unknown): ModelRegistry {
   const seen = new Set<string>();
   for (const model of registry.models) {
     if (seen.has(model.id)) throw new Error(`duplicate model id in registry: ${model.id}`);
-    if (model.upstream === null && model.status !== 'blocked') {
+    if (model.hosted) {
+      if (model.provider !== 'openai_compatible' || model.processingScope === 'local' || model.upstream !== null) {
+        throw new Error(`model ${model.id}: a hosted model is openai_compatible, not local, and has no artifact`);
+      }
+    } else if (model.upstream === null && model.status !== 'blocked') {
       throw new Error(`model ${model.id}: only blocked models may lack a pinned artifact`);
     }
     seen.add(model.id);

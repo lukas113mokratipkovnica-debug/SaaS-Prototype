@@ -13,6 +13,8 @@ This is the single list everyone looks at: the Founder, every ENGINEER session (
 - **Keep it short:** one item = one clear outcome that can be checked. Details go in the linked files, not here.
 - The task registry on `claude/coordination` stays the formal record (FI, TASK, claims). This file is the readable overview; keep both in step.
 
+**Priority (Founder, FI-0069):** finish everything up to and including F8 first (sections 1–5). Only then the licence clean-up (item 6.6).
+
 Last full update: 2026-12-10 by ENGINEER (Claude Code, coordination session).
 
 ---
@@ -138,6 +140,7 @@ These are owned by their own sessions. Do not edit their paths from here.
 | 6.3 | F0 leftovers: traceability matrix (BL-F0-01) and full risk register (BL-F0-02), TASK-0012.                                                                       |            | TODO    |           |
 | 6.4 | Keep `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` current after every milestone (every session, always).                                                       | everyone   | DOING   |           |
 | 6.5 | Correct FI-0049 and FI-0050 in the registry: they are prompts the Founder approved but did not write word for word.                                              |            | TODO    |           |
+| 6.6 | Licence clean-up (FI-0048, FI-0069): remove third-party credits, copied licence texts and notices from the repository. Starts only after F1–F8 are finished.     |            | BLOCKED | after F8  |
 
 ---
 
