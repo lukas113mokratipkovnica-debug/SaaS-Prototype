@@ -37,6 +37,7 @@ Nobody may guess these. Items that depend on them stay `BLOCKED`.
 | D-12 | **OD-9:** turn on branch protection for `main` on GitHub (Founder's account).                                                                                                                                                                                                                                                                                                             | safety of main  | OPEN    |
 | D-13 | Old branches (`claude/f1-*`, `claude/project-thread-*`, `claude/model-opus-*`, `dev-no-research`, `wip/f2-slice6` once merged): delete or keep? Agents never delete branches (TASK-0018).                                                                                                                                                                                                 | cleanup         | OPEN    |
 | D-14 | **Other personal data:** how long are chat messages with customers, login sessions, invitations (e-mail addresses) and internal event records kept? Proposed: chat messages 2 years, expired sessions and invitations 90 days, delivered internal events 30 days.                                                                                                                         | 1.8 (extension) | OPEN    |
+| D-15 | **Knowledge engine (the "Brain")**, design PR #8. **Decided (FI-0060):** approved; start as an F4 extension; PostgreSQL only; bge-m3; workspace-only; conversations opt-in; no shared cross-client layer; **web collection allowed** (governed fetcher, public pages, robots.txt and terms respected, no personal data, lowest source authority).                                         | K1 build        | DECIDED |
 
 ---
 
@@ -116,14 +117,14 @@ Code is on `dev` (registry, Policy Guard, tools, gateway). Phase gate: **NOT REA
 
 These are owned by their own sessions. Do not edit their paths from here.
 
-| #   | Item                                                                                                                                  | Branch / owner         | Status | Evidence         |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ------ | ---------------- |
-| 5.1 | F5 durable execution (queue, leases, outbox/inbox, worker health, incidents): merged into `dev`; independent security review pending. | `f5`, TASK-0025        | DOING  |                  |
-| 5.2 | F6 learning foundation.                                                                                                               | `f6`, TASK-0030        | DOING  |                  |
-| 5.3 | F7.                                                                                                                                   | `f7`                   | ?      | owner to fill in |
-| 5.4 | F8.                                                                                                                                   | `f8`                   | ?      | owner to fill in |
-| 5.5 | Knowledge and memory engine design.                                                                                                   | `knowledge`, TASK-0031 | DOING  |                  |
-| 5.6 | RESEARCHER deliveries for F5–F10 are checked (provenance, licence, review, verify) before use. No copied third-party code (FI-0048).  | TASK-0028 / TASK-0029  | DOING  |                  |
+| #   | Item                                                                                                                                                                      | Branch / owner         | Status | Evidence         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ------ | ---------------- |
+| 5.1 | F5 durable execution (queue, leases, outbox/inbox, worker health, incidents): merged into `dev`; independent security review pending.                                     | `f5`, TASK-0025        | DOING  |                  |
+| 5.2 | F6 learning foundation.                                                                                                                                                   | `f6`, TASK-0030        | DOING  |                  |
+| 5.3 | F7.                                                                                                                                                                       | `f7`                   | ?      | owner to fill in |
+| 5.4 | F8.                                                                                                                                                                       | `f8`                   | ?      | owner to fill in |
+| 5.5 | Knowledge engine: design approved (FI-0060); next build step K1 (schema, commit log, no-AI ingestion from modules, search tools). Web collection allowed with guardrails. | `knowledge`, TASK-0031 | DOING  |                  |
+| 5.6 | RESEARCHER deliveries for F5–F10 are checked (provenance, licence, review, verify) before use. No copied third-party code (FI-0048).                                      | TASK-0028 / TASK-0029  | DOING  |                  |
 
 ---
 
