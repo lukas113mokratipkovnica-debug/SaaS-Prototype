@@ -318,6 +318,8 @@ interface Run {
   messages: ChatMessage[];
 }
 
+type BudgetRefusal = 'daily_budget_exhausted' | 'member_daily_budget_exhausted';
+
 /**
  * Take execution ownership: one atomic conditional update under the profile row lock, so the
  * profile's concurrency limit (default 1 active task per logical agent) holds under concurrent
@@ -347,20 +349,35 @@ export async function acquireLease(
     if (Number(busy[0]?.n ?? 0) >= profile.maxConcurrency) {
       throw conflict('agent_busy', 'this assistant is working on another task; try again shortly');
     }
-    const { rows: spent } = await tx.query<{ tokens: string | null }>(
-      `SELECT sum(tokens_in + tokens_out) AS tokens FROM app.ai_usage_ledger
-        WHERE workspace_id = $1 AND profile_id = $2 AND occurred_at >= date_trunc('day', now())`,
-      [actor.workspaceId, profile.id],
+    // Today's use of this assistant, in total and by this member's tasks (RR-2): one member may use
+    // at most `memberDailySharePercent` of the daily budget, so nobody can use it up for everyone.
+    const { rows: spent } = await tx.query<{ tokens: string | null; mine: string | null }>(
+      `SELECT sum(l.tokens_in + l.tokens_out) AS tokens,
+              sum(l.tokens_in + l.tokens_out) FILTER (WHERE t.initiator_user_id = $3) AS mine
+         FROM app.ai_usage_ledger l
+         JOIN app.agent_tasks t ON t.workspace_id = l.workspace_id AND t.id = l.task_id
+        WHERE l.workspace_id = $1 AND l.profile_id = $2 AND l.occurred_at >= date_trunc('day', now())`,
+      [actor.workspaceId, profile.id, actor.userId],
     );
-    if (Number(spent[0]?.tokens ?? 0) >= profile.dailyTokenBudget && profile.routeClass !== 'deterministic') {
+    // Rounded up, so any positive budget leaves every member at least one token.
+    const memberBudget = Math.ceil((profile.dailyTokenBudget * profile.memberDailySharePercent) / 100);
+    const exhausted: BudgetRefusal | null =
+      profile.routeClass === 'deterministic'
+        ? null
+        : Number(spent[0]?.tokens ?? 0) >= profile.dailyTokenBudget
+          ? 'daily_budget_exhausted'
+          : Number(spent[0]?.mine ?? 0) >= memberBudget
+            ? 'member_daily_budget_exhausted'
+            : null;
+    if (exhausted) {
       // Commit the refusal, then report it (throwing here would roll the status back).
       await tx.query(
-        `UPDATE app.agent_tasks SET status = 'failed', error_code = 'daily_budget_exhausted', finished_at = now(),
+        `UPDATE app.agent_tasks SET status = 'failed', error_code = $3, finished_at = now(),
                 updated_at = now(), version = version + 1
           WHERE workspace_id = $1 AND id = $2`,
-        [actor.workspaceId, taskId],
+        [actor.workspaceId, taskId, exhausted],
       );
-      return null;
+      return exhausted;
     }
     const { rows } = await tx.query<TaskRow>(
       `UPDATE app.agent_tasks
@@ -381,7 +398,10 @@ export async function acquireLease(
       tenantId: actor.tenantId,
     };
   });
-  if (owned === null) throw conflict('daily_budget_exhausted', 'this assistant used its daily budget');
+  if (owned === 'daily_budget_exhausted') throw conflict(owned, 'this assistant used its daily budget');
+  if (owned === 'member_daily_budget_exhausted') {
+    throw conflict(owned, "you used your share of this assistant's daily budget");
+  }
   return owned;
 }
 

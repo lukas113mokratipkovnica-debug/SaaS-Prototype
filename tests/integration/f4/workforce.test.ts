@@ -185,6 +185,9 @@ async function build(label: string, env0: (deps: ModuleDeps) => WorkforceEnv): P
       memoryPolicy: 'workspace_knowledge',
       knowledgeAudience: 'customers',
       maxConcurrency: 8,
+      // This suite drives the booking assistant through one member far beyond real daily use; the
+      // per-member share (RR-2) has its own test, so it does not limit the other tests here.
+      memberDailySharePercent: 100,
     }),
     t3: await createProfile(env.pool, env.tools, a, {
       name: 'Operations coordinator',
@@ -728,6 +731,75 @@ describe('budgets, timeouts, fallback constraints and loop limits', () => {
     expect((await getTask(e, access(a, a.alice), task.id)).status).toBe('failed');
   });
 
+  it('one member cannot use up a shared assistant for everyone: each has a share of the daily budget (RR-2)', async () => {
+    const e = envWith(
+      env.deps,
+      runtimePool,
+      stub(() => '{"action":"reply","message":"x"}'),
+    );
+    const shape = {
+      purpose: 'member share test',
+      tier: 2,
+      autonomy: 'read_only' as const,
+      visibility: 'shared' as const,
+      allowedTools: [],
+      routeClass: 'chat-small',
+    };
+    // Measure what one conversation costs with this stub, so the budgets below do not guess it.
+    const probe = await createProfile(env.pool, env.tools, access(a, a.owner), {
+      ...shape,
+      name: `Probe ${randomUUID().slice(0, 6)}`,
+    });
+    const measured = await chat(a, e, a.alice, probe);
+    const [cost] = await readAs<{ tokens: string }>(
+      a.org,
+      `SELECT sum(tokens_in + tokens_out)::text AS tokens FROM app.ai_usage_ledger WHERE task_id = $1`,
+      [measured.id],
+    );
+    const perChat = Number(cost?.tokens);
+    expect(perChat).toBeGreaterThan(0);
+
+    // Budget for two conversations; the default share is a quarter, so half a conversation each.
+    const shared = await createProfile(env.pool, env.tools, access(a, a.owner), {
+      ...shape,
+      name: `Share ${randomUUID().slice(0, 6)}`,
+      dailyTokenBudget: 2 * perChat,
+    });
+    expect(shared.memberDailySharePercent).toBe(25);
+    expect((await chat(a, e, a.alice, shared)).status).toBe('succeeded');
+    const { task: again } = await submitTask(e, access(a, a.alice), {
+      profileId: shared.id,
+      dedupKey: key('share'),
+      kind: 'conversation',
+      input: { message: 'again', locale: 'en' },
+    });
+    await expectCode(runTask(e, access(a, a.alice), again.id), 'member_daily_budget_exhausted');
+    expect(await getTask(e, access(a, a.alice), again.id)).toMatchObject({
+      status: 'failed',
+      errorCode: 'member_daily_budget_exhausted',
+    });
+    // Another member still gets the rest of the assistant's budget.
+    expect((await chat(a, e, a.bob, shared)).status).toBe('succeeded');
+  });
+
+  it('accepts a member share between 1 and 100 percent only', async () => {
+    for (const memberDailySharePercent of [0, 101, 12.5]) {
+      await expectCode(
+        createProfile(env.pool, env.tools, access(a, a.owner), {
+          name: `Bad share ${randomUUID().slice(0, 6)}`,
+          purpose: 'member share validation',
+          tier: 2,
+          autonomy: 'read_only',
+          visibility: 'shared',
+          allowedTools: [],
+          routeClass: 'chat-small',
+          memberDailySharePercent,
+        }),
+        'invalid_profile',
+      );
+    }
+  });
+
   it('a model timeout ends the task and is recorded as a timeout, not as a result', async () => {
     const slow = stub(() => '{"action":"reply","message":"late"}', { latencyMs: 400 });
     const done = await chat(a, envWith(env.deps, runtimePool, slow, { modelTimeoutMs: 100 }), a.alice, a.profiles.t2);
@@ -934,7 +1006,8 @@ describe('tenant isolation and dashboards', () => {
 
   it('the dashboard shows recorded state only, for owners only; model availability separates stub from real', async () => {
     const dash = await workforceDashboard(env, access(a, a.owner));
-    expect(dash.profiles.map((p) => p.tier).sort()).toEqual([1, 2, 2, 2, 3, 4, 5]);
+    // Five fixture assistants plus the tier-2 ones the budget tests created (tiny, daily, probe, share).
+    expect(dash.profiles.map((p) => p.tier).sort()).toEqual([1, 2, 2, 2, 2, 2, 3, 4, 5]);
     expect(dash.recentDenials.length).toBeGreaterThan(0);
     expect(dash.usageToday.every((u) => u.measuredTokens === 0)).toBe(true); // stub: estimates only
     expect(Object.values(dash.tasksLast24h).reduce((x, y) => x + y, 0)).toBeGreaterThan(5);
