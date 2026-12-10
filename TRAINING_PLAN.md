@@ -70,3 +70,23 @@ The flags `--load_in_4bit`, `--use_peft`, `--lora_r`, `--lora_alpha`, `--lora_dr
 1. Which base checkpoint (Qwen3-4B-Base or Qwen3.5-4B-Base), and may its weights be downloaded on approved GPU infrastructure?
 2. Which GPU infrastructure, if any, may be used?
 3. Whether the first goal is the intent classifier (possible now) or the generative model (needs data and a GPU).
+
+## Base model decision (2026-12-10, Founder delegated the choice)
+
+**Chosen: `Qwen/Qwen3.5-4B-Base`, revision `1001bb4d826a52d1f399e183466143f4da7b741b`, Apache-2.0.**
+
+Checked today through the Hugging Face API (metadata only, nothing downloaded): revision matches, not gated, licence apache-2.0, 4,659,865,088 parameters in safetensors.
+
+Why:
+
+- It is the repository's own-model base in `docs/INTEGRATIONS.md` (Qwen3.5-4B-Base first), so no second model family is introduced.
+- The product is multilingual (English first, Spanish approved); the Qwen family covers both, a 135M model does not.
+- The bot's job is narrow (answer only from supplied references, quote exactly, abstain), which a 4B model can learn with LoRA; a larger model is not needed to start.
+- Apache-2.0 allows commercial use.
+
+Costs and limits:
+
+- The checkpoint is multimodal; only the text part is trained, the vision part stays unused.
+- It is a base checkpoint, so supervised fine-tuning must also teach the chat and JSON answer format. The bot's current default `qwen3:4b` is a post-trained model.
+- About 8 GB to download; QLoRA training needs a GPU (none here). Download and training still wait for the Founder's approval and a GPU decision.
+- SmolLM2-135M stays a candidate only for a CPU smoke test of the pipeline, not for answers.
