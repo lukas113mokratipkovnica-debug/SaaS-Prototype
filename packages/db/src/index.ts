@@ -95,6 +95,10 @@ export function createPool(connectionString: string, options: PoolOptions = {}):
   });
   // An idle client error must not crash the process; the client is discarded by pg.
   pool.on('error', () => undefined);
+  // A client is handed out synchronously while pg parses its startup reply; a backend error in the
+  // same packet would be emitted before withContext attaches its own listener (review A-1). A
+  // permanent listener closes that gap; withContext still tracks the loss itself.
+  pool.on('connect', (client) => client.on('error', () => undefined));
   return pool;
 }
 

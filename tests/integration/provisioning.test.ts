@@ -435,5 +435,15 @@ describe('provisioning review fixes (R3–R5)', () => {
     // A repeated start of a finished run writes no second start record.
     await provisionWorkspace(runtimePool, input(org, ws, 'rr5-again'));
     expect(await audit('workspace.provisioning_started')).toBe(1);
+    expect(await events('workspace.provisioning_started.v1')).toBe(1);
+
+    // Another tenant, in its own workspace context, cannot see these records (cross-tenant negative).
+    const other = await seedOrg(`pv-rr5x-${tag}`, { owner: 'owner' });
+    const seen = await withContext(runtimePool, { tenantId: other.tenantId, workspaceId: other.workspaceId }, (tx) =>
+      tx.query(`SELECT 1 FROM app.audit_events WHERE workspace_id = $1 AND action LIKE 'workspace.provisioning_%'`, [
+        ws,
+      ]),
+    );
+    expect(seen.rows).toHaveLength(0);
   });
 });
