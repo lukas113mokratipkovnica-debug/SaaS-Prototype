@@ -51,12 +51,24 @@ export type ConflictCode =
   | 'invitation_closed'
   | 'last_owner'
   | 'stale_role'
-  | 'email_mismatch';
+  | 'email_mismatch'
+  | 'organization_limit';
 
 export class ConflictError extends Error {
   constructor(readonly code: ConflictCode) {
     super(code);
     this.name = 'ConflictError';
+  }
+}
+
+/**
+ * Input that passed the API schema but not the service's own rule (for example an e-mail local part
+ * over 64 characters). A client error, answered 400, never a server error (review S7).
+ */
+export class InvalidInputError extends Error {
+  constructor(readonly field: string) {
+    super(`invalid ${field}`);
+    this.name = 'InvalidInputError';
   }
 }
 
@@ -78,7 +90,7 @@ export function isUuid(value: unknown): value is string {
 }
 
 function assertName(value: string): void {
-  if (value.trim().length === 0 || value.length > 200) throw new Error('invalid name');
+  if (value.trim().length === 0 || value.length > 200) throw new InvalidInputError('name');
 }
 
 // Actor resolution --------------------------------------------------------------------------------
@@ -246,9 +258,41 @@ export interface CreatedOrganization {
   workspaceId: string;
 }
 
+/** Organizations one user may own (review S3); a platform process can raise it later per user. */
+export const MAX_OWNED_ORGANIZATIONS = 10;
+
+/**
+ * The caller's own organization with exactly these slugs and names, if it exists. A client that
+ * retries a create whose answer it lost gets the same organization back instead of `slug_taken`,
+ * which it could not tell apart from someone else's slug (review S3). The natural key is the pair of
+ * slugs: the organization has no workspace yet, so a workspace-scoped action receipt cannot hold it.
+ */
+async function ownOrganization(
+  pool: Pool,
+  userId: string,
+  input: NewOrganization,
+): Promise<CreatedOrganization | null> {
+  return withContext(pool, { userId }, async (tx) => {
+    const r = await tx.query<{ tenant_id: string; workspace_id: string }>(
+      `SELECT t.id AS tenant_id, w.id AS workspace_id
+         FROM app.tenants t
+         JOIN app.workspaces w ON w.tenant_id = t.id
+         JOIN app.memberships m ON m.workspace_id = w.id AND m.user_id = $1 AND m.status = 'active'
+         JOIN app.role_bindings rb ON rb.workspace_id = w.id AND rb.user_id = $1
+                                  AND rb.role_key = 'owner' AND rb.revoked_at IS NULL
+        WHERE t.slug = $2 AND t.name = $3 AND w.slug = $4 AND w.name = $5`,
+      [userId, input.tenantSlug, input.tenantName, input.workspaceSlug, input.workspaceName],
+    );
+    const row = r.rows[0];
+    return row ? { tenantId: row.tenant_id, workspaceId: row.workspace_id } : null;
+  });
+}
+
 /**
  * Create a tenant with its first workspace; the creator becomes its owner. Whether a user may
- * create organizations at all is decided by the caller (API policy), not here.
+ * create organizations at all is decided by the caller (API policy), not here. A repeat of the
+ * caller's own request returns the organization it created; a user owns at most
+ * MAX_OWNED_ORGANIZATIONS organizations (review S3).
  */
 export async function createOrganization(
   pool: Pool,
@@ -256,7 +300,7 @@ export async function createOrganization(
   input: NewOrganization,
   correlationId: string,
 ): Promise<CreatedOrganization> {
-  if (!isSlug(input.tenantSlug) || !isSlug(input.workspaceSlug)) throw new Error('invalid slug');
+  if (!isSlug(input.tenantSlug) || !isSlug(input.workspaceSlug)) throw new InvalidInputError('slug');
   assertName(input.tenantName);
   assertName(input.workspaceName);
   const tenantId = randomUUID();
@@ -267,6 +311,14 @@ export async function createOrganization(
         userId,
       ]);
       if (user.rowCount !== 1) throw new ForbiddenError('only active human users create organizations');
+      // Serialize one user's creates, so concurrent requests cannot both pass the quota count.
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`organization-create:${userId}`]);
+      const owned = await tx.query<{ n: number }>(
+        `SELECT count(DISTINCT rb.tenant_id)::int AS n FROM app.role_bindings rb
+          WHERE rb.user_id = $1 AND rb.role_key = 'owner' AND rb.revoked_at IS NULL`,
+        [userId],
+      );
+      if ((owned.rows[0]?.n ?? 0) >= MAX_OWNED_ORGANIZATIONS) throw new ConflictError('organization_limit');
       await tx.query(`INSERT INTO app.tenants (id, slug, name, status) VALUES ($1, $2, $3, 'active')`, [
         tenantId,
         input.tenantSlug,
@@ -311,7 +363,14 @@ export async function createOrganization(
       return { tenantId, workspaceId };
     });
   } catch (error) {
-    if (pgErrorCode(error) === PG_UNIQUE_VIOLATION) throw new ConflictError('slug_taken');
+    const limited = error instanceof ConflictError && error.code === 'organization_limit';
+    if (pgErrorCode(error) === PG_UNIQUE_VIOLATION || limited) {
+      // A repeat of the caller's own create is answered with what it created, also at the limit.
+      const own = await ownOrganization(pool, userId, input);
+      if (own) return own;
+      if (limited) throw error;
+      throw new ConflictError('slug_taken');
+    }
     throw error;
   }
 }
@@ -573,9 +632,9 @@ export async function createInvitation(
   correlationId: string,
 ): Promise<CreatedInvitation> {
   ensure(authorize(actor, 'members.invite'));
-  if (!isWorkspaceRole(input.role)) throw new Error('invalid role');
+  if (!isWorkspaceRole(input.role)) throw new InvalidInputError('role');
   ensure(canAssignRole(actor, input.role));
-  if (!EMAIL.test(input.email) || input.email.length > 320) throw new Error('invalid email');
+  if (!EMAIL.test(input.email) || input.email.length > 320) throw new InvalidInputError('email');
   await lockForAdministration(tx, actor);
   const id = randomUUID();
   const token = randomBytes(32).toString('base64url');
@@ -918,7 +977,7 @@ export async function changeMemberRole(
   correlationId: string,
 ): Promise<void> {
   ensure(authorize(actor, 'members.update_role'));
-  if (!isWorkspaceRole(newRole)) throw new Error('invalid role');
+  if (!isWorkspaceRole(newRole)) throw new InvalidInputError('role');
   await lockForAdministration(tx, actor);
   const target = await lockTarget(tx, actor, memberUserId);
   if (!isWorkspaceRole(target.role_key)) throw new NotFoundError('member');
@@ -1037,9 +1096,9 @@ export async function openSupportAccess(
 ): Promise<{ grantId: string; expiresAt: Date }> {
   if (!isUuid(request.workspaceId)) throw new WorkspaceAccessDeniedError();
   const reason = request.reason.trim();
-  if (reason.length < 20 || reason.length > 1000) throw new Error('invalid reason');
+  if (reason.length < 20 || reason.length > 1000) throw new InvalidInputError('reason');
   if (!Number.isInteger(request.minutes) || request.minutes < 1 || request.minutes > SUPPORT_ACCESS_MAX_MINUTES) {
-    throw new Error('invalid duration');
+    throw new InvalidInputError('minutes');
   }
   const result = await withContext(pool, { userId: request.userId }, async (tx) => {
     const admin = await tx.query(

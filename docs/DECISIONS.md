@@ -125,6 +125,70 @@ The directive asks for Croatian communication; the owner's bootstrap instruction
 
 **Consequences:** ADR-0010 and FD-0014 are refined by this decision. The template "locale" setting covers date, number and currency formats and the time zone, not the language.
 
+## ADR-0020 — Universal Module Engine: SDK, registry, installations, entitlements, provisioning (Accepted)
+
+**Context:** Phase 02 V2.1 directive (FI-0015, FI-0029), started by FI-0028. F3 already built ten modules against draft contracts in `modules/kernel` (`ModuleManifestDraft`, a test-only `EntitlementGate`, a static permission table). The directive says to audit and integrate work that is ahead of the phase, not rebuild it. Plan: `docs/plans/f2/PLAN.md`.
+
+**Decision:**
+
+1. **Baseline.** F2 is built on `dev` after merging F3 (`a455202`). The F3 modules are the representative modules. F2 replaces the kernel drafts in place: one manifest schema, one registry, one entitlement gate.
+2. **Packages.**
+   - `packages/module-sdk`: the versioned manifest schema, configuration schema language, semantic versions and ranges, JSON Schema export and conformance helpers. It depends on zod, semver (npm's range implementation, reused under ADR-0021 instead of a hand-written parser) and the F1 role catalog (`@saas/authorization`).
+   - `core/modules`: registry reads, the dependency resolver, installation lifecycle, entitlements and quotas, and the production `EntitlementGate`.
+   - `core/provisioning`: the provisioning saga.
+3. **The registry is platform data.**
+   - Taxonomy, module definitions and versions, templates and plans hold no tenant data. Like the F1 role catalog, these tables have no row-level security. `app_runtime` gets `SELECT` only.
+   - Only the registration pipeline writes them (`registry:sync`, run as `app_migrator` by the release pipeline, CI or locally). It validates every manifest of the first-party module packages in this repository and records a release row.
+   - A registered version is immutable: re-registering it with a different manifest digest is refused.
+   - Adding a module means a package plus one entry in the composition root. No core registry logic changes.
+4. **Catalog status.**
+   - ADR-0011 vocabulary: `proposed`, `in_development`, `tested`, `available`, `deprecated`, `retired`, plus a separate `blocked` flag with a reason. Directive names map as planned = proposed and testing = tested.
+   - Catalog status and per-workspace installation status are separate state machines.
+   - Tenants can activate `available` modules. `tested` modules activate only under a plan with the pre-release entitlement, which is the directive's "beta" (`docs/product/module-catalog.md`). Nothing else ever activates.
+5. **Installation lifecycle.**
+   - States: `installing`, `active`, `disabled`, `failed`, `retired`.
+   - Per-workspace installation runs no DDL. Schema migrations are platform-wide, additive dbmate migrations.
+   - Installing applies the configuration defaults with tenant overrides, the approved permission grants and the module's idempotent install hook, then the health check.
+   - Activation is idempotent under the installation row lock, with history rows, an action receipt, audit and outbox in the same transaction.
+   - An update is additive and keeps tenant overrides. Disabling stops execution and keeps data. Retirement keeps data.
+6. **Permissions.**
+   - A manifest declares permission keys, requested default grants per role and the roles a permission may ever be assigned to. It never grants anything itself.
+   - The pipeline rejects requests above a role's ceiling: customers get only own-data scopes, `support_readonly` only read scopes, and sensitive scopes are never defaulted below manager.
+   - Grants exist only per active installation and are enforced server-side at API and tool boundaries.
+7. **Entitlements and quotas.**
+   - Plans are platform data. A tenant holds one subscription to a plan; overrides are per tenant. No live billing (F9).
+   - Count quotas (workspaces, active modules, staff profiles) are checked under the tenant subscription row lock. Usage quotas use a conditional atomic update.
+   - No catalog-size constant exists anywhere (ADR-0011).
+8. **Provisioning.**
+   - One run per (owner, registration key). Tenant and workspace identifiers are allocated once at run creation.
+   - Each step runs in its own transaction under the run row lock and records its completion with its effects, so retries and concurrent requests never duplicate rows.
+   - A retry budget applies. A failed or incomplete workspace is not `active`, so F1's `resolveActor` refuses it.
+   - Assistant profiles (F4) and the memory namespace (F6) are ports. Without their adapter the step is recorded as not available with a reason, never faked.
+9. **UI.** Next.js shell after dependency verification (`docs/INTEGRATIONS.md`). English only (ADR-0019): no localization layer.
+10. **Numbering.** F2 ADRs use ADR-0020–ADR-0029. F2 migrations use timestamps `20261210000000`–`20261219235959`.
+
+**Consequences:**
+
+- F3 modules change from draft manifests to SDK manifests, and from the fixture gate to the production gate.
+- `dev` can promote to `push` only after F2 and the F3 HTTP adapters are independently reviewed.
+- F4 (`project-dev-2`) adopts the assistant-profile port when it merges `dev`.
+
+## ADR-0021 — Assembly-first development and selective code integration (Accepted, permanent)
+
+**Context:** Architecture Amendment V2.3 (FI-0030, FD-0016), the product-identity instruction (FI-0031) and the Selective Code Integration Policy (FI-0032, FD-0017), all from the Founder on 2026-12-09. Texts: `docs/specifications/SaaS_Prototype_Reuse_First_Amendment_V2_3.txt`, `SaaS_Prototype_Selective_Code_Integration_Policy.txt`.
+
+**Decision:**
+
+1. Before building any substantial capability, check the repository, `docs/INTEGRATIONS.md` and maintained upstream components. In order of preference: reuse or extend what we have; configure or integrate a component; copy only the needed portion of permissively licensed code into our codebase; build the missing part. Write down why the chosen option wins.
+2. Copy versus dependency: copy small, self-contained code; keep pinned dependencies for frameworks, parsers, drivers, cryptography and protocol clients, which need upstream security fixes. Copyleft or unlicensed code is never copied; the feature is implemented independently.
+3. Every direct dependency is an exact pin with a row in `docs/INTEGRATIONS.md`. `pnpm run check:deps` and `tests/unit/dependency-registry.test.ts` (part of `pnpm run verify`) enforce this. Copied code carries a short provenance header and an entry in `THIRD_PARTY_NOTICES.md`.
+4. The product (UI, assistants, notifications, branding, public communications) never names third-party components or upstream repositories unless the law requires it. License notices, copyright attribution and internal provenance records are always kept.
+5. Rules: `.claude/rules/assembly-first.md`; AGENTS.md rule 7; every project agent and the `open-source-research`, `feature-construction` and `architecture-review` skills.
+
+**Amendment (2026-12-10, Founder instruction FI-0048, provenance rule):** the repository keeps no third-party credits. Items 1–4 change accordingly: third-party code is never copied (only read for ideas, then implemented independently), `THIRD_PARTY_NOTICES.md` and copied license texts are removed, and reuse happens through pinned dependencies, which carry their own licenses inside the installed package. The F5 code that had adapted portions (retry backoff, alert routing config) was rewritten independently.
+
+**Consequences:** the earlier "reuse first, build what's missing" policy now has a check. Introducing it found 21 direct development dependencies that were installed but not recorded; they are now in `docs/INTEGRATIONS.md`. F2 work follows the reuse assessment in `docs/plans/f2/PLAN.md`. Security, tenancy, English-only, governance and the open module catalog are unchanged.
+
 ## Open decisions for the human owner
 
 Nothing below was invented; each needs an owner answer before the phase that depends on it.

@@ -58,3 +58,6 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
     if (claimed === 0) await sleep(idleMs, options.signal);
   }
 }
+export * from './intake.js';
+export * from './metrics.js';
+export * from './tasks.js';

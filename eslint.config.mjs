@@ -19,7 +19,11 @@ export default defineConfig(
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
+      '**/.next/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
       'docs/specifications/**',
+      '.claude/worktrees/**',
       '**/*.d.ts',
       '**/*.d.mts',
     ],
@@ -33,7 +37,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.tsx'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {

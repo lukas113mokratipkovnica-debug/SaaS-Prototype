@@ -37,6 +37,15 @@ const ALLOWED_QUERY_KEYS = new Set([
 const SSL_MODES = new Set(['disable', 'prefer', 'require', 'verify-ca', 'verify-full']);
 
 /** True for hosts that resolve to this machine. */
+/**
+ * True only for an address that listens on loopback alone. Stricter than isLoopbackHost: as a
+ * bind address, 0.0.0.0, :: and the empty host mean every interface, not this machine.
+ */
+export function isLoopbackBindAddress(address: string): boolean {
+  const host = address.toLowerCase().replace(/^\[(.*)\]$/, '$1');
+  return host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host);
+}
+
 export function isLoopbackHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[(.*)\]$/, '$1');
   return (
@@ -111,6 +120,19 @@ const envSchema = z
     DATABASE_URL: z.string(),
     DATABASE_WORKER_URL: z.string().optional(),
     DATABASE_MIGRATION_URL: z.string().optional(),
+    // Logical fault domain of a worker (F5). Real zones arrive with F8; locally one zone.
+    WORKER_ZONE: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9_-]{0,31}$/, 'must be a lowercase zone name')
+      .default('local'),
+    // F5 incident intake on the worker (Alertmanager webhook). Unset: the intake does not listen.
+    // A secret: never logged (describeConfig reports only whether it is set).
+    ALERT_WEBHOOK_TOKEN: z.string().min(32, 'must be at least 32 characters').optional(),
+    // F5 metrics on the worker (Prometheus scrape of GET /metrics). Unset: the route does not exist.
+    // A secret, distinct from ALERT_WEBHOOK_TOKEN so the scraper cannot write incidents.
+    METRICS_TOKEN: z.string().min(32, 'must be at least 32 characters').optional(),
+    WORKER_HTTP_HOST: z.string().min(1).default('127.0.0.1'),
+    WORKER_HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3100),
   })
   .superRefine((env, ctx) => {
     const deployed = DEPLOYED.includes(env.APP_ENV);
@@ -138,6 +160,20 @@ const envSchema = z
 
     if (deployed && env.NODE_ENV !== 'production') {
       issue('NODE_ENV', `must be "production" when APP_ENV=${env.APP_ENV}`);
+    }
+
+    // The worker's internal server (incident intake, metrics). One token per route, so the
+    // scraper can never write incidents; and plain HTTP, so in a deployed environment it stays on
+    // loopback and a TLS proxy in front of it is the only way in from the network.
+    if (env.ALERT_WEBHOOK_TOKEN !== undefined && env.ALERT_WEBHOOK_TOKEN === env.METRICS_TOKEN) {
+      issue('METRICS_TOKEN', 'must differ from ALERT_WEBHOOK_TOKEN');
+    }
+    const serves = env.ALERT_WEBHOOK_TOKEN !== undefined || env.METRICS_TOKEN !== undefined;
+    if (deployed && serves && !isLoopbackBindAddress(env.WORKER_HTTP_HOST)) {
+      issue(
+        'WORKER_HTTP_HOST',
+        'must be a loopback address in deployed environments; the internal server has no TLS, so put a TLS proxy in front of it',
+      );
     }
   });
 

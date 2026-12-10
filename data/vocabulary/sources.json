@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "en-words-dwyl",
+      "title": "English word list (466,550 words)",
+      "originUrl": "https://raw.githubusercontent.com/dwyl/english-words/master/words.txt",
+      "licenseSpdx": "Unlicense",
+      "licenseVerified": true,
+      "verifiedFrom": "https://raw.githubusercontent.com/dwyl/english-words/master/LICENSE.md",
+      "verifiedOn": "2026-12-10",
+      "sha256": "39a4ead879cc8283de87f2ec58e7b4b340d6caa724db1b52a91dccf2f273c5e7",
+      "language": "en",
+      "kind": "words"
+    },
+    {
+      "id": "en-spelling-uk-us",
+      "kind": "spelling-pairs",
+      "title": "British and American spelling pairs (1,737 pairs)",
+      "originUrl": "https://unknown.invalid/harvested",
+      "licenseSpdx": "NOASSERTION",
+      "licenseVerified": false,
+      "harvested": true,
+      "note": "Supplied by the Founder without a stated origin (FI-0073: label harvested). The runtime does not read it until the origin and license are verified.",
+      "sha256": "74e85aae7c960108bda671e2c547f5ade86862921c5ef715b5823a54b790bfce",
+      "language": "en"
+    },
+    {
+      "id": "en-es-starter",
+      "kind": "translation-pairs",
+      "title": "English-Spanish starter vocabulary (464 pairs)",
+      "originUrl": "https://github.com/lukas113mokratipkovnica-debug/saas-prototype",
+      "licenseSpdx": "LicenseRef-SaaS-Prototype",
+      "licenseVerified": true,
+      "note": "Original starter list written by another SaaS Prototype session and supplied by the Founder (FI-0087); our own data, no third-party source.",
+      "verifiedOn": "2026-12-10",
+      "sha256": "0a5c5955b9b3761809e0b081021401afac59ce335dd80256fa8cfe661e8960a2",
+      "language": "en",
+      "targetLanguage": "es"
+    },
+    {
+      "id": "general-math-plain-english",
+      "kind": "text-sections",
+      "title": "How math works in plain English",
+      "originUrl": "https://github.com/lukas113mokratipkovnica-debug/saas-prototype",
+      "licenseSpdx": "LicenseRef-SaaS-Prototype",
+      "licenseVerified": true,
+      "note": "Written by another SaaS Prototype session and supplied by the Founder (FI-0090); our own text. The examples were checked by calculation.",
+      "sha256": "f1f019848170e38c279c26b57d33f3035f236615e5baaabde15f635532c0ecf9",
+      "language": "en",
+      "verifiedOn": "2026-12-10"
+    }
+  ]
+}

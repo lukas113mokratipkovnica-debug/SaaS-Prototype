@@ -1,9 +1,13 @@
 import type { ErrorCode } from '@saas/contracts';
 import { InvalidCursorError } from '@saas/audit';
 import { IdempotencyConflictError } from '@saas/execution';
+import { DomainError } from '@saas/module-kernel';
+import { ModuleError } from '@saas/modules';
+import { ProvisioningError } from '@saas/provisioning';
 import {
   ConflictError,
   ForbiddenError,
+  InvalidInputError,
   InvalidMemberCursorError,
   NotFoundError,
   WorkspaceAccessDeniedError,
@@ -87,11 +91,55 @@ export function toPublicError(error: unknown): PublicError {
       details: { reason: error.code },
     };
   }
+  if (error instanceof ModuleError) {
+    // Refusals keep their reason as a stable code; the message may name a module but never internals.
+    if (error.code === 'forbidden')
+      return {
+        statusCode: 403,
+        code: 'forbidden',
+        message: 'You do not have permission for this action.',
+        logReason: error.message,
+      };
+    if (error.code === 'not_installed')
+      return { statusCode: 404, code: 'not_found', message: 'The module is not installed in this workspace.' };
+    if (error.code === 'invalid_config')
+      return {
+        statusCode: 400,
+        code: 'validation_failed',
+        message: 'The configuration is invalid.',
+        details: error.details,
+      };
+    return {
+      statusCode: 409,
+      code: 'conflict',
+      message: 'The request conflicts with the current state.',
+      details: { reason: error.code },
+    };
+  }
+  if (error instanceof ProvisioningError) {
+    if (error.code === 'not_found')
+      return { statusCode: 404, code: 'not_found', message: 'The workspace was not found.' };
+    return {
+      statusCode: 409,
+      code: 'conflict',
+      message: 'The request conflicts with the current state.',
+      details: { reason: error.code },
+    };
+  }
+  if (error instanceof DomainError) return fromDomainError(error);
   if (error instanceof IdempotencyConflictError) {
     return {
       statusCode: 409,
       code: 'idempotency_conflict',
       message: 'This Idempotency-Key was already used with a different request.',
+    };
+  }
+  if (error instanceof InvalidInputError) {
+    return {
+      statusCode: 400,
+      code: 'validation_failed',
+      message: 'The request is invalid.',
+      details: { field: error.field },
     };
   }
   if (error instanceof InvalidMemberCursorError || error instanceof InvalidCursorError) {
@@ -144,4 +192,32 @@ function stackFrames(stack: string): string {
     .split('\n')
     .filter((line) => /^\s+at /.test(line))
     .join('\n');
+}
+
+/**
+ * Business module errors (F3 kernel). Validation and conflict messages are written to be shown;
+ * forbidden and not-found answers stay generic, so they do not reveal what exists elsewhere.
+ * The domain code is always in `details.reason`.
+ */
+function fromDomainError(error: DomainError): PublicError {
+  const details = { reason: error.code, ...error.details };
+  switch (error.kind) {
+    case 'validation':
+      return { statusCode: 400, code: 'validation_failed', message: error.message, details };
+    case 'forbidden':
+      return {
+        statusCode: 403,
+        code: 'forbidden',
+        message: 'You do not have permission for this action.',
+        details: { reason: error.code },
+        logReason: error.code,
+      };
+    case 'not_found':
+      return { statusCode: 404, code: 'not_found', message: 'The resource was not found.' };
+    case 'conflict':
+    case 'not_configured':
+      return { statusCode: 409, code: 'conflict', message: error.message, details };
+    case 'rate_limited':
+      return { statusCode: 429, code: 'rate_limited', message: error.message, details };
+  }
 }

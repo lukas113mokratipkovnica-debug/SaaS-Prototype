@@ -16,11 +16,15 @@
 const SKIP_PREFIXES = ['docs/specifications/', 'docs/coordination/', 'node_modules/'];
 // The scanner itself and its fixtures hold the patterns on purpose.
 const SKIP_FILES = new Set(['pnpm-lock.yaml', 'scripts/lib/english-only.mjs', 'tests/unit/english-only.test.ts']);
+
 /**
- * Developer tooling that reads the Founder's own prompts (often Croatian) to rate task effort.
- * It is not part of the application and produces no user-facing text (FI-0024, FI-0025).
+ * Applied migrations are history and are never edited. Each entry names the later migration that
+ * supersedes its language rule; only the listed rule is skipped in that file.
  */
-const TOOLING_EXCEPTIONS = new Set(['.claude/hooks/lib/effort.mjs', '.claude/hooks/selftest.mjs']);
+const SUPERSEDED_MIGRATIONS = new Map([
+  // locale IN ('hr', 'sl', 'en') is narrowed to 'en' by 20270108230000_f4_english_only_locale.sql.
+  ['database/migrations/20261230090000_f4_digital_workforce.sql', 'locale-code'],
+]);
 
 const CODE = /\.(?:[cm]?[jt]sx?|json|sql|ya?ml|toml|html|css)$/;
 const DOCS = /\.(?:md|mdx|txt)$/;
@@ -37,7 +41,7 @@ const ALLOWED_LINE = /english-only:\s*allow|supersed|Amendment V2\.2|FD-001[45]|
  * @returns {{ path: string, line: number, rule: string, text: string }[]}
  */
 export function scanFile(path, content) {
-  if (SKIP_FILES.has(path) || TOOLING_EXCEPTIONS.has(path)) return [];
+  if (SKIP_FILES.has(path)) return [];
   if (SKIP_PREFIXES.some((prefix) => path.startsWith(prefix))) return [];
   const isCode = CODE.test(path);
   const isDoc = DOCS.test(path);
@@ -45,7 +49,10 @@ export function scanFile(path, content) {
   const found = [];
   content.split('\n').forEach((text, index) => {
     if (ALLOWED_LINE.test(text)) return;
-    const hit = (rule) => found.push({ path, line: index + 1, rule, text: text.trim().slice(0, 160) });
+    const hit = (rule) => {
+      if (SUPERSEDED_MIGRATIONS.get(path) === rule) return;
+      found.push({ path, line: index + 1, rule, text: text.trim().slice(0, 160) });
+    };
     if (isCode && LOCALE_CODE.test(text)) hit('locale-code');
     if (isCode && FOREIGN_LETTERS.test(text)) hit('foreign-letters');
     if (LANGUAGE_RULE.test(text)) hit('language-rule');

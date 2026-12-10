@@ -7,6 +7,8 @@ import { recordAudit } from '@saas/audit';
 import { createPool, withContext, type Tx } from '@saas/db';
 import { startDevIdp, type DevIdp } from '@saas/dev-idp';
 import { createSession, csrfTokenFor, provisionUser, type VerifiedLogin } from '@saas/identity';
+import { EXAMPLE_MANIFEST, EXAMPLE_TEMPLATE } from '@saas/module-sdk';
+import { syncRegistry, TAXONOMY_ROOTS } from '@saas/modules';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -500,8 +502,13 @@ describe('organizations and workspaces', () => {
   it('validates input strictly and maps duplicate slugs to 409', async () => {
     const s = suffix();
     const body = { tenantName: 'Dup', tenantSlug: `dup-${s}`, workspaceName: 'Dup', workspaceSlug: `dup-${s}` };
-    expect((await call('POST', '/v1/organizations', a.owner, { body })).statusCode).toBe(201);
-    const again = await call('POST', '/v1/organizations', a.owner, { body });
+    const first = await call('POST', '/v1/organizations', a.owner, { body });
+    expect(first.statusCode).toBe(201);
+    // A repeat by the same caller returns its organization (review S3); anyone else gets 409.
+    const repeat = await call('POST', '/v1/organizations', a.owner, { body });
+    expect(repeat.statusCode).toBe(201);
+    expect(repeat.json()).toEqual(first.json());
+    const again = await call('POST', '/v1/organizations', b.owner, { body });
     expect(again.statusCode).toBe(409);
     expect(errorOf(again).details).toEqual({ reason: 'slug_taken' });
     const extra = await call('POST', '/v1/organizations', a.owner, { body: { ...body, tenantId: b.tenantId } });
@@ -1010,5 +1017,362 @@ describe('module host', () => {
         ],
       }),
     ).rejects.toThrow('module name');
+  });
+});
+
+// F2: provisioning, catalog and module lifecycle over HTTP ----------------------------------------
+
+describe('provisioning, catalog and module lifecycle (F2)', () => {
+  const tag = suffix();
+  const base = `mod.f2${tag}-base`;
+  const dep = `mod.f2${tag}-dep`;
+  const draft = `mod.f2${tag}-draft`;
+  const capabilityKey = `capability.f2${tag}`;
+  const industryKey = `industry.f2${tag}`;
+  const planKey = `plan-f2${tag}`;
+  const pilotPlanKey = `plan-f2${tag}-pilot`;
+  const templateId = `tpl.f2${tag}`;
+  const draftTemplateId = `tpl.f2draft${tag}`;
+  const pilotTemplateId = `tpl.f2pilot${tag}`;
+  let ws: string;
+  let admin: User;
+
+  function manifest(
+    id: string,
+    status: 'available' | 'proposed',
+    requires: { module: string; range: string }[] = [],
+  ): unknown {
+    const base = structuredClone(EXAMPLE_MANIFEST);
+    const evidenced = status === 'available';
+    return {
+      ...base,
+      identity: { ...base.identity, id, name: id, category: capabilityKey, industries: ['*'], status },
+      dependencies: {
+        ...base.dependencies,
+        requires,
+        conflicts: [],
+        capabilities: { provides: [capabilityKey], requires: [] },
+      },
+      governance: {
+        ...base.governance,
+        securityReview: evidenced ? 'passed' : 'none',
+        testEvidence: evidenced ? ['tests/integration/api-http.test.ts'] : [],
+      },
+    };
+  }
+
+  const provisionBody = (workspaceId: string, slug: string) => ({
+    tenantId: a.tenantId,
+    workspaceId,
+    slug,
+    name: 'Operations',
+    planKey,
+    templateId,
+    templateVersion: '0.1.0',
+  });
+
+  beforeAll(async () => {
+    const template = {
+      ...structuredClone(EXAMPLE_TEMPLATE),
+      id: templateId,
+      version: '0.1.0',
+      name: templateId,
+      industries: [industryKey],
+      status: 'available',
+      modules: [
+        { module: base, range: '^0.1.0', config: {} },
+        { module: dep, range: '^0.1.0', config: {} },
+      ],
+      roleProfiles: [{ key: 'owner', role: 'owner', label: 'Owner' }],
+      assistantProfiles: [],
+      navigation: [],
+    };
+    await withContext(migrator, {}, (tx) =>
+      syncRegistry(
+        tx,
+        {
+          taxonomy: [
+            ...TAXONOMY_ROOTS,
+            { key: capabilityKey, kind: 'capability', label: 'Test capability', description: 'API test capability.' },
+            { key: industryKey, kind: 'industry', label: 'Test industry', description: 'API test industry.' },
+          ],
+          modules: [
+            manifest(base, 'available'),
+            manifest(dep, 'available', [{ module: base, range: '^0.1.0' }]),
+            manifest(draft, 'proposed'),
+          ],
+          // A template that is not available yet must never be offered.
+          templates: [
+            template,
+            { ...structuredClone(template), id: draftTemplateId, name: draftTemplateId, status: 'proposed' },
+            // A tested template is offered only under an active pre-release subscription.
+            { ...structuredClone(template), id: pilotTemplateId, name: pilotTemplateId, status: 'tested' },
+          ],
+          plans: [
+            {
+              key: planKey,
+              name: 'API test',
+              preReleaseAllowed: false,
+              modules: [base, dep],
+              quotas: { active_modules: 5 },
+            },
+            // Assigned by the platform only, so never offered to a tenant.
+            { key: pilotPlanKey, name: 'API pilot', preReleaseAllowed: true, modules: [base], quotas: {} },
+          ],
+        },
+        'local',
+      ),
+    );
+    admin = await newUser('f2admin');
+    await migrator.query(
+      `INSERT INTO app.platform_role_bindings (user_id, role_key, granted_reason) VALUES ($1, 'platform_admin', $2)`,
+      [admin.userId, 'api integration test fixture'],
+    );
+    ws = randomUUID();
+  });
+
+  it('provisions a workspace for a tenant owner and reports the finished run', async () => {
+    const res = await call('POST', '/v1/provisioning/workspaces', a.owner, {
+      key: key(),
+      body: provisionBody(ws, `ops-${suffix()}`),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<{ status: string; attempts: number }>()).toMatchObject({ status: 'succeeded', attempts: 1 });
+
+    const status = await call('GET', `/v1/provisioning/workspaces/${ws}`, a.owner);
+    expect(status.json<{ status: string; completedSteps: string[] }>()).toMatchObject({ status: 'succeeded' });
+
+    const modules = await call('GET', `/v1/workspaces/${ws}/modules`, a.owner);
+    const items = modules.json<{ items: { moduleId: string; status: string }[] }>().items;
+    expect(items.map((i) => [i.moduleId, i.status]).sort()).toEqual([
+      [base, 'active'],
+      [dep, 'active'],
+    ]);
+  });
+
+  it('refuses provisioning without an Idempotency-Key, when unauthenticated, and from a non-owner', async () => {
+    const noKey = await call('POST', '/v1/provisioning/workspaces', a.owner, {
+      body: provisionBody(randomUUID(), 'nokey'),
+    });
+    expect(errorOf(noKey).code).toBe('idempotency_key_required');
+
+    const anonymous = await call('POST', '/v1/provisioning/workspaces', null, {
+      key: key(),
+      body: provisionBody(randomUUID(), 'anon'),
+    });
+    expect(anonymous.statusCode).toBe(401);
+
+    const manager = await addMember(a, 'mgr-f2', 'manager');
+    const asManager = await call('POST', '/v1/provisioning/workspaces', manager, {
+      key: key(),
+      body: provisionBody(randomUUID(), 'mgr'),
+    });
+    expect(errorOf(asManager).code).toBe('forbidden');
+
+    // Cross-tenant: an owner of tenant B cannot provision into tenant A.
+    const crossTenant = await call('POST', '/v1/provisioning/workspaces', b.owner, {
+      key: key(),
+      body: provisionBody(randomUUID(), 'xtenant'),
+    });
+    expect(errorOf(crossTenant).code).toBe('forbidden');
+  });
+
+  it('refuses provisioning for an owner whose tenant is suspended', async () => {
+    const c = await newOrg('f2suspended');
+    await withContext(runtime, { tenantId: c.tenantId, workspaceId: c.workspaceId, userId: c.owner.userId }, (tx) =>
+      tx.query(`UPDATE app.tenants SET status = 'suspended' WHERE id = $1`, [c.tenantId]),
+    );
+    const res = await call('POST', '/v1/provisioning/workspaces', c.owner, {
+      key: key(),
+      body: { ...provisionBody(randomUUID(), 'suspended'), tenantId: c.tenantId },
+    });
+    expect(errorOf(res).code).toBe('forbidden');
+  });
+
+  it('shows run status and allows retry to owners of that workspace only', async () => {
+    const anonymous = await call('GET', `/v1/provisioning/workspaces/${ws}`, null);
+    expect(anonymous.statusCode).toBe(401);
+
+    const other = await call('GET', `/v1/provisioning/workspaces/${ws}`, b.owner);
+    expect(errorOf(other).code).toBe('not_found');
+
+    const retryNotAllowed = await call('POST', `/v1/provisioning/workspaces/${ws}/retry`, a.owner, { key: key() });
+    expect(errorOf(retryNotAllowed).code).toBe('conflict');
+
+    const crossRetry = await call('POST', `/v1/provisioning/workspaces/${ws}/retry`, b.owner, { key: key() });
+    expect(errorOf(crossRetry).code).toBe('not_found');
+  });
+
+  it('offers a tenant owner the plans it may use and the available templates with their modules', async () => {
+    type Offers = {
+      plans: { planKey: string; name: string; modules: string[]; quotas: { quotaKey: string; limit: number }[] }[];
+      templates: {
+        templateId: string;
+        version: string;
+        name: string;
+        modules: { moduleId: string; versionRange: string }[];
+      }[];
+    };
+    const expectedTemplate = {
+      templateId,
+      version: '0.1.0',
+      name: templateId,
+      modules: [
+        { moduleId: base, versionRange: '^0.1.0' },
+        { moduleId: dep, versionRange: '^0.1.0' },
+      ],
+    };
+    const expectedPlan = {
+      planKey,
+      name: 'API test',
+      modules: [base, dep],
+      quotas: [{ quotaKey: 'active_modules', limit: 5 }],
+    };
+
+    // Tenant a subscribed to planKey when its workspace was provisioned: only that plan is usable.
+    const subscribed = await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, a.owner);
+    expect(subscribed.statusCode).toBe(200);
+    const own = subscribed.json<Offers>();
+    expect(own.plans).toEqual([expectedPlan]);
+    expect(own.templates).toContainEqual(expectedTemplate);
+    expect(own.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
+
+    // A tenant without a subscription sees every self-selectable plan, never a pre-release one.
+    const fresh = await newOrg('offers');
+    const open = (await call('GET', `/v1/catalog/offers?tenantId=${fresh.tenantId}`, fresh.owner)).json<Offers>();
+    expect(open.plans).toContainEqual(expectedPlan);
+    expect(open.plans.map((p) => p.planKey)).not.toContain(pilotPlanKey);
+    expect(open.templates).toContainEqual(expectedTemplate);
+    expect(open.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
+    // Tested templates follow the provisioning rule: never without a pre-release subscription.
+    expect(own.templates.map((t) => t.templateId)).not.toContain(pilotTemplateId);
+    expect(open.templates.map((t) => t.templateId)).not.toContain(pilotTemplateId);
+  });
+
+  it('offers tested templates only to a tenant with an active pre-release subscription', async () => {
+    type Offers = { plans: { planKey: string }[]; templates: { templateId: string }[] };
+    // Only the platform assigns a pre-release plan; here the fixture does it directly.
+    const subscribed = async (label: string, status: 'active' | 'suspended') => {
+      const org = await newOrg(label);
+      await asWorkspace(org, (tx) =>
+        tx.query(`INSERT INTO app.tenant_subscriptions (tenant_id, plan_key, status) VALUES ($1, $2, $3)`, [
+          org.tenantId,
+          pilotPlanKey,
+          status,
+        ]),
+      );
+      return (await call('GET', `/v1/catalog/offers?tenantId=${org.tenantId}`, org.owner)).json<Offers>();
+    };
+    const active = await subscribed('pilot-offers', 'active');
+    expect(active.plans.map((p) => p.planKey)).toEqual([pilotPlanKey]);
+    expect(active.templates.map((t) => t.templateId)).toEqual(expect.arrayContaining([templateId, pilotTemplateId]));
+    expect(active.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
+
+    // A suspended pre-release subscription offers nothing, tested templates included.
+    const suspended = await subscribed('pilot-suspended', 'suspended');
+    expect(suspended.plans).toEqual([]);
+    expect(suspended.templates.map((t) => t.templateId)).not.toContain(pilotTemplateId);
+  });
+
+  it('refuses offers to anonymous callers, non-owners and other tenants', async () => {
+    expect((await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, null)).statusCode).toBe(401);
+    const crossTenant = await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, b.owner);
+    expect(crossTenant.statusCode).toBe(403);
+    expect(errorOf(crossTenant).code).toBe('forbidden');
+    const stranger = await newUser('offers-stranger');
+    expect((await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, stranger)).statusCode).toBe(403);
+    expect((await call('GET', '/v1/catalog/offers', a.owner)).statusCode).toBe(400);
+
+    // A member of the same tenant who is not its owner is refused too, and every refusal is a
+    // security event, so probing other tenants' identifiers leaves a trail (review 2.9, F4 and F5).
+    const manager = await addMember(a, 'offers-mgr', 'manager');
+    const sameTenant = await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, manager);
+    expect(sameTenant.statusCode).toBe(403);
+    expect(errorOf(sameTenant).code).toBe('forbidden');
+    for (const [user, response] of [
+      [manager, sameTenant],
+      [stranger, null],
+    ] as const) {
+      const { rows } = await migrator.query<{ correlation_id: string; metadata: Record<string, unknown> }>(
+        `SELECT correlation_id, metadata FROM app.security_events
+          WHERE user_id = $1 AND event_type = 'authz.denied' AND metadata->>'route' = '/v1/catalog/offers'`,
+        [user.userId],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.metadata).toMatchObject({ status: 403, method: 'GET' });
+      if (response) expect(rows[0]?.correlation_id).toBe(errorOf(response).correlationId);
+    }
+  });
+
+  it('lists only available modules in discovery; the founder view shows every status to platform admins only', async () => {
+    const discovery = await call('GET', '/v1/catalog/modules', a.owner);
+    const ids = discovery.json<{ items: { moduleId: string; status: string }[] }>().items;
+    expect(ids.map((i) => i.moduleId)).toEqual(expect.arrayContaining([base, dep]));
+    expect(ids.map((i) => i.moduleId)).not.toContain(draft);
+    expect(ids.every((i) => i.status === 'available')).toBe(true);
+
+    const notAdmin = await call('GET', '/v1/platform/catalog', a.owner);
+    expect(errorOf(notAdmin).code).toBe('forbidden');
+    const founder = await call('GET', '/v1/platform/catalog', admin);
+    const all = founder.json<{ items: { moduleId: string; status: string }[] }>().items;
+    expect(all.find((i) => i.moduleId === draft)?.status).toBe('proposed');
+  });
+
+  it('installs, configures and disables modules for the owner; a manager cannot change modules', async () => {
+    const manager = await addMember(a, 'mgr-f2b', 'manager');
+    const refused = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, manager, {
+      key: key(),
+      body: { modules: [{ module: base }] },
+    });
+    expect(errorOf(refused).code).toBe('forbidden');
+
+    const installed = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, a.owner, {
+      key: key(),
+      body: { modules: [{ module: base }] },
+    });
+    expect(installed.statusCode).toBe(200);
+    expect(installed.json<{ changed: string[] }>().changed).toEqual([base]);
+
+    const badConfig = await call('PUT', `/v1/workspaces/${a.workspaceId}/modules/${base}/configuration`, a.owner, {
+      key: key(),
+      body: { overrides: { noSuchKey: true } },
+    });
+    expect(errorOf(badConfig).code).toBe('validation_failed');
+
+    const disabled = await call('POST', `/v1/workspaces/${ws}/modules/${dep}/disable`, a.owner, { key: key() });
+    expect(disabled.json<{ module: string; status: string }>()).toEqual({ module: dep, status: 'disabled' });
+    const list = await call('GET', `/v1/workspaces/${ws}/modules`, a.owner);
+    expect(
+      list.json<{ items: { moduleId: string; status: string }[] }>().items.find((i) => i.moduleId === dep)?.status,
+    ).toBe('disabled');
+
+    // Review R6: the owner sees module configuration; a manager sees the modules without it.
+    const ownerList = await call('GET', `/v1/workspaces/${a.workspaceId}/modules`, a.owner);
+    const ownerItems = ownerList.json<{ items: { moduleId: string; config?: unknown }[] }>().items;
+    expect(ownerItems.length).toBeGreaterThan(0);
+    expect(ownerItems.every((i) => i.config !== undefined)).toBe(true);
+    const managerList = await call('GET', `/v1/workspaces/${a.workspaceId}/modules`, manager);
+    expect(managerList.statusCode).toBe(200);
+    const managerItems = managerList.json<{ items: { moduleId: string; config?: unknown }[] }>().items;
+    expect(managerItems.length).toBe(ownerItems.length);
+    expect(managerItems.some((i) => 'config' in i)).toBe(false);
+  });
+
+  it('maps refused module commands to conflict, never to a server error, and stays inside the tenant', async () => {
+    const unknown = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, a.owner, {
+      key: key(),
+      body: { modules: [{ module: `mod.f2${tag}-missing` }] },
+    });
+    expect(unknown.statusCode).toBe(409);
+    expect(errorOf(unknown).code).toBe('conflict');
+
+    const notEntitled = await call('POST', `/v1/workspaces/${a.workspaceId}/modules/install`, a.owner, {
+      key: key(),
+      body: { modules: [{ module: draft }] },
+    });
+    expect(errorOf(notEntitled).code).toBe('conflict');
+
+    const foreign = await call('GET', `/v1/workspaces/${ws}/modules`, b.owner);
+    expect(errorOf(foreign).code).toBe('not_found');
   });
 });

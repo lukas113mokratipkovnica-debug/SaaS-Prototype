@@ -1,0 +1,30 @@
+{
+  "name": "@saas/learning-evals",
+  "version": "0.0.0",
+  "private": true,
+  "description": "F6 evaluation registry: frozen suites, server-side runs, promotion gate, human approval and rollback",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@saas/audit": "workspace:*",
+    "@saas/authorization": "workspace:*",
+    "@saas/db": "workspace:*",
+    "@saas/learning-forecasting": "workspace:*",
+    "@saas/module-kernel": "workspace:*",
+    "@saas/tenancy": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

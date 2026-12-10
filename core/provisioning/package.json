@@ -1,0 +1,30 @@
+{
+  "name": "@saas/provisioning",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zero-touch workspace provisioning saga (ADR-0020 §8)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@saas/audit": "workspace:*",
+    "@saas/db": "workspace:*",
+    "@saas/events": "workspace:*",
+    "@saas/execution": "workspace:*",
+    "@saas/modules": "workspace:*",
+    "@saas/tenancy": "workspace:*",
+    "@saas/authorization": "workspace:*"
+  }
+}

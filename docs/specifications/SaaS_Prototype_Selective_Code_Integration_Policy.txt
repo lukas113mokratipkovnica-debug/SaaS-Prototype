@@ -1,0 +1,9 @@
+SAAS PROTOTYPE — SELECTIVE CODE INTEGRATION POLICY
+
+When suitable reusable code is found, integrate only the required portion directly into our existing codebase, provided its license permits this use. Adapt it to our architecture and verify its functionality and security.
+
+Avoid unnecessary repository imports, dependencies, external branding and redundant documentation. Do not expose upstream names in product interfaces or public-facing communications unless legally required.
+
+Preserve mandatory copyright notices, license obligations and essential internal provenance records. If reuse is not permitted, implement the functionality independently.
+
+Apply this policy permanently across all development phases, agents and modules. Keep all project-generated content in English.

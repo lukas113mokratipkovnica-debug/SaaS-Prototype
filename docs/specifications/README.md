@@ -13,6 +13,8 @@ Primary technical specification of the platform, preserved verbatim. Integrity: 
 | `SaaS_Prototype_Founder_Command_Protocol.txt` | Text | 1.9 KB | English | **Permanent Founder command and task management protocol (owner instruction, 2026-12-09):** a shared task registry in `docs/coordination/founder-commands/` on the coordination branch `claude/coordination`; agent roles (Claude Project plans and reviews, Claude Code implements); no fabricated Founder instructions; `main` stays under the Founder's exclusive control. Recorded as ADR-0018; procedure in `docs/coordination/PROTOCOL.md` §9. |
 | `SaaS_Prototype_Phase02_V2_1_Directive.txt` | Text | 20.3 KB | English | **Phase 02 V2.1 directive (owner instruction, 2026-12-09, FI-0015):** common execution protocol plus F2 scope: product shell, zero-touch provisioning, versioned taxonomy/template/module registry, module manifest contract and SDK, universal module lifecycle, entitlements and quotas, frontend/backend integration, exit gate. Includes the Founder scope amendment: no fixed catalog-size ceiling anywhere. Phase authority remains directive §27. |
 | `SaaS_Prototype_English_Only_Amendment_V2_2.txt` | Text, 7 points | 2.7 KB | English | **Controlling amendment V2.2 (Founder instruction, 2026-12-09, FI-0026, CRITICAL):** English is the sole supported language of the application (UI, assistants, notifications, templates, modules, configuration, documentation); the only supported locale is `en`. Supersedes every Croatian, Slovenian, multilingual or localized-interface requirement in the documents above (see I-14). Recorded as FD-0015 / ADR-0019. |
+| `SaaS_Prototype_Reuse_First_Amendment_V2_3.pdf` / `.txt` | PDF, 1 page / text, 6 sections | 28 KB / 3.0 KB | English | **Architecture Amendment V2.3, Assembly-First Development Policy (Founder instruction, 2026-12-09, FI-0030):** reuse and assemble maintained open-source code, systems and AI models before writing new code; build only what is missing, verify every integration (license, security, maintenance, compatibility, tenant isolation, resources, upgrade path), avoid unnecessary dependencies and duplicate systems. Applies to every phase, agent, skill and architecture decision. The `.txt` is the PDF text (compared word for word with `pdftotext`). Recorded as FD-0016 / ADR-0021. |
+| `SaaS_Prototype_Selective_Code_Integration_Policy.txt` | Text, 4 paragraphs | 0.9 KB | English | **Selective Code Integration Policy (Founder instruction, 2026-12-09, FI-0032, permanent):** when the license permits, integrate only the required portion of reusable code into our codebase, adapted and verified; avoid unnecessary repository imports, dependencies, external branding and redundant documentation; no upstream names in the product or public communications unless legally required; keep copyright notices, license obligations and essential internal provenance records; implement independently when reuse is not permitted. Refines Amendment V2.3; recorded in FD-0017 / ADR-0021. |
 
 Verified on 2026-12-09: all files open and parse (`sha256sum -c SHA256SUMS` passes). PDF text was extracted with `pdftotext` (poppler) and read in full.
 
@@ -20,12 +22,13 @@ Verified on 2026-12-09: all files open and parse (`sha256sum -c SHA256SUMS` pass
 
 1. Security and legal obligations, and the actual permissions of the environment.
 2. Explicit instructions from the human owner.
-3. **English-Only Amendment V2.2** — controlling for every language requirement (application language, locales, assistants, evals, templates, documentation). It supersedes I-7's "UI localized hr/sl/en" and every item in I-14.
-4. **Architecture Amendment V2.1** — controlling for catalog size, module architecture, workspace composition and phase alignment (amendment §1, §10). All other compatible V2 requirements remain in effect.
-5. The Master Development Prompt v2.
-6. The Master Plan v2 — the V2 addendum takes precedence over the original 36 pages for **model selection and upstream reuse**; no security requirement is relaxed.
-7. Existing design and code.
-8. External recommendations.
+3. **Assembly-First Amendment V2.3** — controlling for build-versus-reuse decisions in every phase (I-15). It changes how capabilities are delivered, never what security, tenancy, governance or product requirements they must meet.
+4. **English-Only Amendment V2.2** — controlling for every language requirement (application language, locales, assistants, evals, templates, documentation). It supersedes I-7's "UI localized hr/sl/en" and every item in I-14.
+5. **Architecture Amendment V2.1** — controlling for catalog size, module architecture, workspace composition and phase alignment (amendment §1, §10). All other compatible V2 requirements remain in effect.
+6. The Master Development Prompt v2.
+7. The Master Plan v2 — the V2 addendum takes precedence over the original 36 pages for **model selection and upstream reuse**; no security requirement is relaxed.
+8. Existing design and code.
+9. External recommendations.
 
 ## Findings from reading the documents
 
@@ -48,6 +51,7 @@ Verified on 2026-12-09: all files open and parse (`sha256sum -c SHA256SUMS` pass
 | I-12 | Branch governance | Earlier bootstrap state (no `main`, default branch `claude/model-opus-70bb9x`) vs Git Identity Update | `main` must be the protected default branch | Git Identity Update wins (ADR-0012). `main` now exists; making it the default and protecting it is an owner action (OD-9). |
 | I-13 | Catalog status vocabulary (revisits I-10) | Amendment §8–§9 (proposed, in development, tested, available, deprecated) vs Phase 02 directive §3 (planned, in_development, testing, available, deprecated, blocked, retired, "or documented equivalent") | Two status sets | Phase 02 directive set is the registry vocabulary (newest owner instruction): `proposed` = `planned`, `tested` = `testing`, plus `retired`. `blocked` stays a flag with a reason (as in I-10) and is shown as the effective status while set, so the stage a blocked module reached is not lost. Catalog status and per-workspace installation status are separate state machines. |
 | I-14 | Application language | Every Croatian, Slovenian, multilingual or localization requirement listed below | Localized hr/sl/en product and HR/SL/EN evaluation vs. English only | **Amendment V2.2 wins** (FD-0015, ADR-0019). The documents are preserved unchanged; the passages below are superseded. |
+| I-15 | Build versus reuse | Any passage or earlier decision that prefers a from-scratch implementation where a maintained, verified component would serve | Custom build vs. assemble-first | **Amendment V2.3 wins** (FD-0016, ADR-0021): reuse, configure, extend or integrate first; build only what is missing. Security, tenancy, English-only, governance and the open module catalog are unchanged (amendment §3, §4, §6). |
 | I-8 | Initial infra | Plan ch.03/04 diagram vs directive §05 | Diagram shows Temporal + NATS + Qdrant in the reference architecture; directive starts with PostgreSQL outbox + worker | Not a real conflict: both say introduce on need. Start with PostgreSQL + outbox (ADR-0002). |
 
 ### Passages superseded by the English-Only Amendment V2.2 (I-14)

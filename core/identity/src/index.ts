@@ -79,6 +79,14 @@ export async function provisionUser(pool: Pool, login: VerifiedLogin, correlatio
             WHERE id = $1 AND (email IS DISTINCT FROM $2 OR email_verified IS DISTINCT FROM $3)`,
           [found.user_id, login.email, login.emailVerified],
         );
+      } else {
+        // The IdP no longer asserts a usable e-mail. A stored address stops counting as verified, so
+        // it cannot accept invitations or pass the verified-e-mail gate on a stale claim (review S1).
+        await tx.query(
+          `UPDATE app.users SET email_verified = false, updated_at = now(), version = version + 1
+            WHERE id = $1 AND email_verified`,
+          [found.user_id],
+        );
       }
       await recordSecurityEvent(tx, {
         userId: found.user_id,
@@ -287,6 +295,9 @@ export async function revokeAllSessions(
  */
 const MFA_METHODS = new Set(['mfa']);
 
+/** Largest tolerated difference between the IdP's clock and ours for auth_time. */
+const MFA_CLOCK_SKEW_MS = 60_000;
+
 /**
  * Step-up check for privileged actions: the session's authentication used a second factor and is
  * recent. With the dev IdP this never passes, which is the intended fail-closed state (ADR-0014).
@@ -296,6 +307,9 @@ export function hasRecentMfa(
   maxAgeMinutes = 15,
   now = new Date(),
 ): boolean {
-  const recent = now.getTime() - session.authTime.getTime() <= maxAgeMinutes * 60_000;
+  // An auth_time in the future (a skewed or misbehaving IdP) would otherwise count as recent for the
+  // session's whole life; only a small clock skew is tolerated (review S4).
+  const age = now.getTime() - session.authTime.getTime();
+  const recent = age >= -MFA_CLOCK_SKEW_MS && age <= maxAgeMinutes * 60_000;
   return recent && session.amr.some((m) => MFA_METHODS.has(m));
 }

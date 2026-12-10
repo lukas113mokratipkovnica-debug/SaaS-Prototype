@@ -9,6 +9,43 @@ Rules: `README.md`.
 
 ## Decisions
 
+### FD-0018 — Permanent: ENGINEER and RESEARCHER roles
+
+- **Date:** 2026-12-09
+- **Source:** FI-0034 (RESEARCHER) and FI-0035 (ENGINEER), verbatim there
+- **Decision:**
+  - RESEARCHER (project thread `r33sjr`) collects reusable code for current and upcoming phases, verifies licenses, security and compatibility, and delivers it through GitHub under `docs/coordination/source-research/`.
+  - ENGINEER (Claude Code implementation sessions) retrieves, validates and assembles those deliveries and programs only missing functionality.
+  - Every log entry names its author and its intended recipient.
+  - Founder control over `main` is unchanged.
+- **Implemented by:** AGENTS.md rule 13, CLAUDE.md, `docs/coordination/PROTOCOL.md` §9.7 (`dev` `e1fbfc8`, `b2fffdd`); TASK-0028 (RESEARCHER), TASK-0029 (ENGINEER)
+
+### FD-0017 — Permanent: Selective Code Integration Policy
+
+- **Date:** 2026-12-09
+- **Source:** FI-0032 and `docs/specifications/SaaS_Prototype_Selective_Code_Integration_Policy.txt`
+- **Decision:**
+  - When the license permits, integrate only the required portion of reusable code into our codebase, adapted to our architecture and verified for function and security.
+  - Avoid unnecessary repository imports, dependencies, external branding and redundant documentation.
+  - No upstream names in product interfaces or public communications unless legally required.
+  - Keep mandatory copyright notices, license obligations and essential internal provenance records.
+  - If reuse is not permitted, implement the functionality independently.
+  - Permanent across all phases, agents and modules; project content stays English.
+- **Interpretation** (Claude Code; the Founder can correct it): small, self-contained code is copied; frameworks, parsers, drivers and cryptography stay pinned dependencies, so they keep receiving security fixes. Copyleft or unlicensed code is not copied.
+- **Implemented by:** ADR-0021, TASK-0026
+
+### FD-0016 — Permanent: Architecture Amendment V2.3, Assembly-First Development
+
+- **Date:** 2026-12-09
+- **Source:** FI-0030 and FI-0031; amendment text in `docs/specifications/SaaS_Prototype_Reuse_First_Amendment_V2_3.txt`
+- **Decision:**
+  - Reuse, configure, extend or integrate maintained open-source code, systems and AI models before writing new code; build only missing functionality and integration code.
+  - Verify licenses, commercial use, maintenance, security, compatibility, tenant isolation, resources and upgrade paths before integration; pin versions and record decisions in `docs/INTEGRATIONS.md`.
+  - Avoid unnecessary dependencies, overlapping frameworks and duplicate systems.
+  - Product identity (FI-0031): user-facing interfaces, branding and public communications never expose third-party script names, upstream repositories or integration details; all functionality is presented as SaaS Prototype. License notices, copyright attribution and internal dependency records are kept.
+  - Applies to every phase, agent, skill and architecture decision. Never automatically merge or push into `main`.
+- **Implemented by:** ADR-0021, TASK-0026
+
 ### FD-0015 — CRITICAL, permanent: English-Only Amendment V2.2
 
 - **Date:** 2026-12-09

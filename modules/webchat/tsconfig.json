@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../../packages/module-sdk" },
+    { "path": "../../core/authorization" },
+    { "path": "../../packages/db" },
+    { "path": "../kernel" },
+    { "path": "../customers" }
+  ]
+}

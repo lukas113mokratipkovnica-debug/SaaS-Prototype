@@ -37,6 +37,15 @@
       "path": "./packages/contracts"
     },
     {
+      "path": "./packages/module-sdk"
+    },
+    {
+      "path": "./core/modules"
+    },
+    {
+      "path": "./packages/module-catalog"
+    },
+    {
       "path": "./apps/api"
     },
     {
@@ -44,6 +53,57 @@
     },
     {
       "path": "./apps/worker"
+    },
+    {
+      "path": "./modules/kernel"
+    },
+    {
+      "path": "./modules/customers"
+    },
+    {
+      "path": "./modules/catalog"
+    },
+    {
+      "path": "./modules/inventory"
+    },
+    {
+      "path": "./modules/orders"
+    },
+    {
+      "path": "./modules/booking"
+    },
+    {
+      "path": "./modules/staff"
+    },
+    {
+      "path": "./modules/tasks"
+    },
+    {
+      "path": "./modules/webchat"
+    },
+    {
+      "path": "./modules/overview"
+    },
+    {
+      "path": "./intelligence/gateway"
+    },
+    {
+      "path": "./intelligence/tools"
+    },
+    {
+      "path": "./intelligence/workforce"
+    },
+    {
+      "path": "./core/provisioning"
+    },
+    {
+      "path": "./core/durable-tasks"
+    },
+    {
+      "path": "./learning/forecasting"
+    },
+    {
+      "path": "./learning/evals"
     }
   ]
 }

@@ -150,13 +150,38 @@ const TENANT_TABLES = [
   'action_receipts',
 ];
 
+/** F2 module registry (migration 20261210000000): platform data, written only by app_migrator. */
+const REGISTRY_TABLES = [
+  'registry_releases',
+  'taxonomy_nodes',
+  'modules',
+  'module_versions',
+  'module_dependencies',
+  'module_conflicts',
+  'module_capabilities',
+  'templates',
+  'template_versions',
+  'template_modules',
+  'template_industries',
+  'plans',
+  'plan_modules',
+  'plan_quotas',
+  // Platform vocabulary (FI-0073): shared English words, read through the app.vocabulary and app.vocabulary_spelling views only.
+  'vocabulary_sources',
+  'vocabulary_words',
+  'vocabulary_variants',
+  'vocabulary_translations',
+  'general_knowledge',
+];
+
 describe('schema invariants', () => {
-  it('forces RLS on every app table except the global authorization catalog', async () => {
+  it('forces RLS on every app table except the global authorization catalog and module registry', async () => {
     const { rows } = await runtime.query<{ relname: string; rls: boolean; forced: boolean }>(`
       SELECT c.relname, c.relrowsecurity AS rls, c.relforcerowsecurity AS forced
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'app' AND c.relkind IN ('r', 'p')`);
-    const catalog = new Set(['permissions', 'roles', 'role_permissions']);
+    // Platform reference data without tenant rows (ADR-0015, ADR-0020): readable, never writable, by app_runtime.
+    const catalog = new Set(['permissions', 'roles', 'role_permissions', ...REGISTRY_TABLES]);
     const unprotected = rows.filter((r) => !catalog.has(r.relname) && !(r.rls && r.forced)).map((r) => r.relname);
     expect(rows.length).toBeGreaterThan(15);
     expect(unprotected).toEqual([]);
