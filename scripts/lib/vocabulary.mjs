@@ -31,7 +31,10 @@ export function checkSource(source) {
   if (source.kind === 'translation-pairs' && !(source.targetLanguage in TARGET_LANGUAGES)) {
     throw new Error('invalid targetLanguage');
   }
-  if (source.kind !== undefined && !['words', 'spelling-pairs', 'translation-pairs'].includes(source.kind))
+  if (
+    source.kind !== undefined &&
+    !['words', 'spelling-pairs', 'translation-pairs', 'text-sections'].includes(source.kind)
+  )
     throw new Error('unknown source kind');
   return source;
 }
@@ -296,6 +299,71 @@ export async function importTranslationPairs(client, source, buffer, blocklist) 
     );
     await client.query('COMMIT');
     return { source: source.id, pairs: pairs.length, inserted: result.rowCount ?? 0, invalid, blocked, duplicates };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  }
+}
+
+const HEADING = [/^PART \d+:\s+(.+)$/u, /^-{3}\s+(.+?)\s+-{3}$/u];
+const MIN_SECTION = 100;
+const MAX_SECTION = 16_000;
+
+/**
+ * Split a plain-text guide into sections at its headings ("PART 1: ..." or "--- TITLE ---").
+ * Text before the first heading (the document title) and sections shorter than 100 characters
+ * (only a lead-in) are left out; separator lines of = or - are dropped.
+ */
+export function selectTextSections(buffer) {
+  const sections = [];
+  let current = null;
+  let skipped = 0;
+  const close = () => {
+    if (!current) return;
+    const body = current.lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (body.length < MIN_SECTION || body.length > MAX_SECTION) skipped++;
+    else sections.push({ topic: current.topic, body, sha256: sha256(`${current.topic}\n${body}`) });
+  };
+  for (const raw of buffer.toString('utf8').normalize('NFC').split('\n')) {
+    const line = raw.replace(/\s+$/u, '');
+    const match = HEADING.map((h) => h.exec(line)).find(Boolean);
+    if (match) {
+      close();
+      current = { topic: match[1].trim().slice(0, 200), lines: [] };
+      continue;
+    }
+    if (!current || /^[=-]{5,}$/.test(line)) continue;
+    current.lines.push(line);
+  }
+  close();
+  const seen = new Set();
+  const unique = sections.filter((s) => !seen.has(s.sha256) && seen.add(s.sha256));
+  return { sections: unique, skipped, duplicates: sections.length - unique.length };
+}
+
+/** Import a text-sections source; same digest check and idempotency as importVocabulary. */
+export async function importTextSections(client, source, buffer) {
+  checkSource(source);
+  if (source.kind !== 'text-sections') throw new Error(`${source.id} is not a text-sections source`);
+  const actual = sha256(buffer);
+  if (actual !== source.sha256) {
+    throw new Error(`file digest ${actual} does not match the manifest for ${source.id}`);
+  }
+  const { sections, skipped, duplicates } = selectTextSections(buffer);
+  await client.query('BEGIN');
+  try {
+    await upsertSource(client, source, sections.length, skipped + duplicates);
+    const result = await client.query(
+      `INSERT INTO app.general_knowledge (source_id, seq, topic, body, content_sha256)
+       SELECT $1, n::int, t, b, h FROM unnest($2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS p(t, b, h, n)
+       ON CONFLICT DO NOTHING`,
+      [source.id, sections.map((s) => s.topic), sections.map((s) => s.body), sections.map((s) => s.sha256)],
+    );
+    await client.query('COMMIT');
+    return { source: source.id, sections: sections.length, inserted: result.rowCount ?? 0, skipped, duplicates };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;

@@ -5,11 +5,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VocabularySource } from '../../scripts/lib/vocabulary.mjs';
 import {
   importSpellingPairs,
+  importTextSections,
   importTranslationPairs,
   importVocabulary,
   parseBlocklist,
   parseSpellingExclusions,
   selectSpellingPairs,
+  selectTextSections,
   selectTranslationPairs,
   selectWords,
   sha256,
@@ -230,5 +232,64 @@ describe('translation pair import', () => {
     );
     const forged = { ...translationSource(`test-v-${tag}`, file), sha256: sha256('other') };
     await expect(importTranslationPairs(migrator, forged, file, blocklist)).rejects.toThrow(/digest/);
+  });
+});
+
+function textSource(id: string, file: Buffer, verified = true): VocabularySource {
+  return { ...source(id, file, verified), kind: 'text-sections', title: 'Test guide' };
+}
+
+const filler = (word: string) => `${word} `.repeat(30).trim();
+
+describe('general knowledge text import', () => {
+  it('splits a guide at its headings and leaves out the title, separators and short lead-ins', () => {
+    const file = Buffer.from(
+      [
+        'A GUIDE',
+        '=======',
+        'PART 1: FIRST TOPIC',
+        '-------------------',
+        filler('alpha'),
+        '',
+        '',
+        '',
+        filler('beta'),
+        'PART 2: LEAD-IN ONLY',
+        'Below are examples.',
+        '--- DEMO 1: SECOND TOPIC ---',
+        filler('gamma'),
+      ].join('\n'),
+    );
+    const r = selectTextSections(file);
+    expect(r.sections.map((x) => x.topic)).toEqual(['FIRST TOPIC', 'DEMO 1: SECOND TOPIC']);
+    expect(r.sections[0]?.body).toBe(`${filler('alpha')}\n\n${filler('beta')}`);
+    expect(r.skipped).toBe(1);
+  });
+
+  it('imports once, never repeats a text across sources, and the runtime sees verified sources only', async () => {
+    const body = filler(`delta${tag}`);
+    const file = Buffer.from(`PART 1: TOPIC ${tag}\n${body}\n`);
+    const first = await importTextSections(migrator, textSource(`test-g-${tag}`, file), file);
+    expect(first).toMatchObject({ sections: 1, inserted: 1 });
+    const again = await importTextSections(migrator, textSource(`test-g-${tag}`, file), file);
+    expect(again.inserted).toBe(0);
+    const copy = Buffer.from(`--- TOPIC ${tag} ---\n${body}\n`);
+    const second = await importTextSections(migrator, textSource(`test-h-${tag}`, copy, false), copy);
+    expect(second).toMatchObject({ sections: 1, inserted: 0 });
+    const { rows } = await runtime.query<{ topic: string }>(
+      `SELECT topic FROM app.general_knowledge_verified WHERE search @@ plainto_tsquery('english', $1)`,
+      [`delta${tag}`],
+    );
+    expect(rows.map((r) => r.topic)).toEqual([`TOPIC ${tag}`]);
+    const hidden = Buffer.from(`PART 1: HIDDEN ${tag}\n${filler(`omega${tag}`)}\n`);
+    await importTextSections(migrator, textSource(`test-i-${tag}`, hidden, false), hidden);
+    const none = await runtime.query(
+      `SELECT 1 FROM app.general_knowledge_verified WHERE search @@ plainto_tsquery('english', $1)`,
+      [`omega${tag}`],
+    );
+    expect(none.rows).toHaveLength(0);
+    await expect(runtime.query(`SELECT 1 FROM app.general_knowledge LIMIT 1`)).rejects.toThrow(/permission denied/);
+    const forged = { ...textSource(`test-j-${tag}`, file), sha256: sha256('other') };
+    await expect(importTextSections(migrator, forged, file)).rejects.toThrow(/digest/);
   });
 });

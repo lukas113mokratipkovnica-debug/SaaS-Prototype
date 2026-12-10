@@ -8,6 +8,7 @@ import pg from 'pg';
 import {
   checkSource,
   importSpellingPairs,
+  importTextSections,
   importTranslationPairs,
   importVocabulary,
   parseBlocklist,
@@ -57,7 +58,9 @@ try {
         )
       : source.kind === 'translation-pairs'
         ? await importTranslationPairs(client, source, buffer, blocklist)
-        : await importVocabulary(client, source, buffer, blocklist);
+        : source.kind === 'text-sections'
+          ? await importTextSections(client, source, buffer)
+          : await importVocabulary(client, source, buffer, blocklist);
   console.log(JSON.stringify(result));
 } catch (error) {
   fail(error instanceof Error ? error.message : 'import failed');

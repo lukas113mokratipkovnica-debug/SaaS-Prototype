@@ -171,6 +171,7 @@ const REGISTRY_TABLES = [
   'vocabulary_words',
   'vocabulary_variants',
   'vocabulary_translations',
+  'general_knowledge',
 ];
 
 describe('schema invariants', () => {
