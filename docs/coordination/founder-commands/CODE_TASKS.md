@@ -4,6 +4,22 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0036 — The-knowledge bot (CIC v0.3): move to branch `the-knowledge`, test, plan training
+
+- **Created:** 2026-12-10T07:03Z
+- **Founder instruction:** FI-0092
+- **Assigned agent:** ENGINEER (Claude Code session `014fjc8G`)
+- **Phase:** outside the F1-F7 line (Founder's own bot)
+- **Priority:** P2
+- **Dependencies:** none; relation to TASK-0031/TASK-0035 open (Founder)
+- **Acceptance criteria:** bot on `the-knowledge` unchanged from the delivery; package tests pass; fine-tuning plan written; no download or training without Founder approval.
+- **Status:** IN_PROGRESS (move and tests done; training waits for Founder decisions)
+- **Progress updates:**
+  - 2026-12-10T07:50Z ENGINEER (Claude Code) → FOUNDER: pushed `the-knowledge` @ `77bfbfe`; unit 39/39, typecheck, integration 2/2 all exit 0; training plan in `TRAINING_PLAN.md`; needs base model, compute and first-goal decisions.
+- **Verified results:** see CL-0045
+- **Commits / PRs:** `the-knowledge` @ `49eedd6`, `77bfbfe`
+- **Claimed paths:** whole branch `the-knowledge`
+
 ### TASK-0035 — The Knowledge, business layer: CIC features on the F4 knowledge store
 
 - **Created:** 2026-12-10T06:12Z

@@ -8,6 +8,12 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0092 — The Founder's own CIC bot ("the-knowledge" v0.3) is moved to branch `the-knowledge` for testing and training
+
+- **Received:** 2026-12-10T06:31Z to 07:11Z, Claude Code session `014fjc8G`, directly from the Founder, with two uploads: `CIC_v0.2_TypeScript_PostgreSQL.zip` (not used) and `the-knowledge-v0.3.zip`.
+- **Verbatim:** "Daj ti meni ovo raspakiraj u novi branch the-knowledge i testiraj ga" (06:31Z) · "Imas novi zadatak. Ovo je moj the-knowledge bot. Tvoj zadatak je preseliti ga u the knowledge branch i zapoceti trenirati /prompt-fixer:prompt-fixer" (07:00Z) · answers: "Fino ugađanje modela" · "Samo v0.3" · "Unutar the knowledge brancha" · "Testovi paketa prolaze" (07:02Z) · "Da run it" (07:03Z) · "Zamijeni sadržaj botom (Recommended)" (07:11Z) <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** only v0.3 is used. The remote branch `the-knowledge` already existed as a copy of `f5` (`9ffaa57`); at the Founder's choice its content was replaced by the bot in two ordinary commits (fast-forward `9ffaa57..77bfbfe`, no force push; `git revert 49eedd6` restores the old tree). The bot has no neural fine-tuning, only a Naive Bayes intent classifier; a fine-tuning plan is written, nothing is downloaded or trained until the Founder approves a base model and compute (FI-0082).
+- **Tasks:** TASK-0036.
 
 ### FI-0091 — SmolLM2-135M named as a model candidate
 
@@ -144,7 +150,7 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ### FI-0072 — Mandatory plugins: AI Mentor, Vibe Wise, Fastify, 10x-Team
 
 - **Received:** 2026-12-10T03:41Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
-- **Verbatim:** "Ovo stavi i napisi da svaki drugi red koji odgovori nek to * AI Mentor * Vibe Wise * Fastify * 10x Team" <!-- english-only: allow verbatim Founder text -->
+- **Verbatim:** "Ovo stavi i napisi da svaki drugi red koji odgovori nek to _ AI Mentor _ Vibe Wise _ Fastify _ 10x Team" <!-- english-only: allow verbatim Founder text -->
 - **Reading (ENGINEER):** every session and agent that answers uses these four plugins where they apply. "Fastify" is the installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team exist in the plugin directory and are enabled by the Founder on the claude.ai account. Earlier in the same exchange the Founder was shown Prompt Fixer, coding-skills and opencode too; they are not in this list. Corrected by the Founder (see the next line): "every second message" means every second message a session sends.
 - **Correction (verbatim):** "Ne svaki drugi put kad meni odgovori vec svaku drugu poruku koju posalje" <!-- english-only: allow verbatim Founder text -->
 - **Tasks:** CLAUDE.md section "Mandatory plugins".
