@@ -13,7 +13,7 @@ Built on branch `f5`, merged into the `dev` line by FOUNDER instruction. Decisio
 
 ## Not done (NOT READY items)
 
-- **Wiring:** the supervisor loop (sweep, evaluate, reclaim) is not started by `apps/worker`, and the incident webhook route is not mounted in `apps/api`. Both apps belong to other tasks; the functions are ready to mount.
+- **Wiring:** done on `dev` (2026-12-10, FI-0073). `apps/worker` runs the supervisor loop next to the outbox dispatcher, and the incident intake listens on the worker (`POST /internal/alertmanager`, `apps/worker/src/intake.ts`), not in the public API: only `app_worker` may write incidents, so the API gains no privilege. The intake opens only when `ALERT_WEBHOOK_TOKEN` (32+ characters) is set, binds `127.0.0.1:3100` by default, checks the bearer token before reading the body, accepts JSON only up to 256 KiB, and answers in the structured error shape. Tests: `tests/integration/f5/intake.test.ts`. No task handlers are registered yet, so the worker claims no durable tasks.
 - **Metrics:** no OpenTelemetry/Prometheus exporter yet, so Alertmanager has no F5 alert rules to route.
 - **Chaos Mesh:** deferred to F8 (Kubernetes). Multi-zone failover is not provable locally.
 - **Alertmanager config:** `amtool check-config` NOT RUN (no binary in this environment); YAML parses.

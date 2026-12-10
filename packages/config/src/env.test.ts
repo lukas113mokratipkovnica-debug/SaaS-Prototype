@@ -29,6 +29,22 @@ describe('loadConfig', () => {
     expect(config).toMatchObject({ APP_ENV: 'local', NODE_ENV: 'development', LOG_LEVEL: 'info', API_PORT: 3000 });
   });
 
+  it('keeps the incident intake closed by default and never reports its token', () => {
+    const closed = loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, ALERT_WEBHOOK_TOKEN: '' });
+    expect(closed).toMatchObject({ WORKER_HTTP_HOST: '127.0.0.1', WORKER_HTTP_PORT: 3100 });
+    expect(closed.ALERT_WEBHOOK_TOKEN).toBeUndefined();
+    const short = expectConfigError(
+      () => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, ALERT_WEBHOOK_TOKEN: 'short-token-value' }),
+      'ALERT_WEBHOOK_TOKEN',
+    );
+    expect(short.message).not.toContain('short-token-value');
+    const token = 'a'.repeat(31) + 'Z';
+    const open = loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, ALERT_WEBHOOK_TOKEN: token });
+    expect(open.ALERT_WEBHOOK_TOKEN).toBe(token);
+    expect(JSON.stringify(describeConfig(open))).not.toContain(token);
+    expect(describeConfig(open)).toMatchObject({ ALERT_WEBHOOK_TOKEN_SET: true });
+  });
+
   it('requires APP_ENV explicitly', () => {
     const error = expectConfigError(() => loadConfig({ DATABASE_URL: RUNTIME_URL }), 'APP_ENV');
     expect(error.message).toContain('is required');

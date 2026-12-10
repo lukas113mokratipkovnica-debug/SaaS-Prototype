@@ -23,6 +23,7 @@
     "@saas/config": "workspace:*",
     "@saas/db": "workspace:*",
     "@saas/durable-tasks": "workspace:*",
-    "@saas/events": "workspace:*"
+    "@saas/events": "workspace:*",
+    "fastify": "5.12.8"
   }
 }

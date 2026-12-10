@@ -19,7 +19,11 @@ route:
 receivers:
   - name: saas-incidents
     webhook_configs:
-      - url: 'http://host.docker.internal:3000/v1/internal/incidents/alertmanager'
+      # The worker's internal intake (apps/worker, F5-05), not the public API. The worker listens on
+      # WORKER_HTTP_HOST (default 127.0.0.1): to reach it from this container locally, set
+      # WORKER_HTTP_HOST to the Docker bridge address of the host. The token file holds
+      # ALERT_WEBHOOK_TOKEN.
+      - url: 'http://host.docker.internal:3100/internal/alertmanager'
         send_resolved: true
         max_alerts: 500
         http_config:

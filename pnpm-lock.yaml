@@ -264,6 +264,9 @@ importers:
       '@saas/events':
         specifier: workspace:*
         version: link:../../core/events
+      fastify:
+        specifier: 5.12.8
+        version: 5.12.8
 
   core/audit:
     dependencies:

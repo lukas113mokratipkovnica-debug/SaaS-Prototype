@@ -1,11 +1,12 @@
 import { hostname } from 'node:os';
 import { ConfigError, loadConfig } from '@saas/config';
 import { createPool } from '@saas/db';
-import { runSupervisor, runWorker } from './index.js';
+import { buildIntake, runSupervisor, runWorker } from './index.js';
 
 /**
- * Process entry point: connect as app_worker, dispatch the outbox and run the F5 supervisor
- * (sweep, reclaim, health evaluation, SLA incidents, capacity samples) until SIGTERM / SIGINT.
+ * Process entry point: connect as app_worker, dispatch the outbox, run the F5 supervisor
+ * (sweep, reclaim, health evaluation, SLA incidents, capacity samples) and, when a token is
+ * configured, the internal incident intake, until SIGTERM / SIGINT.
  * Durable task handlers are registered by the modules that own task kinds (`runTaskWorker`);
  * none is registered yet, so this process claims no tasks.
  */
@@ -30,6 +31,14 @@ async function main(): Promise<void> {
     .replace(/[^a-z0-9_.:-]/g, '-')
     .slice(0, 60);
   log({ msg: 'starting', zone: config.WORKER_ZONE, host });
+  // Incident intake: only when a token is configured (the address is logged, the token never).
+  const intake =
+    config.ALERT_WEBHOOK_TOKEN === undefined ? null : buildIntake({ pool, token: config.ALERT_WEBHOOK_TOKEN });
+  if (intake) {
+    await intake.listen({ host: config.WORKER_HTTP_HOST, port: config.WORKER_HTTP_PORT });
+    log({ msg: 'incident intake listening', host: config.WORKER_HTTP_HOST, port: config.WORKER_HTTP_PORT });
+    controller.signal.addEventListener('abort', () => void intake.close(), { once: true });
+  }
   await Promise.all([
     runWorker({
       pool,
@@ -59,6 +68,7 @@ async function main(): Promise<void> {
       },
     }),
   ]);
+  await intake?.close();
   await pool.end();
   log({ msg: 'stopped' });
 }
