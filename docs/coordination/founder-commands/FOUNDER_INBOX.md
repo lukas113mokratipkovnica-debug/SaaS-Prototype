@@ -12,7 +12,7 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 - **Received:** 2026-12-10, about 00:00Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the FI-0049 work. The session asked whether to stay on F1–F4 or switch, and the Founder answered with STEP 0b.
 - **Verbatim:** the prompt is quoted in full in the first block below, and the Founder's answer in the second.
-- **Reading (ENGINEER):** this session now works on TASK-0013 slices 6–7, starting from `origin/wip/f2-slice6` merged into `dev`, with conflicts resolved in favour of the current `dev` code. Its FI-0049 work goes back to the F1–F4 line: Task A is done (`58e315c`); the Task B review is recorded (`docs/reviews/2026-12-10-f1-f4-fixes-rereview.md`), but its findings are not fixed; Tasks C and D are not started. `push` is not advanced.
+- **Reading (ENGINEER):** this session now works on TASK-0013 slices 6–7, starting from `origin/wip/f2-slice6` merged into `dev`, with conflicts resolved in favour of the current `dev` code. Its FI-0049 work goes back to the F1–F4 line: Task A is done (`bb11d45`); the Task B review is recorded (`docs/reviews/2026-12-10-f1-f4-fixes-rereview.md`), but its findings are not fixed; Tasks C and D are not started. `push` is not advanced.
 - **Tasks:** TASK-0013 (slices 6–7); TASK-0032 handed back to the F1–F4 line
 
 ```text
