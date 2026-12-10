@@ -3,11 +3,12 @@
 One place to see what is checked, what was found, and what must not be forgotten.
 Every session reads it together with `TODO.md`. The Founder can read it at any time to see the real state of quality.
 
-| File            | What it holds                                                                                          | Who updates it, and when                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `FINDINGS.md`   | Every open finding from every review, scan and inventory, in one table: severity, status, owner, link. | Whoever runs a review adds rows; whoever fixes one marks it FIXED with the commit. |
-| `GATES.md`      | The history of gate runs: commit, build, verify, integration, language, deps, browser tests, CI.       | Every session, after every run it reports to anyone.                               |
-| `CHECKLISTS.md` | What must be checked before a commit, a push to `push`, a phase gate and the end of a session.         | Change only with a reason in the commit body.                                      |
+| File                                  | What it holds                                                                                                          | Who updates it, and when                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `FINDINGS.md`                         | Every open finding from every review, scan and inventory, in one table: severity, status, owner, link.                 | Whoever runs a review adds rows; whoever fixes one marks it FIXED with the commit. |
+| `GATES.md`                            | The history of gate runs: commit, build, verify, integration, language, deps, browser tests, CI.                       | Every session, after every run it reports to anyone.                               |
+| `CHECKLISTS.md`                       | What must be checked before a commit, a push to `push`, a phase gate and the end of a session.                         | Change only with a reason in the commit body.                                      |
+| `AI_BUSINESS_AUTOMATION_BLUEPRINT.md` | Founder-requested architecture blueprint for AI business automation; every part marked BUILT, PARTIAL, PLANNED or SIM. | Update when a PLANNED part is built or the Founder changes the brief.              |
 
 ## Rules
 
