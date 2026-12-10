@@ -8,6 +8,17 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0053 — Answers on first industries, assistant approvals and data retention
+
+- **Received:** 2026-12-10T00:39Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder
+- **Verbatim:** "Ovako, moj odgovor ti je, briga me koji posao ce prvi sve dok ne obuhvatimo sve moguce branse, koliko dugo se inace cuvaju podaci? Akcije asistenta odobrava server, f2 se radi, f3 f4 nemam pojma f5 f8 nekak pojma" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - OD-1 / D-1: the Founder does not care which industry comes first, as long as the platform eventually covers every industry. The engineers choose the first two demonstration templates; the catalog stays open-ended (ADR-0011).
+  - F-8 / D-3: assistant actions are approved by server-side policy (Policy Guard). No second-person approval is required. F-8 is closed as "keep server-side policy".
+  - D-2 (retention): the Founder asked what the usual periods are. Proposed defaults are in `TODO.md` section 0; they wait for the Founder's confirmation.
+  - F3–F8: the Founder does not know their state; `TODO.md` sections 3–5 explain it.
+- **Tasks:** TODO.md items D-1 and D-3 closed; 2.7 and 3.3 unblocked; 1.9 closed.
+
 ### FI-0052 — Full repository and tooling inventory before any other work
 
 - **Received:** 2026-12-10T00:12:19Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the F2 slice 6 work (FI-0050).
