@@ -120,6 +120,13 @@ export async function withContext<T>(
   validate(ctx);
   const client = await pool.connect();
   let broken = false;
+  // While checked out, the client has no pool listener: a connection lost between two queries
+  // would emit an unhandled 'error' and crash the process (RR-1). Own the event for as long as
+  // this transaction holds the client; the next query rejects, and the client is destroyed.
+  const onClientError = (): void => {
+    broken = true;
+  };
+  client.on('error', onClientError);
   try {
     const mode = [
       `ISOLATION LEVEL ${(options.isolation ?? 'read committed').toUpperCase()}`,
@@ -148,14 +155,17 @@ export async function withContext<T>(
     await client.query('COMMIT');
     return result;
   } catch (error) {
-    try {
-      await client.query('ROLLBACK');
-    } catch {
-      broken = true;
+    if (!broken) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        broken = true;
+      }
     }
     throw error;
   } finally {
-    // A connection whose rollback failed is destroyed instead of returned to the pool.
+    client.off('error', onClientError);
+    // A lost connection, or one whose rollback failed, is destroyed instead of returned to the pool.
     client.release(broken);
   }
 }
