@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { retrieveGeneralKnowledge } from '@saas/intel-workforce';
 import type { VocabularySource } from '../../scripts/lib/vocabulary.mjs';
 import {
   importSpellingPairs,
@@ -291,5 +292,20 @@ describe('general knowledge text import', () => {
     await expect(runtime.query(`SELECT 1 FROM app.general_knowledge LIMIT 1`)).rejects.toThrow(/permission denied/);
     const forged = { ...textSource(`test-j-${tag}`, file), sha256: sha256('other') };
     await expect(importTextSections(migrator, forged, file)).rejects.toThrow(/digest/);
+  });
+});
+
+describe('general knowledge retrieval', () => {
+  it('finds verified sections by meaning of the words, best match first, never unverified ones', async () => {
+    const t = ltag;
+    const file = Buffer.from(
+      `PART 1: DISCOUNTS ${t}\n${filler(`discount${t} percentage${t}`)}\nPART 2: SHADOWS ${t}\n${filler(`shadow${t} discount${t}`)}\n`,
+    );
+    await importTextSections(migrator, textSource(`test-k-${tag}`, file), file);
+    const hidden = Buffer.from(`PART 1: HIDDEN ${t}\n${filler(`percentage${t} secret${t}`)}\n`);
+    await importTextSections(migrator, textSource(`test-l-${tag}`, hidden, false), hidden);
+    const found = await retrieveGeneralKnowledge(runtime, `percentage${t} discount${t}`, 5);
+    expect(found.map((e) => e.topic)).toEqual([`DISCOUNTS ${t}`, `SHADOWS ${t}`]);
+    expect(await retrieveGeneralKnowledge(runtime, 'a an of', 5)).toEqual([]);
   });
 });
