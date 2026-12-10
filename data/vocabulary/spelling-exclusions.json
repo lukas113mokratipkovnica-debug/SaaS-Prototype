@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "note": "British/American pairs left out of the import, each with the reason (FI-0073 review).",
+  "pairs": [
+    { "british": "flyer / flier", "american": "flier / flyer", "reason": "two spellings in one field" },
+    { "british": "gases", "american": "gasses", "reason": "American usage is also gases; gasses is a verb form" },
+    { "british": "gauge", "american": "gage", "reason": "American usage is also gauge; gage is a different word" },
+    { "british": "gauged", "american": "gaged", "reason": "American usage is also gauged" },
+    { "british": "gauges", "american": "gages", "reason": "American usage is also gauges" },
+    { "british": "gauging", "american": "gaging", "reason": "American usage is also gauging" },
+    { "british": "philtre", "american": "filter", "reason": "different words; the American spelling is philter" },
+    { "british": "philtres", "american": "filters", "reason": "different words; the American spelling is philters" },
+    { "british": "pummelled", "american": "pummel", "reason": "past tense paired with the base form" },
+    { "british": "pummelling", "american": "pummeled", "reason": "present participle paired with the past tense" },
+    { "british": "snowploughs", "american": "snowplow", "reason": "plural paired with the singular" },
+    { "british": "tranquilly", "american": "tranquility", "reason": "adverb paired with a noun" }
+  ]
+}

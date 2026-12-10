@@ -27,6 +27,8 @@
     "db:status": "node scripts/dbmate.mjs status",
     "db:new": "node scripts/dbmate.mjs new",
     "db:fixtures": "node scripts/db-fixtures.mjs",
+    "vocabulary:import": "node scripts/vocabulary-import.mjs",
+    "knowledge:ask": "node scripts/knowledge-ask.mjs",
     "registry:sync": "pnpm run build && node scripts/registry-sync.mjs",
     "audit:deps": "pnpm audit --audit-level=high"
   },

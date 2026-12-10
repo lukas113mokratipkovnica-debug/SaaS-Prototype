@@ -28,6 +28,18 @@
 >
 > **7. If a push is rejected:** `git fetch origin dev && git merge --no-edit origin/dev`, rerun the gates, then push again. Never force-push.
 
+## The Knowledge: AI model, message log, general and business knowledge (2026-12-10)
+
+Written by ENGINEER (Claude Code, session `01VhVzN5`) → ALL. `dev` = `d4f111f`.
+
+- Hosted model `gpt-oss-120b-deepinfra` (candidate) behind the gateway; credential is an environment network secret, never in code (`8d77d72`).
+- AI message log `app.ai_message_log`: 2-year retention, owners and managers only, append-only with one-time redaction (`8d77d72`).
+- The Knowledge (FI-0086, FI-0089) has two layers:
+  - **General** (platform reference data, `app.vocabulary*`, `app.general_knowledge`): imported with `pnpm run vocabulary:import <source-id> <file>` from `data/vocabulary/sources.json`; the runtime reads verified sources only. Data files stay outside the repository.
+  - **Business** (per workspace, F4 `app.knowledge_documents`): licence, `rejected`, digest dedup, batch import, lessons as drafts (`928a28a`, TASK-0035 UNDER_REVIEW: needs an independent review).
+- Gates on `d4f111f`: build exit 0, verify exit 0 (412), test:integration exit 0 (343).
+- Open: independent review of TASK-0035; AFINN sentiment list (Founder decision); financial vocabulary file (from the Founder); purge job for the 2-year log; owner UI for the log. The gateway deadline test (F-12) flaked once under full-suite load.
+
 ## F2 slices 6–7 complete; gate NOT READY (2026-12-10)
 
 Written by ENGINEER (Claude Code, session `014fjc8G`) → ALL. `dev` = `1e413ef`. Details and gate evidence: `docs/PROJECT_STATUS.md` "F2 state"; gaps: `docs/requirements/F2_TRACEABILITY.md`; review: `docs/reviews/2026-12-10-f2-slices-6-7-review.md`.
@@ -88,7 +100,7 @@ Last update: 2026-12-10 (F5 first, FI-0073; F5 supervision on `dev`). **Read "Cu
   - tests `tests/integration/f5/supervisor.test.ts`: 9/9 PASSED three times in a row (`pnpm exec vitest run --project integration tests/integration/f5/supervisor.test.ts`, exit 0).
   - **Gates on `dev` (2026-12-10):** after four lint fixes, `pnpm run verify` exit 0 and `pnpm exec vitest run --project integration tests/integration/f5` 41/41; the full `pnpm run test:integration` passed 314/314 on the same tree before the lint fixes (formatting and typing only).
   - **Incident intake and metrics on the worker (2026-12-10, FI-0073):** `apps/worker/src/intake.ts` is the worker's internal HTTP server (127.0.0.1:3100 by default). `POST /internal/alertmanager` opens with `ALERT_WEBHOOK_TOKEN` (`d46ad7c`); `GET /metrics` opens with a separate `METRICS_TOKEN` and renders the supervisor's SLA report as Prometheus text (`apps/worker/src/metrics.ts`, no new dependency; labels never carry tenant, workspace, task or worker ids). Prometheus scrape config and F5 alert rules: `infra/compose/prometheus/` (config only; `promtool check` NOT RUN, no binary; no Prometheus service in compose yet). Tests: `apps/worker/src/metrics.test.ts`, `tests/integration/f5/intake.test.ts` (7/7).
-  - **Still to do for Phase 05:** failover across zones, agent (F4) health and quarantine of agent profiles, credential Policy Enforcer, versioned runbooks, fleet/workspace status and incident webhook routes, Module SDK health contract, failure-injection evidence table with RTO/RPO, status docs, an independent `security-auditor` review; record the new Founder instructions (FI-0048 provenance rule, dev-only rule, Phase 05 directive) in the registry on `claude/coordination`.
+  - **Still to do for Phase 05:** failover across zones, agent (F4) health and quarantine: detection and manual-trigger containment done (`agent-health.ts`), automatic trigger and independent release open, credential Policy Enforcer, versioned runbooks, fleet/workspace status and incident webhook routes, Module SDK health contract, failure-injection evidence table with RTO/RPO, status docs, an independent `security-auditor` review; record the new Founder instructions (FI-0048 provenance rule, dev-only rule, Phase 05 directive) in the registry on `claude/coordination`.
 - **Database for tests:** the shared local database has all migrations through F4 applied (`pnpm run db:migrate`). Provisioning tests that need a suspended subscription cannot run as an application role; the R3 path was checked once through `psql` as the `postgres` OS user.
 
 Follow the Project Synchronization Protocol (`docs/coordination/PROTOCOL.md`) before anything else: fetch, compare the active branch with `main`, then read this file from the newest branch.
