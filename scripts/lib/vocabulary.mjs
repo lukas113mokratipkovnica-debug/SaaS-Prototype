@@ -7,6 +7,9 @@ const SOURCE_ID = /^[a-z][a-z0-9-]{1,60}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const MAX_WORD = 100;
 const BATCH = 10_000;
+// Product languages approved by the Founder (FI-0066) and the header name of each in a pair file.
+const TARGET_LANGUAGES = { de: 'german', es: 'spanish', ro: 'romanian', hr: 'croatian' };
+const MAX_TRANSLATION = 200;
 
 export function sha256(data) {
   return createHash('sha256').update(data).digest('hex');
@@ -25,7 +28,10 @@ export function checkSource(source) {
   if (typeof licenseVerified !== 'boolean') throw new Error('licenseVerified must be true or false');
   if (typeof digest !== 'string' || !SHA256.test(digest)) throw new Error('invalid sha256');
   if (language !== 'en') throw new Error('only English vocabulary is supported');
-  if (source.kind !== undefined && !['words', 'spelling-pairs'].includes(source.kind))
+  if (source.kind === 'translation-pairs' && !(source.targetLanguage in TARGET_LANGUAGES)) {
+    throw new Error('invalid targetLanguage');
+  }
+  if (source.kind !== undefined && !['words', 'spelling-pairs', 'translation-pairs'].includes(source.kind))
     throw new Error('unknown source kind');
   return source;
 }
@@ -214,6 +220,82 @@ export async function importSpellingPairs(client, source, buffer, blocklist, exc
       blocked,
       duplicates,
     };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  }
+}
+
+function cleanText(text) {
+  return text.normalize('NFC').replace(/\s+/gu, ' ').trim();
+}
+
+/**
+ * English/target pairs from a TSV with the header `english<TAB><language name>`. Texts are NFC
+ * normalized with single spaces; each target expression is kept once, whatever its letter case.
+ */
+export function selectTranslationPairs(buffer, blocklist, targetLanguage) {
+  const name = TARGET_LANGUAGES[targetLanguage];
+  if (!name) throw new Error('invalid target language');
+  const lines = buffer
+    .toString('utf8')
+    .split('\n')
+    .map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l));
+  if (lines[0]?.trim().toLowerCase() !== `english\t${name}`) throw new Error(`expected the header english<TAB>${name}`);
+  const pairs = new Map();
+  let invalid = 0;
+  let blocked = 0;
+  let duplicates = 0;
+  for (const line of lines.slice(1)) {
+    if (line.trim() === '') continue;
+    const fields = line.split('\t');
+    if (fields.length !== 2) {
+      invalid++;
+      continue;
+    }
+    const source = cleanText(fields[0]);
+    const target = cleanText(fields[1]);
+    if (
+      !source ||
+      !target ||
+      source.length > MAX_TRANSLATION ||
+      target.length > MAX_TRANSLATION ||
+      /\p{Cc}/u.test(source + target)
+    ) {
+      invalid++;
+      continue;
+    }
+    if (blocklist.has(sha256(source.toLowerCase())) || blocklist.has(sha256(target.toLowerCase()))) {
+      blocked++;
+      continue;
+    }
+    const key = target.toLowerCase();
+    if (pairs.has(key)) duplicates++;
+    else pairs.set(key, { source, target });
+  }
+  return { pairs: [...pairs.values()], invalid, blocked, duplicates };
+}
+
+/** Import a translation-pairs source; same digest check and idempotency as importVocabulary. */
+export async function importTranslationPairs(client, source, buffer, blocklist) {
+  checkSource(source);
+  if (source.kind !== 'translation-pairs') throw new Error(`${source.id} is not a translation-pairs source`);
+  const actual = sha256(buffer);
+  if (actual !== source.sha256) {
+    throw new Error(`file digest ${actual} does not match the manifest for ${source.id}`);
+  }
+  const { pairs, invalid, blocked, duplicates } = selectTranslationPairs(buffer, blocklist, source.targetLanguage);
+  await client.query('BEGIN');
+  try {
+    await upsertSource(client, source, pairs.length, invalid + blocked + duplicates);
+    const result = await client.query(
+      `INSERT INTO app.vocabulary_translations (source_language, target_language, source_text, target_text, source_id)
+       SELECT 'en', $3, s, t, $4 FROM unnest($1::text[], $2::text[]) AS p(s, t)
+       ON CONFLICT DO NOTHING`,
+      [pairs.map((p) => p.source), pairs.map((p) => p.target), source.targetLanguage, source.id],
+    );
+    await client.query('COMMIT');
+    return { source: source.id, pairs: pairs.length, inserted: result.rowCount ?? 0, invalid, blocked, duplicates };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;

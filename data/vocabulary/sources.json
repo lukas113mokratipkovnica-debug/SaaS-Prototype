@@ -24,6 +24,19 @@
       "note": "Supplied by the Founder without a stated origin (FI-0073: label harvested). The runtime does not read it until the origin and license are verified.",
       "sha256": "74e85aae7c960108bda671e2c547f5ade86862921c5ef715b5823a54b790bfce",
       "language": "en"
+    },
+    {
+      "id": "en-es-starter",
+      "kind": "translation-pairs",
+      "title": "English-Spanish starter vocabulary (464 pairs)",
+      "originUrl": "https://github.com/lukas113mokratipkovnica-debug/saas-prototype",
+      "licenseSpdx": "LicenseRef-SaaS-Prototype",
+      "licenseVerified": true,
+      "note": "Original starter list written by another SaaS Prototype session and supplied by the Founder (FI-0087); our own data, no third-party source.",
+      "verifiedOn": "2026-12-10",
+      "sha256": "0a5c5955b9b3761809e0b081021401afac59ce335dd80256fa8cfe661e8960a2",
+      "language": "en",
+      "targetLanguage": "es"
     }
   ]
 }

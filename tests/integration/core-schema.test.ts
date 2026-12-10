@@ -170,6 +170,7 @@ const REGISTRY_TABLES = [
   'vocabulary_sources',
   'vocabulary_words',
   'vocabulary_variants',
+  'vocabulary_translations',
 ];
 
 describe('schema invariants', () => {

@@ -5,10 +5,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VocabularySource } from '../../scripts/lib/vocabulary.mjs';
 import {
   importSpellingPairs,
+  importTranslationPairs,
   importVocabulary,
   parseBlocklist,
   parseSpellingExclusions,
   selectSpellingPairs,
+  selectTranslationPairs,
   selectWords,
   sha256,
 } from '../../scripts/lib/vocabulary.mjs';
@@ -167,5 +169,66 @@ describe('spelling pair import', () => {
     ).rejects.toThrow(/not a spelling-pairs source/);
     const forged = { ...pairSource(`test-r-${tag}`, file), sha256: sha256('other') };
     await expect(importSpellingPairs(migrator, forged, file, blocklist, exclusions)).rejects.toThrow(/digest/);
+  });
+});
+
+function translationSource(id: string, file: Buffer, verified = true): VocabularySource {
+  return {
+    ...source(id, file, verified),
+    kind: 'translation-pairs',
+    targetLanguage: 'es',
+    title: 'Test translations',
+  };
+}
+
+describe('translation pair import', () => {
+  it('normalizes text and keeps each target expression once, whatever its letter case', () => {
+    const decomposed = 'adio\u0301s'; // "adios" with a combining accent, stored as NFC
+    const file = Buffer.from(
+      `english\tspanish\r\nhello\thola\ngoodbye\t${decomposed}\nHi\tHOLA\nplease\t  por   favor \nbad\n\tempty\n`, // english-only: allow test input
+    );
+    const r = selectTranslationPairs(file, blocklist, 'es');
+    expect(r.pairs).toEqual([
+      { source: 'hello', target: 'hola' }, // english-only: allow test input
+      { source: 'goodbye', target: 'adio\u0301s'.normalize('NFC') },
+      { source: 'please', target: 'por favor' }, // english-only: allow test input
+    ]);
+    expect(r).toMatchObject({ duplicates: 1, invalid: 2 });
+    expect(() => selectTranslationPairs(file, blocklist, 'fr')).toThrow(/target language/);
+    expect(() => selectTranslationPairs(Buffer.from('en\tes\n'), blocklist, 'es')).toThrow(/header/);
+  });
+
+  it('imports once, never repeats a target across sources, and the runtime sees verified sources only', async () => {
+    const file = Buffer.from(`english\tspanish\nbox ${tag}\tcaja ${tag}\ninvoice ${tag}\tfactura ${tag}\n`); // english-only: allow test input
+    const first = await importTranslationPairs(migrator, translationSource(`test-t-${tag}`, file), file, blocklist);
+    expect(first).toMatchObject({ pairs: 2, inserted: 2 });
+    const again = await importTranslationPairs(migrator, translationSource(`test-t-${tag}`, file), file, blocklist);
+    expect(again.inserted).toBe(0);
+    const other = Buffer.from(`english\tspanish\ncrate ${tag}\tCAJA ${tag}\nloan ${tag}\tpréstamo ${tag}\n`); // english-only: allow test input
+    const second = await importTranslationPairs(
+      migrator,
+      translationSource(`test-u-${tag}`, other, false),
+      other,
+      blocklist,
+    );
+    expect(second.inserted).toBe(1);
+    const { rows } = await runtime.query<{ target_text: string }>(
+      `SELECT target_text FROM app.vocabulary_translation WHERE target_language = 'es' AND target_text LIKE $1
+        ORDER BY target_text`,
+      [`% ${tag}`],
+    );
+    expect(rows.map((r) => r.target_text)).toEqual([`caja ${tag}`, `factura ${tag}`]); // english-only: allow test input
+    await expect(runtime.query(`SELECT 1 FROM app.vocabulary_translations LIMIT 1`)).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it('refuses a source of another kind and a forged digest', async () => {
+    const file = Buffer.from(`english\tspanish\ncat ${tag}\tgato ${tag}\n`); // english-only: allow test input
+    await expect(importTranslationPairs(migrator, source(`test-v-${tag}`, file), file, blocklist)).rejects.toThrow(
+      /not a translation-pairs source/,
+    );
+    const forged = { ...translationSource(`test-v-${tag}`, file), sha256: sha256('other') };
+    await expect(importTranslationPairs(migrator, forged, file, blocklist)).rejects.toThrow(/digest/);
   });
 });

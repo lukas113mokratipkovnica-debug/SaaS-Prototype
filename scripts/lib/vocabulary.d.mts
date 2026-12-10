@@ -6,7 +6,8 @@ export interface VocabularySource {
   licenseVerified: boolean;
   sha256: string;
   language: 'en';
-  kind?: 'words' | 'spelling-pairs';
+  kind?: 'words' | 'spelling-pairs' | 'translation-pairs';
+  targetLanguage?: 'de' | 'es' | 'ro' | 'hr'; // english-only: allow FI-0066 approved product languages
   harvested?: boolean;
   note?: string;
   verifiedFrom?: string;
@@ -64,3 +65,14 @@ export function importSpellingPairs(
   blocklist: Set<string>,
   exclusions: Set<string>,
 ): Promise<SpellingImportResult>;
+export function selectTranslationPairs(
+  buffer: Buffer,
+  blocklist: Set<string>,
+  targetLanguage: string,
+): { pairs: { source: string; target: string }[]; invalid: number; blocked: number; duplicates: number };
+export function importTranslationPairs(
+  client: QueryClient,
+  source: VocabularySource,
+  buffer: Buffer,
+  blocklist: Set<string>,
+): Promise<Omit<SpellingImportResult, 'excluded'>>;
