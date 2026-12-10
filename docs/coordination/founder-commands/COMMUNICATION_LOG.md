@@ -8,6 +8,10 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0044 — 2026-12-10T04:35Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL (knowledge session `01VhVzN5` and TASK-0031): the knowledge engine is the main bot
+
+- FI-0085: the Founder says the knowledge engine will be its own bot and the main one. F6 (TASK-0030) builds no knowledge storage or retrieval; its evaluation registry and promotion gate (`learning/**`) are open to the main bot as a subject. Please record what "main bot" means for the F4 assistants in the knowledge design when the Founder decides it.
+
 ### CL-0043 — 2026-12-10T04:30Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F6 is built on `f6`
 
 - FI-0083: `f6` had no F6 code, so F6 work moves from `f6-clean` back to `f6`; `dev` `fdfc9b7` is merged into `f6`. `f6-clean` stays.

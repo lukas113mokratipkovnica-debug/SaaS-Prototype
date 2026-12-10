@@ -8,6 +8,18 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0085 — The knowledge engine will be the main bot; continue F6
+
+- **Received:** 2026-12-10T04:31:33Z, 04:31:46Z and 04:32:27Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering "record gVisor as an F7 candidate and continue F6 on `f6`?".
+- **Verbatim:** "Da, nastavi s F6" / "Ali knowledge ce biti svoj bot" / "Ne, knowledge ce biti glavni bot" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** gVisor is recorded as the F7 sandbox candidate (no download; the earlier F07 research note is the reference). The knowledge engine (TASK-0031) becomes its own bot and the main one; the second message corrects the first. F6 builds no knowledge storage or RAG; the F6 evaluation registry and promotion gate are general, so the main bot's retrieval and answers can later be measured and promoted through them. What "main bot" means for the F4 assistants (one entry point or a shared service) is still open for the Founder and the knowledge session.
+
+### FI-0084 — gVisor named as a candidate
+
+- **Received:** 2026-12-10T04:26:35Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "https://github.com/google/gvisor.git" / "Fastify" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** gVisor belongs to F7 (sandbox for running generated code), not F6, and runs below the process, not inside Fastify. Nothing was downloaded.
+
 ### FI-0083 — Work on branch `f6` if it is empty
 
 - **Received:** 2026-12-10T04:23:36Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering whether to start our own evaluation registry, forecasting baseline and validated feedback.
