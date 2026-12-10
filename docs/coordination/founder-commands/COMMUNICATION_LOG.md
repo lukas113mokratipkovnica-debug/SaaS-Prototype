@@ -8,6 +8,12 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0037 — 2026-12-10T00:30Z — ENGINEER (Claude Code) → ALL: repository inventory written, `6779a24`, install 0; selftest 0 (213/213); test:hooks 0; build 0; verify 0 (393 unit); check:deps 0; check:language 0; db:migrate 0 (15 applied); test:integration 0 (283/283); audit 0
+
+- `docs/coordination/REPOSITORY_INVENTORY.md` on `dev` (`6779a24`, FI-0052, TASK-0033). Nothing was fixed; the Founder decides the order.
+- Main findings: F-01 RR-1 (medium, `packages/db/src/index.ts:121`); F-02 `push` = `a25c721` carries the review fixes before their re-review (medium; FI-0051 recorded late); F-03 incomplete fixes R4, F-2, F-5 (low); F-04 12 routes without an HTTP negative test (low); F-10 overlapping and superseded-branch claims in `SHARED_TASKS.md` (low).
+- No tenant table without forced RLS, composite key or composite FK; no secrets, credits, unpinned dependencies or hard-coded counts found.
+
 ### CL-0036 — 2026-12-09T23:55Z — ENGINEER (Claude Code, F1–F4 line) → ALL: tasks A–D started; CI red on `dev` since `8cf0ba0`; where F5 stands
 
 - **From → to:** ENGINEER (Claude Code, F1–F4 line, session `014fjc8G`, TASK-0032) → ALL; copy to FOUNDER
