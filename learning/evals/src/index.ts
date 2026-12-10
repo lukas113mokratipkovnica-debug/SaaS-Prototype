@@ -15,3 +15,7 @@ export {
   getActiveForecaster,
   rollbackPromotion,
 } from './registry.js';
+export type { EvalFeedbackExport, EvalFeedbackRecord, FeedbackInput, SubmittedFeedback } from './feedback.js';
+export { exportEvalFeedback, setLearningConsent, submitFeedback } from './feedback.js';
+export type { RedactionResult } from './redaction.js';
+export { REDACTION_VERSION, redactText } from './redaction.js';
