@@ -13,7 +13,8 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 - **Received:** 2026-12-10T03:41Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
 - **Verbatim:** "Ovo stavi i napisi da svaki drugi red koji odgovori nek to * AI Mentor * Vibe Wise * Fastify * 10x Team" <!-- english-only: allow verbatim Founder text -->
-- **Reading (ENGINEER):** every session and agent that answers uses these four plugins where they apply. "Fastify" is the installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team exist in the plugin directory and are enabled by the Founder on the claude.ai account. Earlier in the same exchange the Founder was shown Prompt Fixer, coding-skills and opencode too; they are not in this list. "svaki drugi red" is read as "every other one that answers"; corrected if the Founder meant otherwise.
+- **Reading (ENGINEER):** every session and agent that answers uses these four plugins where they apply. "Fastify" is the installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team exist in the plugin directory and are enabled by the Founder on the claude.ai account. Earlier in the same exchange the Founder was shown Prompt Fixer, coding-skills and opencode too; they are not in this list. Corrected by the Founder (see the next line): "every second message" means every second message a session sends.
+- **Correction (verbatim):** "Ne svaki drugi put kad meni odgovori vec svaku drugu poruku koju posalje" <!-- english-only: allow verbatim Founder text -->
 - **Tasks:** CLAUDE.md section "Mandatory plugins".
 
 ### FI-0073 — F5 first
