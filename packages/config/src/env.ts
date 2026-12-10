@@ -119,6 +119,9 @@ const envSchema = z
     // F5 incident intake on the worker (Alertmanager webhook). Unset: the intake does not listen.
     // A secret: never logged (describeConfig reports only whether it is set).
     ALERT_WEBHOOK_TOKEN: z.string().min(32, 'must be at least 32 characters').optional(),
+    // F5 metrics on the worker (Prometheus scrape of GET /metrics). Unset: the route does not exist.
+    // A secret, distinct from ALERT_WEBHOOK_TOKEN so the scraper cannot write incidents.
+    METRICS_TOKEN: z.string().min(32, 'must be at least 32 characters').optional(),
     WORKER_HTTP_HOST: z.string().min(1).default('127.0.0.1'),
     WORKER_HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3100),
   })

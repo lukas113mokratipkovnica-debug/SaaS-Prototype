@@ -6,7 +6,7 @@ import { buildIntake, runSupervisor, runWorker } from './index.js';
 /**
  * Process entry point: connect as app_worker, dispatch the outbox, run the F5 supervisor
  * (sweep, reclaim, health evaluation, SLA incidents, capacity samples) and, when a token is
- * configured, the internal incident intake, until SIGTERM / SIGINT.
+ * configured, the internal incident intake and metrics route, until SIGTERM / SIGINT.
  * Durable task handlers are registered by the modules that own task kinds (`runTaskWorker`);
  * none is registered yet, so this process claims no tasks.
  */
@@ -31,12 +31,22 @@ async function main(): Promise<void> {
     .replace(/[^a-z0-9_.:-]/g, '-')
     .slice(0, 60);
   log({ msg: 'starting', zone: config.WORKER_ZONE, host });
-  // Incident intake: only when a token is configured (the address is logged, the token never).
-  const intake =
-    config.ALERT_WEBHOOK_TOKEN === undefined ? null : buildIntake({ pool, token: config.ALERT_WEBHOOK_TOKEN });
+  // Internal HTTP server: only when a token is configured; each route opens with its own token
+  // (the address and the open routes are logged, the tokens never).
+  const tokens = {
+    ...(config.ALERT_WEBHOOK_TOKEN === undefined ? {} : { token: config.ALERT_WEBHOOK_TOKEN }),
+    ...(config.METRICS_TOKEN === undefined ? {} : { metricsToken: config.METRICS_TOKEN }),
+  };
+  const intake = Object.keys(tokens).length === 0 ? null : buildIntake({ pool, ...tokens });
   if (intake) {
     await intake.listen({ host: config.WORKER_HTTP_HOST, port: config.WORKER_HTTP_PORT });
-    log({ msg: 'incident intake listening', host: config.WORKER_HTTP_HOST, port: config.WORKER_HTTP_PORT });
+    log({
+      msg: 'internal http listening',
+      host: config.WORKER_HTTP_HOST,
+      port: config.WORKER_HTTP_PORT,
+      intake: tokens.token !== undefined,
+      metrics: tokens.metricsToken !== undefined,
+    });
     controller.signal.addEventListener('abort', () => void intake.close(), { once: true });
   }
   await Promise.all([

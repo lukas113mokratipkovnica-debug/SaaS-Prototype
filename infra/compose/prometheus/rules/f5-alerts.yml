@@ -1,0 +1,83 @@
+# F5 alert rules over the worker's metrics (apps/worker/src/metrics.ts). Config only.
+#
+# Each alert carries `severity` (info, warning, critical: the incident intake maps it) and
+# `component`, which the Alertmanager inhibit rule uses to let a critical alert suppress warnings.
+# Queue age is not here: the supervisor already opens and resolves a queue-age incident per task
+# kind itself (supervisor:queue_age:<kind>), and a second alert would duplicate it.
+groups:
+  - name: f5-durable-execution
+    rules:
+      # The supervisor cannot report its own absence, so the scraper does.
+      - alert: WorkerMetricsDown
+        expr: up{job="saas-worker"} == 0 or absent(up{job="saas-worker"})
+        for: 2m
+        labels:
+          severity: critical
+          component: worker
+        annotations:
+          summary: The worker metrics route has not answered for 2 minutes.
+
+      - alert: NoLiveWorker
+        expr: (sum(saas_worker_nodes{state=~"healthy|degraded"}) or vector(0)) == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: worker
+        annotations:
+          summary: No healthy or degraded worker is registered, so no durable task can run.
+
+      # The supervisor sweep revokes expired leases every tick; stuck tasks that persist mean the
+      # sweep is not running.
+      - alert: DurableTasksStuck
+        expr: saas_durable_tasks_stuck > 0
+        for: 5m
+        labels:
+          severity: critical
+          component: durable-tasks
+        annotations:
+          summary: Running tasks have missed their heartbeats for 5 minutes and were not reclaimed.
+
+      - alert: WorkerQuarantined
+        expr: sum(saas_worker_nodes{state="quarantined"}) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: worker
+        annotations:
+          summary: A worker is quarantined and needs an independent release.
+
+      - alert: DurableTasksDeadLetter
+        expr: saas_durable_tasks_dead_letter > 0
+        for: 15m
+        labels:
+          severity: warning
+          component: durable-tasks
+        annotations:
+          summary: Tasks are in the dead letter state and wait for a replay decision.
+
+      - alert: DurableTasksUnknownOutcome
+        expr: saas_durable_tasks_unknown_outcome > 0
+        for: 15m
+        labels:
+          severity: warning
+          component: durable-tasks
+        annotations:
+          summary: External effects have an unknown outcome and need reconciliation.
+
+      - alert: DurableTasksOverdue
+        expr: saas_durable_tasks_overdue > 0
+        for: 10m
+        labels:
+          severity: warning
+          component: durable-tasks
+        annotations:
+          summary: Unfinished tasks are past their deadline.
+
+      - alert: WorkerResourcePressureHigh
+        expr: max(saas_worker_resource_pressure) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          component: worker
+        annotations:
+          summary: Worker resource pressure has stayed above 90 percent for 10 minutes.

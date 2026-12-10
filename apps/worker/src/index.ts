@@ -59,4 +59,5 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
   }
 }
 export * from './intake.js';
+export * from './metrics.js';
 export * from './tasks.js';

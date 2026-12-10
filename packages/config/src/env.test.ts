@@ -45,6 +45,22 @@ describe('loadConfig', () => {
     expect(describeConfig(open)).toMatchObject({ ALERT_WEBHOOK_TOKEN_SET: true });
   });
 
+  it('keeps the metrics route closed by default and never reports its token', () => {
+    const closed = loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, METRICS_TOKEN: '' });
+    expect(closed.METRICS_TOKEN).toBeUndefined();
+    expect(describeConfig(closed)).toMatchObject({ METRICS_TOKEN_SET: false });
+    const short = expectConfigError(
+      () => loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, METRICS_TOKEN: 'short-metrics-value' }),
+      'METRICS_TOKEN',
+    );
+    expect(short.message).not.toContain('short-metrics-value');
+    const token = 'm'.repeat(31) + 'Q';
+    const open = loadConfig({ ...LOCAL, DATABASE_URL: RUNTIME_URL, METRICS_TOKEN: token });
+    expect(open.METRICS_TOKEN).toBe(token);
+    expect(JSON.stringify(describeConfig(open))).not.toContain(token);
+    expect(describeConfig(open)).toMatchObject({ METRICS_TOKEN_SET: true });
+  });
+
   it('requires APP_ENV explicitly', () => {
     const error = expectConfigError(() => loadConfig({ DATABASE_URL: RUNTIME_URL }), 'APP_ENV');
     expect(error.message).toContain('is required');
