@@ -8,7 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
-### FI-0074 — Always use: AI Mentor, Prompt Fixer, Coding-Skills, Vibe Wise, OpenCode
+### FI-0075 — The plugin list of session 01VhVzN5 is the correct one
+
+- **Received:** 2026-12-10T03:48:15Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering which plugin list applies.
+- **Verbatim:** "Druga sesija: AI Mentor, Vibe Wise, Fastify, 10x Team. Ondje si naknadno pojasnio da se dodaci koriste u svakoj drugoj poruci. Ovo je prava" <!-- english-only: allow verbatim Founder text -->
+- **Decision:** the list recorded by session `01VhVzN5` (AI Mentor, Vibe Wise, Fastify, 10x-Team, used in every second message a session sends) applies. FI-0074 is superseded by this entry.
+- **State in session `014fjc8G` (checked 2026-12-10T03:48Z):** the account lists no enabled plugins; Fastify is available as the locally installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team are not available until the Founder enables them.
+
+### FI-0074 — Always use: AI Mentor, Prompt Fixer, Coding-Skills, Vibe Wise, OpenCode (superseded by FI-0075)
 
 - **Received:** 2026-12-10T03:26:05Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
 - **Verbatim:** "ALWAYS USE: • AI Mentor • Prompt Fixer • Coding-Skills • Vibe Wise • OpenCode"
