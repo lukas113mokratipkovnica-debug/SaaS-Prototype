@@ -92,6 +92,12 @@
     },
     {
       "path": "./intelligence/workforce"
+    },
+    {
+      "path": "./core/provisioning"
+    },
+    {
+      "path": "./core/durable-tasks"
     }
   ]
 }
