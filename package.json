@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc -b --pretty",
+    "typecheck": "tsc -b --pretty && pnpm --filter @saas/web run typecheck",
     "build": "tsc -b",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

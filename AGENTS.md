@@ -6,7 +6,7 @@ Instructions for any AI coding agent working in this repository. Claude Code als
 
 A multi-tenant B2B2C business operating system: organizations (tenants) get isolated workspaces, industry templates, modular business services, and a governed digital workforce (AI assistants that act only through the business API). Specification: `docs/specifications/` (Croatian; summarised in English in `docs/ARCHITECTURE.md`).
 
-**Shared to-do list: `TODO.md` in the repository root. Read it first, take an item before you start, and update it with evidence when you finish.**
+**Shared to-do list: `TODO.md` in the repository root. Read it first, take an item before you start, and update it with evidence when you finish. Quality corner: `docs/qa/` (open findings, gate history, checklists); record every review finding and gate run there.**
 
 **Current phase: F1 Core Foundation (Amendment Phase 01) in progress on a development branch.** The owner issued the Phase 01 directive; later phases start only after the Phase 01 exit gate passes and the Founder approves. Check `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` on the newest branch first (see rule 11).
 
