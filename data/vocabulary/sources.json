@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "en-words-dwyl",
+      "title": "English word list (466,550 words)",
+      "originUrl": "https://raw.githubusercontent.com/dwyl/english-words/master/words.txt",
+      "licenseSpdx": "Unlicense",
+      "licenseVerified": true,
+      "verifiedFrom": "https://raw.githubusercontent.com/dwyl/english-words/master/LICENSE.md",
+      "verifiedOn": "2026-12-10",
+      "sha256": "39a4ead879cc8283de87f2ec58e7b4b340d6caa724db1b52a91dccf2f273c5e7",
+      "language": "en"
+    }
+  ]
+}
