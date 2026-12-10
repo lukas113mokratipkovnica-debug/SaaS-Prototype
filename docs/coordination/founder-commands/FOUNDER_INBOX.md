@@ -8,8 +8,9 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0057 — Retention defaults approved
 
-### FI-0054 — Retention defaults approved
+- **Number:** recorded as FI-0054 in `9a1d321`; FI-0054 was already taken (git scan, `1ab02ad`), so renumbered to FI-0057 (CL-0038). The Founder's text is unchanged.
 
 - **Received:** 2026-12-10T00:45Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to the proposed retention table (TODO.md D-2)
 - **Verbatim:** "Ok"
