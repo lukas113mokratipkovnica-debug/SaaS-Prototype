@@ -8,6 +8,22 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+
+### FI-0069 — Finish everything up to F8 first, then the licence clean-up
+
+- **Received:** 2026-12-10T02:59Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
+- **Verbatim:** "U todo stavi da se zavrsi prvo sve do f8 zatim ukljucujuci micanje licenci" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** priority order: F1–F8 first; after that, the removal of third-party licence texts and credits (FI-0048). If the Founder meant the licence removal to be part of the F1–F8 scope instead, this entry is corrected.
+- **Tasks:** TODO.md priority line and item 6.6.
+
+
+### FI-0068 — AI message log: two years, owners and managers only
+
+- **Received:** 2026-12-10T02:03Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "keep messages 2 years, readable only by the owner and administrators?" (FI-0067).
+- **Verbatim:** "Da" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** retention 2 years (730 days); readers: workspace owners and managers (the managing role in the role model). Built as `app.ai_message_log`.
+- **Tasks:** FI-0067.
+
 ### FI-0068 — Research language and knowledge libraries on a branch named research
 
 - **Received:** 2026-12-10T02:04Z, Claude Code project thread (session `01VhVzN8MG7xJUTHduCekBYr`), directly from the Founder.
