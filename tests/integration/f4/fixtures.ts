@@ -54,7 +54,7 @@ export function envWith(
 }
 
 export function stub(
-  script: (request: ChatRequest) => string,
+  script: (request: ChatRequest) => string | Promise<string>,
   behaviour?: ConstructorParameters<typeof StubProvider>[1],
 ) {
   return new StubProvider(script, behaviour);

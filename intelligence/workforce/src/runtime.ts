@@ -267,7 +267,7 @@ export async function submitTask(
     }
     const { rows: counts } = await tx.query<{ open: number; today: number }>(
       `SELECT count(*) FILTER (WHERE status IN ('queued', 'running', 'awaiting_approval'))::int AS open,
-              count(*) FILTER (WHERE created_at >= date_trunc('day', now()))::int AS today
+              count(*) FILTER (WHERE created_at >= date_trunc('day', now(), 'UTC'))::int AS today
          FROM app.agent_tasks WHERE workspace_id = $1 AND profile_id = $2 AND initiator_user_id = $3`,
       [actor.workspaceId, profile.id, actor.userId],
     );
@@ -321,6 +321,48 @@ interface Run {
 type BudgetRefusal = 'daily_budget_exhausted' | 'member_daily_budget_exhausted';
 
 /**
+ * Tokens left today (UTC) on this assistant, in total and for one member (RR-2): a member may use
+ * at most `memberDailySharePercent` of the daily budget, rounded up so a positive budget always
+ * leaves one token. `running` and `memberRunning` count tasks holding a live lease, so a model call
+ * can take only its slice of what is left while other tasks are in flight.
+ */
+async function budgetLeft(
+  tx: Tx,
+  workspaceId: string,
+  profile: AgentProfile,
+  memberUserId: string,
+): Promise<{ daily: number; member: number; running: number; memberRunning: number }> {
+  const { rows } = await tx.query<{
+    tokens: string | null;
+    mine: string | null;
+    running: string;
+    mine_running: string;
+  }>(
+    `WITH used AS (
+       SELECT sum(l.tokens_in + l.tokens_out) AS tokens,
+              sum(l.tokens_in + l.tokens_out) FILTER (WHERE t.initiator_user_id = $3) AS mine
+         FROM app.ai_usage_ledger l
+         JOIN app.agent_tasks t ON t.workspace_id = l.workspace_id AND t.id = l.task_id
+        WHERE l.workspace_id = $1 AND l.profile_id = $2 AND l.occurred_at >= date_trunc('day', now(), 'UTC')
+     ), live AS (
+       SELECT count(*) AS running, count(*) FILTER (WHERE initiator_user_id = $3) AS mine_running
+         FROM app.agent_tasks
+        WHERE workspace_id = $1 AND profile_id = $2 AND status = 'running' AND lease_expires_at > now()
+     )
+     SELECT used.tokens, used.mine, live.running, live.mine_running FROM used, live`,
+    [workspaceId, profile.id, memberUserId],
+  );
+  const row = rows[0];
+  const memberBudget = Math.ceil((profile.dailyTokenBudget * profile.memberDailySharePercent) / 100);
+  return {
+    daily: profile.dailyTokenBudget - Number(row?.tokens ?? 0),
+    member: memberBudget - Number(row?.mine ?? 0),
+    running: Number(row?.running ?? 0),
+    memberRunning: Number(row?.mine_running ?? 0),
+  };
+}
+
+/**
  * Take execution ownership: one atomic conditional update under the profile row lock, so the
  * profile's concurrency limit (default 1 active task per logical agent) holds under concurrent
  * starts. A running task whose lease expired can be taken over; the fencing token increases, so
@@ -349,24 +391,20 @@ export async function acquireLease(
     if (Number(busy[0]?.n ?? 0) >= profile.maxConcurrency) {
       throw conflict('agent_busy', 'this assistant is working on another task; try again shortly');
     }
-    // Today's use of this assistant, in total and by this member's tasks (RR-2): one member may use
-    // at most `memberDailySharePercent` of the daily budget, so nobody can use it up for everyone.
-    const { rows: spent } = await tx.query<{ tokens: string | null; mine: string | null }>(
-      `SELECT sum(l.tokens_in + l.tokens_out) AS tokens,
-              sum(l.tokens_in + l.tokens_out) FILTER (WHERE t.initiator_user_id = $3) AS mine
-         FROM app.ai_usage_ledger l
-         JOIN app.agent_tasks t ON t.workspace_id = l.workspace_id AND t.id = l.task_id
-        WHERE l.workspace_id = $1 AND l.profile_id = $2 AND l.occurred_at >= date_trunc('day', now())`,
-      [actor.workspaceId, profile.id, actor.userId],
+    // The cheap early refusal; each model call is bounded again by what is left (runConversation).
+    // A resume after approval runs the approved tool without a model call, so it is not refused.
+    const left = await budgetLeft(tx, actor.workspaceId, profile, actor.userId);
+    const { rows: approved } = await tx.query(
+      `SELECT 1 FROM app.agent_approvals
+        WHERE workspace_id = $1 AND task_id = $2 AND status = 'approved' AND expires_at > now() LIMIT 1`,
+      [actor.workspaceId, taskId],
     );
-    // Rounded up, so any positive budget leaves every member at least one token.
-    const memberBudget = Math.ceil((profile.dailyTokenBudget * profile.memberDailySharePercent) / 100);
     const exhausted: BudgetRefusal | null =
-      profile.routeClass === 'deterministic'
+      profile.routeClass === 'deterministic' || approved.length > 0
         ? null
-        : Number(spent[0]?.tokens ?? 0) >= profile.dailyTokenBudget
+        : left.daily <= 0
           ? 'daily_budget_exhausted'
-          : Number(spent[0]?.mine ?? 0) >= memberBudget
+          : left.member <= 0
             ? 'member_daily_budget_exhausted'
             : null;
     if (exhausted) {
@@ -993,9 +1031,19 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
   const schema = intentJsonSchema(tools);
 
   for (let step = 0; step < run.profile.maxSteps; step++) {
-    const fresh = await inTaskContext(run, (tx) => lockOwned(tx, run));
+    const { fresh, left } = await inTaskContext(run, async (tx) => {
+      const task = await lockOwned(tx, run);
+      return { fresh: task, left: await budgetLeft(tx, run.access.workspaceId, run.profile, task.initiator_user_id) };
+    });
     if (fresh.deadline_at.getTime() <= Date.now()) return { status: 'failed', errorCode: 'deadline_exceeded' };
-    const remaining = run.profile.maxTokensPerTask - fresh.tokens_used;
+    // RR-2: the call may use the least of what is left for this task, for the assistant today and
+    // for this member today, the last two split across the tasks running now (this one included).
+    const limits: [string, number][] = [
+      ['daily_budget_exhausted', Math.floor(left.daily / Math.max(left.running, 1))],
+      ['member_daily_budget_exhausted', Math.floor(left.member / Math.max(left.memberRunning, 1))],
+      ['token_budget_exhausted', run.profile.maxTokensPerTask - fresh.tokens_used],
+    ];
+    const [binding, remaining] = limits.reduce((least, next) => (next[1] < least[1] ? next : least));
     const completion = await env.gateway.complete(models, {
       messages: run.messages,
       jsonSchema: schema,
@@ -1003,8 +1051,16 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
       remainingTokens: remaining,
       timeoutMs: Math.min(env.modelTimeoutMs ?? 60_000, Math.max(fresh.deadline_at.getTime() - Date.now(), 1)),
     });
-    await inTaskContext(run, async (tx) => {
-      await lockOwned(tx, run);
+    // Spent tokens are recorded even when this run lost the task meanwhile (cancelled or taken over),
+    // so they still count against the budgets (RR2-B); only the task's own state needs the lease.
+    const owns = await inTaskContext(run, async (tx) => {
+      let owned = true;
+      try {
+        await lockOwned(tx, run);
+      } catch (error) {
+        if (!(error instanceof LeaseLostError)) throw error;
+        owned = false;
+      }
       for (const attempt of completion.attempts) {
         const model = env.models.models.find((m) => m.id === attempt.modelId);
         const tokens = attempt.tokensIn + attempt.tokensOut;
@@ -1028,6 +1084,7 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
             attempt.outcome,
           ],
         );
+        if (!owned) continue;
         await tx.query(
           `UPDATE app.agent_tasks SET tokens_used = tokens_used + $3 WHERE workspace_id = $1 AND id = $2`,
           [run.access.workspaceId, run.task.id, tokens],
@@ -1042,11 +1099,13 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
           reason: attempt.outcome === 'ok' ? null : attempt.outcome,
         });
       }
+      return owned;
     });
+    if (!owns) throw new LeaseLostError();
     if (!completion.ok) {
       return {
         status: 'failed',
-        errorCode: completion.reason === 'budget_exhausted' ? 'token_budget_exhausted' : 'model_unavailable',
+        errorCode: completion.reason === 'budget_exhausted' ? binding : 'model_unavailable',
       };
     }
     const intent = parseIntent(completion.response.content);

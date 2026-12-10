@@ -113,7 +113,7 @@ export async function workforceDashboard(env: WorkforceEnv, access: Access): Pro
               max(p.daily_token_budget) AS budget
          FROM app.ai_usage_ledger u
          JOIN app.agent_profiles p ON p.workspace_id = u.workspace_id AND p.id = u.profile_id
-        WHERE u.workspace_id = $1 AND u.occurred_at >= date_trunc('day', now())
+        WHERE u.workspace_id = $1 AND u.occurred_at >= date_trunc('day', now(), 'UTC')
         GROUP BY u.profile_id`,
       [ws],
     );

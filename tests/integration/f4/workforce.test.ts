@@ -36,6 +36,7 @@ import { ensureMyProfile } from '@saas/mod-customer-profiles';
 import { createStockItem, recordMovement } from '@saas/mod-inventory';
 import type { ModuleDeps } from '@saas/module-kernel';
 import { configureOperations, DomainError, setOpeningHours } from '@saas/module-kernel';
+import { withContext } from '@saas/db';
 import { deactivateMember, withWorkspace, WorkspaceAccessDeniedError } from '@saas/tenancy';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Org } from '../f3/fixtures.js';
@@ -704,7 +705,38 @@ describe('budgets, timeouts, fallback constraints and loop limits', () => {
     expect(s.calls).toBe(0);
   });
 
+  // A call is admitted only when its estimate (prompt plus up to `maxOutputTokens`) fits what is left,
+  // so budget tests keep the output small and measure what one conversation costs first.
+  const tight = { maxOutputTokens: 20 };
+  const measureChat = async (e: WorkforceEnv) => {
+    const probe = await createProfile(env.pool, env.tools, access(a, a.owner), {
+      name: `Probe ${randomUUID().slice(0, 6)}`,
+      purpose: 'budget probe',
+      tier: 2,
+      autonomy: 'read_only',
+      visibility: 'shared',
+      allowedTools: [],
+      routeClass: 'chat-small',
+    });
+    const measured = await chat(a, e, a.alice, probe);
+    const [cost] = await readAs<{ tokens: string }>(
+      a.org,
+      `SELECT sum(tokens_in + tokens_out)::text AS tokens FROM app.ai_usage_ledger WHERE task_id = $1`,
+      [measured.id],
+    );
+    const tokens = Number(cost?.tokens);
+    expect(tokens).toBeGreaterThan(0);
+    // Room for one conversation and its output allowance, not for a second one.
+    return tokens + tight.maxOutputTokens + 10;
+  };
+
   it('daily budget exhaustion refuses new work', async () => {
+    const e = envWith(
+      env.deps,
+      runtimePool,
+      stub(() => '{"action":"reply","message":"x"}'),
+      tight,
+    );
     const daily = await createProfile(env.pool, env.tools, access(a, a.owner), {
       name: `Daily ${randomUUID().slice(0, 6)}`,
       purpose: 'daily budget test',
@@ -713,22 +745,13 @@ describe('budgets, timeouts, fallback constraints and loop limits', () => {
       visibility: 'shared',
       allowedTools: [],
       routeClass: 'chat-small',
-      dailyTokenBudget: 1,
+      dailyTokenBudget: await measureChat(e),
+      memberDailySharePercent: 100,
     });
-    const e = envWith(
-      env.deps,
-      runtimePool,
-      stub(() => '{"action":"reply","message":"x"}'),
-    );
     expect((await chat(a, e, a.alice, daily)).status).toBe('succeeded');
-    const { task } = await submitTask(e, access(a, a.alice), {
-      profileId: daily.id,
-      dedupKey: key('d'),
-      kind: 'conversation',
-      input: { message: 'again', locale: 'en' },
-    });
-    await expectCode(runTask(e, access(a, a.alice), task.id), 'daily_budget_exhausted');
-    expect((await getTask(e, access(a, a.alice), task.id)).status).toBe('failed');
+    // What is left cannot fund another call: the next conversation fails before any model call.
+    const again = await chat(a, e, a.bob, daily);
+    expect(again).toMatchObject({ status: 'failed', errorCode: 'daily_budget_exhausted' });
   });
 
   it('one member cannot use up a shared assistant for everyone: each has a share of the daily budget (RR-2)', async () => {
@@ -736,50 +759,103 @@ describe('budgets, timeouts, fallback constraints and loop limits', () => {
       env.deps,
       runtimePool,
       stub(() => '{"action":"reply","message":"x"}'),
+      tight,
     );
-    const shape = {
+    const share = await measureChat(e);
+    // The default share is a quarter: four times the share is the assistant's daily budget.
+    const shared = await createProfile(env.pool, env.tools, access(a, a.owner), {
+      name: `Share ${randomUUID().slice(0, 6)}`,
       purpose: 'member share test',
       tier: 2,
-      autonomy: 'read_only' as const,
-      visibility: 'shared' as const,
+      autonomy: 'read_only',
+      visibility: 'shared',
       allowedTools: [],
       routeClass: 'chat-small',
-    };
-    // Measure what one conversation costs with this stub, so the budgets below do not guess it.
-    const probe = await createProfile(env.pool, env.tools, access(a, a.owner), {
-      ...shape,
-      name: `Probe ${randomUUID().slice(0, 6)}`,
-    });
-    const measured = await chat(a, e, a.alice, probe);
-    const [cost] = await readAs<{ tokens: string }>(
-      a.org,
-      `SELECT sum(tokens_in + tokens_out)::text AS tokens FROM app.ai_usage_ledger WHERE task_id = $1`,
-      [measured.id],
-    );
-    const perChat = Number(cost?.tokens);
-    expect(perChat).toBeGreaterThan(0);
-
-    // Budget for two conversations; the default share is a quarter, so half a conversation each.
-    const shared = await createProfile(env.pool, env.tools, access(a, a.owner), {
-      ...shape,
-      name: `Share ${randomUUID().slice(0, 6)}`,
-      dailyTokenBudget: 2 * perChat,
+      dailyTokenBudget: 4 * share,
+      maxTokensPerTask: 200_000,
     });
     expect(shared.memberDailySharePercent).toBe(25);
     expect((await chat(a, e, a.alice, shared)).status).toBe('succeeded');
-    const { task: again } = await submitTask(e, access(a, a.alice), {
-      profileId: shared.id,
-      dedupKey: key('share'),
-      kind: 'conversation',
-      input: { message: 'again', locale: 'en' },
-    });
-    await expectCode(runTask(e, access(a, a.alice), again.id), 'member_daily_budget_exhausted');
-    expect(await getTask(e, access(a, a.alice), again.id)).toMatchObject({
+    // Alice's second conversation does not fit her share, although the assistant has budget left.
+    expect(await chat(a, e, a.alice, shared)).toMatchObject({
       status: 'failed',
       errorCode: 'member_daily_budget_exhausted',
     });
     // Another member still gets the rest of the assistant's budget.
     expect((await chat(a, e, a.bob, shared)).status).toBe('succeeded');
+    // What Alice spent never exceeds her share.
+    const [spent] = await readAs<{ tokens: string }>(
+      a.org,
+      `SELECT sum(l.tokens_in + l.tokens_out)::text AS tokens
+         FROM app.ai_usage_ledger l JOIN app.agent_tasks t ON t.workspace_id = l.workspace_id AND t.id = l.task_id
+        WHERE l.profile_id = $1 AND t.initiator_user_id = $2`,
+      [shared.id, a.alice.userId],
+    );
+    expect(Number(spent?.tokens)).toBeLessThanOrEqual(share);
+
+    // Once a member has used the whole share, the task is refused before it runs.
+    const { task } = await submitTask(e, access(a, a.alice), {
+      profileId: shared.id,
+      dedupKey: key('share'),
+      kind: 'conversation',
+      input: { message: 'again', locale: 'en' },
+    });
+    await withContext(runtimePool, { tenantId: a.org.tenantId, workspaceId: a.org.workspaceId }, (tx) =>
+      tx.query(
+        `INSERT INTO app.ai_usage_ledger (tenant_id, workspace_id, id, task_id, profile_id, provider, model_id,
+           tokens_in, tokens_out, measured, latency_ms, outcome)
+         VALUES ($1, $2, $3, $4, $5, 'stub', 'fixture', $6, 0, false, 0, 'ok')`,
+        [a.org.tenantId, a.org.workspaceId, randomUUID(), task.id, shared.id, share],
+      ),
+    );
+    await expectCode(runTask(e, access(a, a.alice), task.id), 'member_daily_budget_exhausted');
+    expect(await getTask(e, access(a, a.alice), task.id)).toMatchObject({
+      status: 'failed',
+      errorCode: 'member_daily_budget_exhausted',
+    });
+  });
+
+  it('tokens spent by a call still count when the task is cancelled during the call (RR2-B)', async () => {
+    let started!: () => void;
+    const inFlight = new Promise<void>((resolve) => (started = resolve));
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const e = envWith(
+      env.deps,
+      runtimePool,
+      stub(async () => {
+        started();
+        await released;
+        return '{"action":"reply","message":"late"}';
+      }),
+    );
+    const profile = await createProfile(env.pool, env.tools, access(a, a.owner), {
+      name: `Cancel ${randomUUID().slice(0, 6)}`,
+      purpose: 'cancel during a model call',
+      tier: 2,
+      autonomy: 'read_only',
+      visibility: 'shared',
+      allowedTools: [],
+      routeClass: 'chat-small',
+    });
+    const { task } = await submitTask(e, access(a, a.alice), {
+      profileId: profile.id,
+      dedupKey: key('cancel'),
+      kind: 'conversation',
+      input: { message: 'Hello', locale: 'en' },
+    });
+    const running = runTask(e, access(a, a.alice), task.id);
+    await inFlight;
+    await cancelTask(e, access(a, a.alice), task.id);
+    release();
+    expect((await running).status).toBe('cancelled');
+    const usage = await readAs<{ tokens: number }>(
+      a.org,
+      `SELECT tokens_in + tokens_out AS tokens FROM app.ai_usage_ledger WHERE task_id = $1`,
+      [task.id],
+    );
+    expect(usage).toHaveLength(1);
+    expect(usage[0]?.tokens).toBeGreaterThan(0);
   });
 
   it('accepts a member share between 1 and 100 percent only', async () => {
@@ -1006,8 +1082,14 @@ describe('tenant isolation and dashboards', () => {
 
   it('the dashboard shows recorded state only, for owners only; model availability separates stub from real', async () => {
     const dash = await workforceDashboard(env, access(a, a.owner));
-    // Five fixture assistants plus the tier-2 ones the budget tests created (tiny, daily, probe, share).
-    expect(dash.profiles.map((p) => p.tier).sort()).toEqual([1, 2, 2, 2, 2, 2, 3, 4, 5]);
+    // The five fixture assistants (other tests add their own; this does not depend on their order).
+    const fixtureIds = new Set(Object.values(a.profiles).map((p) => p.id));
+    expect(
+      dash.profiles
+        .filter((p) => fixtureIds.has(p.id))
+        .map((p) => p.tier)
+        .sort(),
+    ).toEqual([1, 2, 3, 4, 5]);
     expect(dash.recentDenials.length).toBeGreaterThan(0);
     expect(dash.usageToday.every((u) => u.measuredTokens === 0)).toBe(true); // stub: estimates only
     expect(Object.values(dash.tasksLast24h).reduce((x, y) => x + y, 0)).toBeGreaterThan(5);
@@ -1209,6 +1291,49 @@ describe('F4 review fixes', () => {
     const refused = await runTask(e, cAccess(c.lead), second.task.id);
     expect(refused).toMatchObject({ status: 'denied', errorCode: 'approver_not_a_member' });
     expect(await auditActions(second.task.id)).toContain('agent.tool_denied');
+  });
+
+  it('an approved action still runs when the budget is used up: resuming makes no model call (RR2-D)', async () => {
+    const proposer = stub((request) =>
+      countTurns(request) === 0
+        ? JSON.stringify({
+            action: 'call_tool',
+            tool: 'tasks.create@1',
+            arguments: { title: `Budget ${randomUUID().slice(0, 8)}`, priority: 'normal', subject: null },
+          })
+        : JSON.stringify({ action: 'reply', message: 'Proposed.' }),
+    );
+    const e = envWith(c.deps, runtimePool, proposer);
+    const profile = await createProfile(e.pool, e.tools, cAccess(c.owner), {
+      name: `Coordinator ${randomUUID().slice(0, 6)}`,
+      purpose: 'Proposes follow-up tasks for the team',
+      tier: 3,
+      autonomy: 'approved_execution',
+      visibility: 'shared',
+      allowedTools: ['tasks.create@1'],
+      routeClass: 'chat-medium',
+    });
+    const { task } = await submitTask(e, cAccess(c.lead), {
+      profileId: profile.id,
+      dedupKey: key('rr2d'),
+      kind: 'conversation',
+      input: { message: 'Plan the follow-up work' },
+    });
+    expect((await runTask(e, cAccess(c.lead), task.id)).status).toBe('awaiting_approval');
+    const [approval] = await listApprovals(e, cAccess(c.lead), task.id);
+    // The owner approves (the F-3 test above removes the manager from this workspace).
+    await decideApproval(e, cAccess(c.owner), { approvalId: approval?.id ?? '', decision: 'approve' });
+    // The assistant's whole daily budget is used up meanwhile.
+    await withContext(runtimePool, { tenantId: c.org.tenantId, workspaceId: c.org.workspaceId }, (tx) =>
+      tx.query(
+        `INSERT INTO app.ai_usage_ledger (tenant_id, workspace_id, id, task_id, profile_id, provider, model_id,
+           tokens_in, tokens_out, measured, latency_ms, outcome)
+         VALUES ($1, $2, $3, $4, $5, 'stub', 'fixture', $6, 0, false, 0, 'ok')`,
+        [c.org.tenantId, c.org.workspaceId, randomUUID(), task.id, profile.id, profile.dailyTokenBudget],
+      ),
+    );
+    const ran = await runTask(e, cAccess(c.lead), task.id);
+    expect(ran).toMatchObject({ status: 'succeeded', result: { executed: 'tasks.create@1' } });
   });
 
   it('F-4: an effecting tool that times out ends the task as unknown; the model gets no retry', async () => {
