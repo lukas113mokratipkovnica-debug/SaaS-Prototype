@@ -9,6 +9,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0086 — The knowledge bot is named "The Knowledge"; CIC is our own code
+
+- **Received:** 2026-12-10T05:40Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "integrate CIC now, and under which name?".
+- **Verbatim:** "Ciji tuđi bot to je druga sesija napisala" · "The Knowledge" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the knowledge bot (TASK-0031, the main bot per FI-0085) is named **The Knowledge**. The CIC starter packages were written by another of our sessions, carry no third-party notice, and are our own code: they may be integrated directly after review and tests, not only read for ideas. Integration follows the approved design (FI-0060: workspace-only, PostgreSQL, no shared cross-client layer), so CIC's "global" scope is not carried over; parts already built in F4 (`app.knowledge_documents`: draft, approve, retire, workspace retrieval, audit) are reused, and only the missing parts are added.
+- **Tasks:** TASK-0031 (knowledge K1), TODO 5.5.
+
 ### FI-0073 — Knowledge bot: collection phase; Founder datasets are labelled "harvested"
 
 - **Received:** 2026-12-10T05:04Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, while handing over datasets for the knowledge bot (CIC starter packages, a UK/US spelling list, a 466,550-word English word list).
