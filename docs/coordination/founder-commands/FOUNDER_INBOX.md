@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0093 — English frequency list for the-knowledge vocabulary work is our own data
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder: an upload `frequency_list.txt`, then the answer to "does it come from another session of ours or an outside source?".
+- **Verbatim:** "Dodaj mi vokabular u kom modelu" · "Da druga sesija ju je kreirala" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the list (53,373 unique lowercase English words with counts) was written by another of our sessions, so it is our own data. It is stored on `the-knowledge` as `training/vocab/english_frequency_list.txt` (`5da7ed5`). It is a word list, not a tokenizer vocabulary; it is a measuring aid for the base tokenizer and input for the bot's search side, not new tokens. The target model is not chosen yet (open question to the Founder).
+- **Tasks:** TASK-0036.
+
 ### FI-0092 — The Founder's own CIC bot ("the-knowledge" v0.3) is moved to branch `the-knowledge` for testing and training
 
 - **Received:** 2026-12-10T06:31Z to 07:11Z, Claude Code session `014fjc8G`, directly from the Founder, with two uploads: `CIC_v0.2_TypeScript_PostgreSQL.zip` (not used) and `the-knowledge-v0.3.zip`.
