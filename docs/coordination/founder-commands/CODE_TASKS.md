@@ -4,6 +4,22 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0037 — Voice layer for the platform assistants
+
+- **Created:** 2026-12-10
+- **Founder instruction:** FI-0097
+- **Assigned agent:** ENGINEER (Claude Code session `014fjc8G`)
+- **Phase:** F4 extension (assistants), branch `voice`
+- **Priority:** P2
+- **Dependencies:** F4 assistant runtime (`intelligence/workforce`), model gateway
+- **Acceptance criteria:** provider-neutral voice turn with bounded input, output and queue, abort and typed failures; no provider names or keys; unit tests; `pnpm run verify` exit 0; providers, routes, consent and review follow in later slices.
+- **Status:** IN_PROGRESS (first slice done)
+- **Progress updates:**
+  - 2026-12-10 ENGINEER (Claude Code) → FOUNDER: slice 1 on `voice` @ `a46fc01`: 15 unit tests, `pnpm run verify` exit 0 (430 tests), `pnpm run build` exit 0. No provider, route or UI yet. Plan and open decisions in `docs/plans/voice/PLAN.md`.
+- **Verified results:** see progress line
+- **Commits / PRs:** `voice` @ `a46fc01`
+- **Claimed paths:** `intelligence/voice/**`, `docs/plans/voice/**`
+
 ### TASK-0036 — The-knowledge bot (CIC v0.3): move to branch `the-knowledge`, test, plan training
 
 - **Created:** 2026-12-10T07:03Z

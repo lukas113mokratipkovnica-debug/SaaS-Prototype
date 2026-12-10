@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0097 — Rework the voice assistant app into the platform
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, with five uploaded files (`agent.py`, `core.py`, `personality.txt`, `README.md`, `requirements.txt`) written by another of our sessions; the Founder then chose "platform voice layer" among the options offered.
+- **Verbatim:** "Dobro. Onda nastavljamo mi dalje sa developmentom nase platforme daj mi prepravi ovu aplikaciju sto mi je dao vas kolega" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the personal Croatian-first assistant (cloud speech and model providers, SQLite memory, keys in `.env`) is not copied; its idea (half-duplex turn: listen, stream the answer, speak phrase by phrase) is implemented as the platform voice layer `intelligence/voice` behind provider-neutral ports, with the answer coming from the platform assistant runtime. Providers, routes and consent are open decisions (`docs/plans/voice/PLAN.md`).
+- **Tasks:** TASK-0037.
+
 ### FI-0096 — The knowledge to be sold is written by the Founder and by our other sessions
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering "who writes the knowledge: you, other sessions, or outside sources?".
