@@ -53,6 +53,9 @@ importers:
       '@saas/intel-workforce':
         specifier: workspace:*
         version: link:intelligence/workforce
+      '@saas/learning-evals':
+        specifier: workspace:*
+        version: link:learning/evals
       '@saas/mod-booking':
         specifier: workspace:*
         version: link:modules/booking

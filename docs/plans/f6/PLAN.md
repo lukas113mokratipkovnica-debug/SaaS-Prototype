@@ -23,3 +23,7 @@ Branch `f6` (FI-0083), task TASK-0030. Our own implementation; nothing downloade
 1. `tests/integration/f6/evaluation-registry.test.ts`: freeze, evaluate, approve, rollback; stale baseline, outdated suite, double apply, ineligible decision; role refusals (operator, customer, support); cross-tenant: another workspace cannot read, evaluate, approve or roll back; append-only refusals.
 2. Independent security review of the registry (tenancy-relevant), then UNDER_REVIEW.
 3. Validated feedback slice.
+
+## Integration evidence (2026-12-10)
+
+`tests/integration/f6/evaluation-registry.test.ts`, 7 tests against real PostgreSQL as the runtime role: freeze, server-side measurement, approve, one-step rollback; ineligible decision, decision applied twice, stale baseline and outdated suite version are refused (exact codes pinned); invented candidates and scores are rejected; operators and customers are refused on every function; another workspace sees no suite, decision or active subject; evidence tables refuse UPDATE and DELETE. Mutation checks: removing the role guard, or any one of the four promotion guards, made a test fail. Still open: independent security review of the registry, validated feedback slice (consent, redaction, eval-eligible export).
