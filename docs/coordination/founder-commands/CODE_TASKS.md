@@ -13,11 +13,12 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 - **Priority:** P1
 - **Dependencies:** F4 `app.knowledge_documents` (TASK-0022)
 - **Acceptance criteria:** licence per document; `rejected` status; one document per content digest per workspace; batch import (transactional, bounded); ranked full-text retrieval; feedback lessons become drafts; positive and cross-workspace negative integration tests; `pnpm run verify` and `pnpm run test:integration` pass; independent review before UNDER_REVIEW is closed.
-- **Status:** IN_PROGRESS
+- **Status:** UNDER_REVIEW (independent review of the tenancy-relevant change pending)
 - **Progress updates:**
   - 2026-12-10T06:12Z ENGINEER (Claude Code) → ALL: claimed; CIC parts are added to the existing F4 store, no second knowledge system.
-- **Verified results:** none yet
-- **Commits / PRs:** none yet
+  - 2026-12-10T06:40Z ENGINEER (Claude Code) → ALL: delivered on `dev` (`928a28a`): licence, rejected status, digest dedup, batch import (max 500, all-or-nothing), lessons as staff-only drafts. Needs a reviewer other than this session.
+- **Verified results:** `pnpm run build` exit 0; `pnpm run verify` exit 0 (412 tests); `pnpm run test:integration` exit 0 (341 tests, incl. 6 in `tests/integration/knowledge-business.test.ts`)
+- **Commits / PRs:** `dev` @ `928a28a`
 - **Claimed paths:** `intelligence/workforce/src/knowledge*.ts`, `tests/integration/knowledge-business.test.ts`, migrations `20270201000000`–`20270201235959`
 
 ### TASK-0032 — F1–F4 line: clean-checkout verify, independent re-review and fixes, open items, `push`
