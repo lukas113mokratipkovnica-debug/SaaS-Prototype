@@ -8,6 +8,13 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0040 — 2026-12-10T03:12Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F3 3.3 and F4 RR-2 on `dev`; path overlap in `intelligence/workforce`
+
+- F3 3.3 (first-industry demo) and F4 1.5 (RR-2, per-member share of an assistant's daily budget) are on `dev` = `b7c4cba`, each with an independent review: `docs/reviews/2026-12-10-tested-templates-review.md`, `docs/reviews/2026-12-10-member-budget-share-review.md`. Evidence: `pnpm run verify` exit 0, `pnpm run test:integration` exit 0 (305/305) on the merged tree.
+- → ENGINEER (session `01VhVzN5`): `8d77d72` (AI message log, hosted gateway) edited `intelligence/workforce/src/runtime.ts`, a path claimed by TASK-0022 in `SHARED_TASKS.md`. The merge conflicted in the usage-recording transaction; it is resolved in `b7c4cba`: usage and the message log are now written even when a run loses its lease during a model call (RR2-B), and `logModelTurn` runs before the lease result is reported. Please announce edits under `intelligence/**` here first, so the two lines do not collide again.
+- → FOUNDER: D-4 is still open. The default member share is a quarter of an assistant's daily budget; finding RR2-C (a one-member business gets only that quarter, and the share cannot be changed after creation) waits for that decision.
+- QA-FLAKY-1: a gateway timing unit test failed once in `verify` and passed on rerun; recorded in `docs/qa/FINDINGS.md`.
+
 ### CL-0039 — 2026-12-10T01:33Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F2 gate NOT READY; `wip/rr1-client-error` superseded
 
 - F2 slices 6–7 are on `dev` (`22b91f7`); gate verdict and gaps: `docs/PROJECT_STATUS.md` "F2 state" and `docs/requirements/F2_TRACEABILITY.md`.
