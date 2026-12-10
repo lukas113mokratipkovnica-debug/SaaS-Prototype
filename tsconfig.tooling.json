@@ -88,6 +88,9 @@
       "path": "./intelligence/gateway"
     },
     {
+      "path": "./intelligence/voice"
+    },
+    {
       "path": "./intelligence/tools"
     },
     {

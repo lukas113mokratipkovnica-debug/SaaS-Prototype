@@ -1,0 +1,21 @@
+{
+  "name": "@saas/intel-voice",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Voice layer: half-duplex voice turns over provider-neutral speech ports; the assistant answer comes from the platform runtime",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  }
+}
