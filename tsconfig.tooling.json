@@ -94,6 +94,9 @@
       "path": "./intelligence/workforce"
     },
     {
+      "path": "./intelligence/expansion"
+    },
+    {
       "path": "./core/provisioning"
     },
     {

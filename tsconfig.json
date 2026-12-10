@@ -89,6 +89,9 @@
       "path": "./intelligence/workforce"
     },
     {
+      "path": "./intelligence/expansion"
+    },
+    {
       "path": "./tsconfig.tooling.json"
     },
     {

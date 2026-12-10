@@ -378,6 +378,8 @@ importers:
         specifier: workspace:*
         version: link:../events
 
+  intelligence/expansion: {}
+
   intelligence/gateway:
     dependencies:
       zod:

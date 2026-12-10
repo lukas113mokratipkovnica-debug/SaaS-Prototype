@@ -1,0 +1,21 @@
+{
+  "name": "@saas/intel-expansion",
+  "version": "0.0.0",
+  "private": true,
+  "description": "F7 expansion engine core: bounded retries, loop detection, error classification and canary release policy for governed engineering agents",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  }
+}
