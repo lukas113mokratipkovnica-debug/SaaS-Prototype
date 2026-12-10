@@ -8,6 +8,148 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0052 — Full repository and tooling inventory before any other work
+
+- **Received:** 2026-12-10T00:12:19Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the F2 slice 6 work (FI-0050).
+- **Verbatim:** quoted in full below (taken from the session transcript, not from memory).
+- **Reading (ENGINEER):** read the whole instruction layer, check that the tooling works, run every gate, map packages, migrations and routes, scan for rule violations and the coordination state, write `docs/coordination/REPOSITORY_INVENTORY.md`, push it to `dev`, report in Croatian, then wait for the Founder's decision before any fix.
+- **Tasks:** TASK-0033
+
+```text
+ROLE: ENGINEER (Claude Code), SaaS Prototype. Branch: dev only.
+
+Before any other work, take a full inventory of the repository and of the
+tooling it sets up. Use your tools actively: Bash, Read, Grep, Glob, git, gh api (REST),
+the project agents and skills, and the installed plugins. Do not answer from memory.
+Every claim in your inventory must come from a file you read or a command you ran.
+
+==================================================================
+STEP 0: SYNC
+==================================================================
+1. git fetch origin && git status && git merge --ff-only origin/dev
+2. git branch -r: list every remote branch with its last commit, e.g.
+   git for-each-ref --sort=-committerdate refs/remotes --format='%(refname:short) %(objectname:short) %(committerdate:iso) %(subject)'
+3. Compare origin/main, origin/push and origin/dev (commits ahead/behind for each pair).
+4. Merge origin/claude/coordination into dev, if it has new commits.
+
+==================================================================
+STEP 1: READ THE INSTRUCTION LAYER (in full, not skimmed)
+==================================================================
+Read every one of these files completely:
+- CLAUDE.md, AGENTS.md
+- .claude/rules/*.md (all of them)
+- .claude/settings.json: permissions allow/ask/deny, hooks, and every other key
+- .claude/hooks/*.mjs and .claude/hooks/lib/*: what each hook blocks, asks or injects
+- .claude/agents/*.md: for each agent, its purpose, tools and model, and whether it may write code
+- .claude/skills/*/SKILL.md: for each skill, its trigger, steps and outputs
+- docs/coordination/PROTOCOL.md, docs/coordination/founder-commands/README.md
+- docs/coordination/ENGINEER_OPERATING_NOTES.md
+- the READ FIRST block and the newest sections of docs/HANDOFF.md
+- docs/PROJECT_STATUS.md, docs/ARCHITECTURE.md, docs/DECISIONS.md (ADR list), docs/INTEGRATIONS.md
+Do NOT read the specification PDFs in full. Grep them only for a section you need.
+
+==================================================================
+STEP 2: VERIFY THE TOOLING ACTUALLY WORKS (run it, don't assume)
+==================================================================
+- node .claude/hooks/selftest.mjs and pnpm run test:hooks → record the exit codes and counts.
+- List the skills, agents, plugins and MCP servers that are really available in THIS session.
+  Compare them with what CLAUDE.md says should exist:
+  Context7, fastify-backend-skills, securitymaxxing, claude-security, megapowers, Playwright.
+  Mark each one AVAILABLE, MISSING or NOT CHECKED.
+- Check that the guard hooks fire. Run one harmless command each hook should
+  block or ask about (e.g. a dry `git push --force --dry-run` to a non-existent remote,
+  or reading a fake .env path). Do NOT run anything destructive. Record what happened.
+- pnpm install --frozen-lockfile, pnpm run build, pnpm run verify,
+  pnpm run check:deps, pnpm run check:language → record each exit code and count.
+- Integration tests: start local PostgreSQL 16 (service postgresql start). Use throwaway
+  local DB URLs in your scratchpad (never read .env), then run pnpm run db:migrate
+  and pnpm run test:integration → record the exit code and counts.
+
+==================================================================
+STEP 3: SCAN THE CODE
+==================================================================
+- Map every workspace package (apps/*, core/*, packages/*, modules/*, intelligence/*):
+  its name, purpose, main exports, dependencies on other @saas packages, test files and test count.
+- Map database/migrations: each migration, the tables it creates, whether RLS is enabled
+  AND forced, and its grants. Flag any tenant table without FORCE RLS or without
+  composite keys/FKs.
+- Map apps/api/src/app.ts: every route with its method, path, auth, permission,
+  idempotency, rate class, contract schema and test. Flag any route without a negative test.
+- Compare the module catalog (docs/product/module-catalog.md) with the code: every
+  status must match the evidence.
+- Look for rule violations:
+  - non-English text (pnpm run check:language);
+  - third-party credits, notices or copied code (FI-0048);
+  - third-party names in user-facing text (FI-0031);
+  - unpinned dependencies;
+  - hard-coded module or industry counts;
+  - secrets or .env content in git (git grep for key-like patterns; never print a real secret).
+- Run the project skill /full-diagnostics, and record its result.
+
+==================================================================
+STEP 4: SCAN THE COORDINATION STATE
+==================================================================
+- On origin/claude/coordination, list:
+  - every task in CODE_TASKS.md with its status, owner and claimed paths;
+  - the open entries in FOUNDER_INBOX.md and FOUNDER_DECISIONS.md;
+  - the last 10 entries of COMMUNICATION_LOG.md.
+- Flag:
+  - stale claims (claimed paths with no commits for 24h);
+  - two tasks claiming the same path;
+  - tasks marked COMPLETED without evidence.
+- gh api: list the open PRs and issues on the repository, and any comments from the Founder.
+
+==================================================================
+STEP 5: WRITE THE INVENTORY (no code changes in this task)
+==================================================================
+Write docs/coordination/REPOSITORY_INVENTORY.md in English:
+1. Branches and sync state.
+2. Instruction layer: the rules, settings, hooks, agents and skills, one line each,
+   with the file path.
+3. Tooling check: a table with columns tool/skill/agent/plugin → AVAILABLE / MISSING /
+   NOT CHECKED, plus evidence.
+4. Gates: each command, exit code and count.
+5. Code map: packages, migrations, routes (as tables).
+6. Findings: every rule violation or gap, with file:line, a severity
+   (critical/high/medium/low/info), and a suggested fix. Do NOT fix them in this task.
+7. Coordination state: tasks, claims, open Founder questions, conflicts.
+8. Recommended next steps, in priority order.
+
+Commit it ("Add the repository and tooling inventory"). The body lists the gates with
+their exit codes. Push to dev.
+Add a progress line on claude/coordination:
+"ENGINEER (Claude Code) → ALL: repository inventory written, <commit>, <gates>".
+
+==================================================================
+RULES DURING THE SCAN
+==================================================================
+- Read-only for code: change no source files, migrations or configuration.
+  The only new file is the inventory.
+- Never read or print .env, keys or tokens.
+- Never push to main. Never force-push.
+- Never fabricate results. Use PASSED, FAILED, NOT RUN or BLOCKED.
+- Spawn agents only where they add value (e.g. one Explore agent for a broad search).
+  Never run several in parallel on the same files.
+
+==================================================================
+REPORT TO THE FOUNDER (Croatian, short)
+==================================================================
+- What works and what does not (tools, skills, hooks, gates).
+- The top 5 findings, with their severity.
+- Conflicts in coordination.
+- What you recommend doing first.
+Then wait for the Founder's decision before starting any fixes.
+```
+
+### FI-0051 — F1–F4 go to `push` if they are ready (recorded late)
+
+- **Received:** 2026-12-09T22:36:33Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. Recorded late (2026-12-10T00:30Z) by the inventory (FI-0052), which found it missing; the exact time comes from the session transcript.
+- **Verbatim:** "F1 -f4 moraju biti u push ako su spremni" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** promote F1–F4 to `push` when they are ready. The session fast-forwarded `dev` and `push` to `a25c721` at about 22:37Z after the gates and CI passed, but before the independent re-review of the review fixes. That re-review (`58e315c`) then found RR-1 (medium) and three incomplete fixes. See finding F-02 in `docs/coordination/REPOSITORY_INVENTORY.md`.
+- **Tasks:** TASK-0032 (task D: the next `push` move waits for the RR-1 fix and its review)
+
+---
+
 ### FI-0050 — This session switches to F2 slices 6–7, starting from the WIP branch
 
 - **Received:** 2026-12-10, about 00:00Z (exact time not recorded), Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder. It interrupted the FI-0049 work. The session asked whether to stay on F1–F4 or switch, and the Founder answered with STEP 0b.
