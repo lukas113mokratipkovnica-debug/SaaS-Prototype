@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0100 — Finish the F5 and F6 items, then a mini test of F1 to F6
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering the F5, F6 and F7 report.
+- **Verbatim:** "Prvo zavrsi ovo dvoje, onda otvori mini test za f1 - f6 i vidi kako se ponasa i sta se desava" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** close the open F5 and F6 items that can be built now, then run one end-to-end scenario across F1 to F6 and report what the platform does. F7 waits.
+- **Tasks:** TASK-0025, TASK-0030.
+
 ### FI-0099 — Order of work: F5, then F6, then a description of F7
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, after the `mod.voice` manifest draft.
