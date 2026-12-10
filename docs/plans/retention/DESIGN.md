@@ -66,3 +66,39 @@ Unit: the receipt TTL constant is 30 days.
 ## 6. Delivery
 
 One additive migration (policies, functions, the trigger change, grants), the TTL change, the worker job, and the tests. Then an independent `security-auditor` review before the task is marked done.
+
+## 7. Changes after the independent review (2026-12-10, `docs/reviews/2026-12-10-retention-design-review.md`)
+
+Verdict: APPROVE WITH CHANGES. These changes replace the parts of sections 2–4 that conflict with them.
+
+- **R-F1 (evidence row):** add `FOR INSERT TO app_migrator WITH CHECK (event_type = 'retention.purge' AND user_id IS NULL)` on `security_events`.
+- **R-F2 (DELETE needs visibility):** for each purged table, add a `FOR SELECT TO app_migrator` policy with the same expiry predicate as the `FOR DELETE` policy. For `agent_tasks` redaction, add `FOR SELECT` and `FOR UPDATE ... USING (<expired and finished>) WITH CHECK (<redacted state>)`. Positive tests assert counts greater than zero, so a policy gap cannot pass silently.
+- **R-F3 (narrow bypass):** `app.reject_mutation()` stays unchanged. Add a new `app.reject_mutation_or_retention()` and attach it only to the append-only tables that are purged: `agent_task_steps`, `ai_usage_ledger`, `audit_events`, `security_events`.
+  - It allows only `DELETE`, only when `current_user = 'app_migrator'`, and only when `current_setting('app.retention_purge', true)` equals `TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME`.
+  - Each purge function sets the value with a function-level `SET app.retention_purge = '<schema.table>'`, so it ends when the function returns.
+  - `agent_tasks`, `agent_approvals`, `action_receipts` and `knowledge_documents` have no append-only trigger and need no bypass.
+  - Section 3's claim is corrected: the RLS policies protect against bugs inside the purge functions. They do not limit `app_migrator` in migrations, which owns every object and is trusted.
+- **R-F4 (task period):** change `retain_until` in `intelligence/workforce/src/runtime.ts` from 30 days to 1 year, and key redaction on `retain_until`. Redact only finished tasks (`finished_at IS NOT NULL`); a stuck task is never redacted.
+- **R-F5 (backdated timestamps):** a `BEFORE INSERT` trigger on each purged table forces the timestamp the purge keys on: `created_at`/`occurred_at` = `now()`; for receipts, `expires_at` = `now() + 30 days` at most. The receipt purge also requires `created_at < now() - interval '30 days'`.
+- **R-F6 (task redaction):** add `redacted_at timestamptz NULL`. Redaction sets `input = '{}'`, clears `checkpoint`, `result` and `error` text, and sets `redacted_at`. A shell is deleted only when no step, approval, ledger row or feedback row references it. A test reads every foreign key into `agent_tasks` from `pg_constraint` and fails when the purge does not handle one.
+- **R-F7 (knowledge documents):** audit every change of `retain_until`, and purge a document only 7 days after `retain_until` has passed (grace period).
+- **R-F8 (performance and concurrency):**
+  - add indexes on every expiry column (`security_events.occurred_at`, `audit_events.occurred_at`, `agent_approvals.created_at` and the like);
+  - order batches by the expiry column, and select them `FOR UPDATE SKIP LOCKED`;
+  - each function sets `lock_timeout` and `statement_timeout`;
+  - one job run at a time, under an advisory lock;
+  - a NULL or non-positive `batch` returns 0.
+- **R-F9 (other personal data):** `conversation_messages`, `sessions`, `invitations`, `outbox_events` and `processed_events` are not covered. Founder question D-14 in `TODO.md`. Out of scope until it is answered.
+- **R-F11 (receipt expiry):** after a receipt is purged, retrying the same idempotency key runs the command again. This is the intended contract after 30 days, and it is documented in `core/execution`.
+
+Extra negative tests from the review:
+
+- the runtime or worker sets the setting and then deletes: the delete fails;
+- the migrator with the setting on cannot delete from `order_items` or `conversation_messages`;
+- the setting does not outlive the function within the same transaction;
+- a non-terminal task older than 1 year is not redacted;
+- a backdated insert is overridden;
+- a task with feedback does not break the run;
+- two concurrent runs are safe;
+- a NULL or negative `batch` is handled;
+- `search_path` is pinned in every function.
