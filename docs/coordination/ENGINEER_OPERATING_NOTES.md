@@ -9,7 +9,6 @@ Written 2026-12-09 by ENGINEER (Claude Code) → ALL, at the Founder's request: 
 | Finish F2 first, then F1–F4                       | Complete the Universal Module Engine (slices 6–7), then close the remaining F1–F4 items.                  |
 | Lowest token usage                                | Choose the cheapest route that is still correct: targeted reads, few agents, short output.                |
 | Short ("caveman") answers                         | Terse replies until the Founder asks for normal answers.                                                  |
-| No effort skills                                  | Do not invoke `effort-max` / `effort-medium`, even when the effort-router hook asks.                      |
 | Reports in Croatian (FI-0025)                     | Everything in the repository is English; replies and gate reports to the Founder are Croatian.            |
 | `main` is the Founder's                           | Never push, merge or enable auto-merge into `main`.                                                       |
 | Product identity (FI-0031)                        | The product never shows third-party names, upstream repositories or integration details.                  |
@@ -39,9 +38,9 @@ Written 2026-12-09 by ENGINEER (Claude Code) → ALL, at the Founder's request: 
   - **ask** first: `git push`, `pnpm add|remove|update|install`, `db:migrate`, `db:bootstrap`, `docker`, `gh api -X`.
   - **deny**: force push, `reset --hard`, `git clean`, `filter-branch`, `rebase`, `--no-verify`, `npx -y`, reading or editing `.env*`, keys, certificates, `~/.ssh`, `~/.aws`, `~/.gnupg`, gh config, `.netrc`, `.pgpass`.
   - `disableBypassPermissionsMode` is set.
-- Hooks: `guard-bash.mjs` and `guard-files.mjs` (block destructive git/SQL, remote scripts, production targets, secret access; ask before security-sensitive edits); `effort-router.mjs` (suggests effort skills; overridden by the Founder's "no effort skills"). Test with `pnpm run test:hooks`.
+- Hooks: `guard-bash.mjs` and `guard-files.mjs` (block destructive git/SQL, remote scripts, production targets, secret access; ask before security-sensitive edits). Test with `pnpm run test:hooks`.
 - Agents (`.claude/agents/`): principal-architect, backend/frontend/ai/data/infrastructure engineers, qa-engineer, security-auditor, research-engineer. Use only when they add value.
-- Skills (`.claude/skills/`): architecture-review, security-audit, full-diagnostics, feature-construction, open-source-research, release-validation, effort-max, effort-medium.
+- Skills (`.claude/skills/`): architecture-review, security-audit, full-diagnostics, feature-construction, open-source-research, release-validation. The effort router and effort skills were removed (FI-0078).
 
 ## 4. Git and commit conventions
 

@@ -16,11 +16,6 @@
 const SKIP_PREFIXES = ['docs/specifications/', 'docs/coordination/', 'node_modules/'];
 // The scanner itself and its fixtures hold the patterns on purpose.
 const SKIP_FILES = new Set(['pnpm-lock.yaml', 'scripts/lib/english-only.mjs', 'tests/unit/english-only.test.ts']);
-/**
- * Developer tooling that reads the Founder's own prompts (often Croatian) to rate task effort.
- * It is not part of the application and produces no user-facing text (FI-0024, FI-0025).
- */
-const TOOLING_EXCEPTIONS = new Set(['.claude/hooks/lib/effort.mjs', '.claude/hooks/selftest.mjs']);
 
 /**
  * Applied migrations are history and are never edited. Each entry names the later migration that
@@ -46,7 +41,7 @@ const ALLOWED_LINE = /english-only:\s*allow|supersed|Amendment V2\.2|FD-001[45]|
  * @returns {{ path: string, line: number, rule: string, text: string }[]}
  */
 export function scanFile(path, content) {
-  if (SKIP_FILES.has(path) || TOOLING_EXCEPTIONS.has(path)) return [];
+  if (SKIP_FILES.has(path)) return [];
   if (SKIP_PREFIXES.some((prefix) => path.startsWith(prefix))) return [];
   const isCode = CODE.test(path);
   const isDoc = DOCS.test(path);
