@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+
+### FI-0072 — Mandatory plugins: AI Mentor, Vibe Wise, Fastify, 10x-Team
+
+- **Received:** 2026-12-10T03:41Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder.
+- **Verbatim:** "Ovo stavi i napisi da svaki drugi red koji odgovori nek to * AI Mentor * Vibe Wise * Fastify * 10x Team" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** every session and agent that answers uses these four plugins where they apply. "Fastify" is the installed `fastify-backend-skills` plugin. AI Mentor, Vibe Wise and 10x-Team exist in the plugin directory and are enabled by the Founder on the claude.ai account. Earlier in the same exchange the Founder was shown Prompt Fixer, coding-skills and opencode too; they are not in this list. "svaki drugi red" is read as "every other one that answers"; corrected if the Founder meant otherwise.
+- **Tasks:** CLAUDE.md section "Mandatory plugins".
+
 ### FI-0073 — F5 first
 
 - **Received:** 2026-12-10T03:13:34Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, after the report on F3 3.3 and F4 RR-2.
