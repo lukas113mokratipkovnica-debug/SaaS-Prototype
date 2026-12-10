@@ -3,7 +3,15 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VocabularySource } from '../../scripts/lib/vocabulary.mjs';
-import { importVocabulary, parseBlocklist, selectWords, sha256 } from '../../scripts/lib/vocabulary.mjs';
+import {
+  importSpellingPairs,
+  importVocabulary,
+  parseBlocklist,
+  parseSpellingExclusions,
+  selectSpellingPairs,
+  selectWords,
+  sha256,
+} from '../../scripts/lib/vocabulary.mjs';
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -100,5 +108,64 @@ describe('vocabulary import', () => {
     await expect(runtime.query(`DELETE FROM app.vocabulary`)).rejects.toThrow(
       /permission denied|cannot delete from view/,
     );
+  });
+});
+
+// Spelling pairs need letters only, so the run tag is spelled with letters.
+const ltag = tag.replace(/[0-9]/g, (d) => String.fromCharCode(103 + Number(d)));
+const exclusions = parseSpellingExclusions(
+  JSON.stringify({ pairs: [{ british: 'gauge', american: 'gage', reason: 'American usage is also gauge' }] }),
+);
+
+function pairSource(id: string, file: Buffer, verified = true): VocabularySource {
+  return { ...source(id, file, verified), kind: 'spelling-pairs', title: 'Test spelling pairs' };
+}
+
+describe('spelling pair import', () => {
+  it('trims, lowercases and leaves out excluded, malformed, identical and repeated pairs', () => {
+    const file = Buffer.from(
+      'british,american\r\ncolour ,color \r\nColour,Color\ngauge ,gage \nflyer / flier,flier / flyer\nsame,same\na,b,c\n\n',
+    );
+    const r = selectSpellingPairs(file, blocklist, exclusions);
+    expect(r.pairs).toEqual([{ british: 'colour', american: 'color' }]);
+    expect(r).toMatchObject({ duplicates: 1, excluded: 1, invalid: 3 });
+  });
+
+  it('rejects a file without the expected header and an exclusion without a reason', () => {
+    expect(() => selectSpellingPairs(Buffer.from('uk,us\n'), blocklist, exclusions)).toThrow(/header/);
+    expect(() => parseSpellingExclusions('{"pairs":[{"british":"a","american":"b"}]}')).toThrow(/reason/);
+  });
+
+  it('imports once, never repeats a pair across sources, and the runtime sees verified sources only', async () => {
+    const file = Buffer.from(`british,american\ncolour${ltag},color${ltag}\ntyre${ltag},tire${ltag}\n`);
+    const first = await importSpellingPairs(migrator, pairSource(`test-p-${tag}`, file), file, blocklist, exclusions);
+    expect(first).toMatchObject({ pairs: 2, inserted: 2 });
+    const again = await importSpellingPairs(migrator, pairSource(`test-p-${tag}`, file), file, blocklist, exclusions);
+    expect(again.inserted).toBe(0);
+    const other = Buffer.from(`british,american\nCOLOUR${ltag},Color${ltag}\nharbour${ltag},harbor${ltag}\n`);
+    const second = await importSpellingPairs(
+      migrator,
+      pairSource(`test-q-${tag}`, other, false),
+      other,
+      blocklist,
+      exclusions,
+    );
+    expect(second.inserted).toBe(1);
+    const { rows } = await runtime.query<{ british: string }>(
+      `SELECT british FROM app.vocabulary_spelling WHERE british LIKE $1 ORDER BY british`,
+      [`%${ltag}`],
+    );
+    // harbour comes from the unverified source, so the runtime does not see it.
+    expect(rows.map((r) => r.british)).toEqual([`colour${ltag}`, `tyre${ltag}`]);
+    await expect(runtime.query(`SELECT 1 FROM app.vocabulary_variants LIMIT 1`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('refuses a word list given as spelling pairs and a forged digest', async () => {
+    const file = Buffer.from(`british,american\nfoo${ltag},fu${ltag}\n`);
+    await expect(
+      importSpellingPairs(migrator, source(`test-r-${tag}`, file), file, blocklist, exclusions),
+    ).rejects.toThrow(/not a spelling-pairs source/);
+    const forged = { ...pairSource(`test-r-${tag}`, file), sha256: sha256('other') };
+    await expect(importSpellingPairs(migrator, forged, file, blocklist, exclusions)).rejects.toThrow(/digest/);
   });
 });

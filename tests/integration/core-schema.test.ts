@@ -166,9 +166,10 @@ const REGISTRY_TABLES = [
   'plans',
   'plan_modules',
   'plan_quotas',
-  // Platform vocabulary (FI-0073): shared English words, read through the app.vocabulary view only.
+  // Platform vocabulary (FI-0073): shared English words, read through the app.vocabulary and app.vocabulary_spelling views only.
   'vocabulary_sources',
   'vocabulary_words',
+  'vocabulary_variants',
 ];
 
 describe('schema invariants', () => {

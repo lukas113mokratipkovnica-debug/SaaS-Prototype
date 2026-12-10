@@ -5,7 +5,13 @@
 import { readFileSync } from 'node:fs';
 import { isLoopbackHost } from '@saas/config';
 import pg from 'pg';
-import { checkSource, importVocabulary, parseBlocklist } from './lib/vocabulary.mjs';
+import {
+  checkSource,
+  importSpellingPairs,
+  importVocabulary,
+  parseBlocklist,
+  parseSpellingExclusions,
+} from './lib/vocabulary.mjs';
 
 if (typeof process.loadEnvFile === 'function') {
   try {
@@ -36,7 +42,19 @@ const blocklist = parseBlocklist(readFileSync(new URL('../data/vocabulary/blockl
 const client = new pg.Client({ connectionString: url, application_name: 'vocabulary-import' });
 await client.connect();
 try {
-  const result = await importVocabulary(client, source, readFileSync(file), blocklist);
+  const buffer = readFileSync(file);
+  const result =
+    source.kind === 'spelling-pairs'
+      ? await importSpellingPairs(
+          client,
+          source,
+          buffer,
+          blocklist,
+          parseSpellingExclusions(
+            readFileSync(new URL('../data/vocabulary/spelling-exclusions.json', import.meta.url), 'utf8'),
+          ),
+        )
+      : await importVocabulary(client, source, buffer, blocklist);
   console.log(JSON.stringify(result));
 } catch (error) {
   fail(error instanceof Error ? error.message : 'import failed');

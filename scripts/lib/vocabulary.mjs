@@ -25,6 +25,8 @@ export function checkSource(source) {
   if (typeof licenseVerified !== 'boolean') throw new Error('licenseVerified must be true or false');
   if (typeof digest !== 'string' || !SHA256.test(digest)) throw new Error('invalid sha256');
   if (language !== 'en') throw new Error('only English vocabulary is supported');
+  if (source.kind !== undefined && !['words', 'spelling-pairs'].includes(source.kind))
+    throw new Error('unknown source kind');
   return source;
 }
 
@@ -72,12 +74,34 @@ export function selectWords(buffer, blocklist) {
   return { words: [...words.values()], invalid, blocked, duplicates };
 }
 
+async function upsertSource(client, source, entries, excluded) {
+  await client.query(
+    `INSERT INTO app.vocabulary_sources (id, title, origin_url, license_spdx, license_verified, file_sha256, entries, excluded)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+     ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, origin_url = EXCLUDED.origin_url,
+       license_spdx = EXCLUDED.license_spdx, license_verified = EXCLUDED.license_verified,
+       file_sha256 = EXCLUDED.file_sha256, entries = EXCLUDED.entries, excluded = EXCLUDED.excluded,
+       imported_at = clock_timestamp()`,
+    [
+      source.id,
+      source.title,
+      source.originUrl,
+      source.licenseSpdx,
+      source.licenseVerified,
+      source.sha256,
+      entries,
+      excluded,
+    ],
+  );
+}
+
 /**
  * Import one source with a connected migration-role client. Refuses a file whose digest differs
  * from the manifest. Re-running with the same file changes nothing.
  */
 export async function importVocabulary(client, source, buffer, blocklist) {
   checkSource(source);
+  if ((source.kind ?? 'words') !== 'words') throw new Error(`${source.id} is not a word-list source`);
   const actual = sha256(buffer);
   if (actual !== source.sha256) {
     throw new Error(`file digest ${actual} does not match the manifest for ${source.id}`);
@@ -85,24 +109,7 @@ export async function importVocabulary(client, source, buffer, blocklist) {
   const { words, invalid, blocked, duplicates } = selectWords(buffer, blocklist);
   await client.query('BEGIN');
   try {
-    await client.query(
-      `INSERT INTO app.vocabulary_sources (id, title, origin_url, license_spdx, license_verified, file_sha256, entries, excluded)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-       ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, origin_url = EXCLUDED.origin_url,
-         license_spdx = EXCLUDED.license_spdx, license_verified = EXCLUDED.license_verified,
-         file_sha256 = EXCLUDED.file_sha256, entries = EXCLUDED.entries, excluded = EXCLUDED.excluded,
-         imported_at = clock_timestamp()`,
-      [
-        source.id,
-        source.title,
-        source.originUrl,
-        source.licenseSpdx,
-        source.licenseVerified,
-        source.sha256,
-        words.length,
-        invalid + blocked + duplicates,
-      ],
-    );
+    await upsertSource(client, source, words.length, invalid + blocked + duplicates);
     let inserted = 0;
     for (let i = 0; i < words.length; i += BATCH) {
       const result = await client.query(
@@ -115,6 +122,98 @@ export async function importVocabulary(client, source, buffer, blocklist) {
     }
     await client.query('COMMIT');
     return { source: source.id, words: words.length, inserted, invalid, blocked, duplicates };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  }
+}
+
+const VARIANT = /^[a-z][a-z'-]{0,99}$/;
+
+/** Parse a spelling exclusion list: `{pairs: [{british, american, reason}]}`. */
+export function parseSpellingExclusions(text) {
+  const data = JSON.parse(text);
+  if (!Array.isArray(data?.pairs)) throw new Error('spelling exclusions must list pairs');
+  const keys = new Set();
+  for (const p of data.pairs) {
+    if (typeof p?.british !== 'string' || typeof p?.american !== 'string') throw new Error('invalid exclusion pair');
+    if (typeof p.reason !== 'string' || p.reason.length < 3) throw new Error('every exclusion needs a reason');
+    keys.add(`${p.british.trim().toLowerCase()}\u0000${p.american.trim().toLowerCase()}`);
+  }
+  return keys;
+}
+
+/**
+ * British/American pairs from a CSV with the header `british,american`. Fields are trimmed and
+ * lowercased; excluded, blocklisted, malformed, identical and repeated pairs are left out.
+ */
+export function selectSpellingPairs(buffer, blocklist, exclusions) {
+  const lines = buffer
+    .toString('utf8')
+    .split('\n')
+    .map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l));
+  if (lines[0]?.trim().toLowerCase() !== 'british,american') throw new Error('expected the header british,american');
+  const pairs = new Map();
+  let invalid = 0;
+  let excluded = 0;
+  let blocked = 0;
+  let duplicates = 0;
+  for (const line of lines.slice(1)) {
+    if (line.trim() === '') continue;
+    const fields = line.split(',');
+    if (fields.length !== 2) {
+      invalid++;
+      continue;
+    }
+    const british = fields[0].trim().toLowerCase();
+    const american = fields[1].trim().toLowerCase();
+    const key = `${british}\u0000${american}`;
+    if (exclusions.has(key)) {
+      excluded++;
+      continue;
+    }
+    if (!VARIANT.test(british) || !VARIANT.test(american) || british === american) {
+      invalid++;
+      continue;
+    }
+    if (blocklist.has(sha256(british)) || blocklist.has(sha256(american))) {
+      blocked++;
+      continue;
+    }
+    if (pairs.has(key)) duplicates++;
+    else pairs.set(key, { british, american });
+  }
+  return { pairs: [...pairs.values()], invalid, excluded, blocked, duplicates };
+}
+
+/** Import a spelling-pairs source; same digest check and idempotency as importVocabulary. */
+export async function importSpellingPairs(client, source, buffer, blocklist, exclusions) {
+  checkSource(source);
+  if (source.kind !== 'spelling-pairs') throw new Error(`${source.id} is not a spelling-pairs source`);
+  const actual = sha256(buffer);
+  if (actual !== source.sha256) {
+    throw new Error(`file digest ${actual} does not match the manifest for ${source.id}`);
+  }
+  const { pairs, invalid, excluded, blocked, duplicates } = selectSpellingPairs(buffer, blocklist, exclusions);
+  await client.query('BEGIN');
+  try {
+    await upsertSource(client, source, pairs.length, invalid + excluded + blocked + duplicates);
+    const result = await client.query(
+      `INSERT INTO app.vocabulary_variants (language, british, american, source_id)
+       SELECT 'en', b, a, $3 FROM unnest($1::text[], $2::text[]) AS p(b, a)
+       ON CONFLICT DO NOTHING`,
+      [pairs.map((p) => p.british), pairs.map((p) => p.american), source.id],
+    );
+    await client.query('COMMIT');
+    return {
+      source: source.id,
+      pairs: pairs.length,
+      inserted: result.rowCount ?? 0,
+      invalid,
+      excluded,
+      blocked,
+      duplicates,
+    };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;

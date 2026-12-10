@@ -6,6 +6,9 @@ export interface VocabularySource {
   licenseVerified: boolean;
   sha256: string;
   language: 'en';
+  kind?: 'words' | 'spelling-pairs';
+  harvested?: boolean;
+  note?: string;
   verifiedFrom?: string;
   verifiedOn?: string;
 }
@@ -33,3 +36,31 @@ export function importVocabulary(
   buffer: Buffer,
   blocklist: Set<string>,
 ): Promise<ImportResult>;
+export interface SpellingImportResult {
+  source: string;
+  pairs: number;
+  inserted: number;
+  invalid: number;
+  excluded: number;
+  blocked: number;
+  duplicates: number;
+}
+export function parseSpellingExclusions(text: string): Set<string>;
+export function selectSpellingPairs(
+  buffer: Buffer,
+  blocklist: Set<string>,
+  exclusions: Set<string>,
+): {
+  pairs: { british: string; american: string }[];
+  invalid: number;
+  excluded: number;
+  blocked: number;
+  duplicates: number;
+};
+export function importSpellingPairs(
+  client: QueryClient,
+  source: VocabularySource,
+  buffer: Buffer,
+  blocklist: Set<string>,
+  exclusions: Set<string>,
+): Promise<SpellingImportResult>;
