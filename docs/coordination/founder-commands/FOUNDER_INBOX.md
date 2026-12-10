@@ -9,6 +9,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0090 — "How math works in plain English" is our own text for the general knowledge layer
+
+- **Received:** 2026-12-10T06:55Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder: an upload `How_Math_Works_in_Plain_English.txt`, then the answer to "who wrote it: another session or an outside source?".
+- **Verbatim:** "Druga sesija da" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the guide was written by another of our sessions, so it is our own text and its source is marked verified. It goes into the general knowledge layer (FI-0089) as 11 sections in the new platform table `app.general_knowledge`, readable by the runtime through `app.general_knowledge_verified`. Its worked examples were checked by calculation.
+- **Tasks:** The Knowledge general layer (TODO 5.5).
+
 ### FI-0089 — The Knowledge has two layers: general knowledge (shared) and business knowledge (per workspace)
 
 - **Received:** 2026-12-10T06:10Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "may The Knowledge be split into general knowledge, shared by all, and business knowledge, strictly separated per business?".
