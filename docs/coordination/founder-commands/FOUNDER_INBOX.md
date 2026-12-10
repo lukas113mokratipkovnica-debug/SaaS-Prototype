@@ -8,6 +8,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+
+### FI-0073 — Knowledge bot: collection phase; Founder datasets are labelled "harvested"
+
+- **Received:** 2026-12-10T05:04Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, while handing over datasets for the knowledge bot (CIC starter packages, a UK/US spelling list, a 466,550-word English word list).
+- **Verbatim:** "Ovaj bot se bi samo hranio informacijama jedno vrijeme" · "Ja imam sve" · "Ako kazem da je to random" · "Napisi harvested" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the knowledge bot first only collects; it answers no customers yet. Datasets the Founder supplies without a named origin get source "harvested" and licence "unverified". They may be used for internal development and tests. They enter the product only once the ENGINEER has identified the origin and a licence that allows use (the word list is very likely dwyl/english-words, Unlicense: to verify at the source). Offensive entries are removed before use. The name of the bot is still open.
+- **Tasks:** knowledge K1 (collection, provenance, review), TODO section 5.
+
 ### FI-0085 — The knowledge engine will be the main bot; continue F6
 
 - **Received:** 2026-12-10T04:31:33Z, 04:31:46Z and 04:32:27Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder, answering "record gVisor as an F7 candidate and continue F6 on `f6`?".
