@@ -5,7 +5,7 @@
 // (docs/product/module-catalog.md). The domain workflows themselves are covered by the other F3
 // tests, which use the fixture gate.
 // SYNTHETIC TEST DATA ONLY. Requires a bootstrapped and migrated PostgreSQL (docs/HANDOFF.md).
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import type { WorkspaceActor } from '@saas/authorization';
 import { withContext } from '@saas/db';
@@ -22,6 +22,7 @@ import { CATALOG } from '@saas/module-catalog';
 import type { ModuleDeps } from '@saas/module-kernel';
 import { configureOperations, DomainError } from '@saas/module-kernel';
 import { installModules, ModuleError, productionEntitlementGate, syncRegistry, transitionModule } from '@saas/modules';
+import { ProvisioningError, provisionWorkspace } from '@saas/provisioning';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Org } from './fixtures.js';
 import { ALL_MODULES, DEFAULT_SETTINGS, meta, readAs, resolveActor, runtimePool, seedOrg } from './fixtures.js';
@@ -248,5 +249,56 @@ describe('the real F3 catalog under the production entitlement gate', () => {
     for (const [module, probe] of Object.entries(probes)) {
       expect(await probe(otherOwner), module).toEqual([]);
     }
+  });
+
+  it('a pilot tenant provisions a workspace from each demo template, end to end, with its real modules active', async () => {
+    const pilot = await seedOrg(`f3l-d-${tag}`, { owner: 'owner' });
+    await subscribe(pilot, pilotPlan);
+    for (const template of CATALOG.templates as { id: string; version: string; modules: { module: string }[] }[]) {
+      const workspaceId = randomUUID();
+      const result = await provisionWorkspace(runtimePool, {
+        tenantId: pilot.tenantId,
+        workspaceId,
+        ownerUserId: pilot.users.owner?.userId ?? '',
+        slug: template.id.replace('tpl.', ''),
+        name: `Demo ${template.id}`,
+        planKey: pilotPlan,
+        templateId: template.id,
+        templateVersion: template.version,
+        correlationId: `corr-f3l-demo-${template.id}`,
+      });
+      expect(result.status, template.id).toBe('succeeded');
+      const installed = await withContext(runtimePool, { tenantId: pilot.tenantId, workspaceId }, async (tx) => {
+        const { rows } = await tx.query<{ module_id: string; status: string }>(
+          `SELECT module_id, status FROM app.module_installations ORDER BY module_id`,
+        );
+        return rows;
+      });
+      expect(installed.map((r) => r.module_id).sort(), template.id).toEqual(
+        template.modules.map((m) => m.module).sort(),
+      );
+      expect(
+        installed.every((r) => r.status === 'active'),
+        template.id,
+      ).toBe(true);
+    }
+  });
+
+  it('a tenant on a stable plan cannot provision a tested template', async () => {
+    const stable = await seedOrg(`f3l-e-${tag}`, { owner: 'owner' });
+    await subscribe(stable, stablePlan);
+    const refused = await provisionWorkspace(runtimePool, {
+      tenantId: stable.tenantId,
+      workspaceId: randomUUID(),
+      ownerUserId: stable.users.owner?.userId ?? '',
+      slug: 'shop',
+      name: 'Shop',
+      planKey: stablePlan,
+      templateId: 'tpl.small-retail',
+      templateVersion: '0.1.0',
+      correlationId: 'corr-f3l-stable-template',
+    }).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ProvisioningError);
+    expect((refused as ProvisioningError).code).toBe('template_not_available');
   });
 });

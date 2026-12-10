@@ -2,6 +2,19 @@
 
 Run date: 2026-12-09, cloud session (Ubuntu 24.04, Node 22.23.5, pnpm 10.28.0, PostgreSQL 16.15). Every row comes from a command executed in that session; exit codes are quoted. Status vocabulary: PASSED / FAILED / NOT RUN / BLOCKED.
 
+## F3 first-industry demo from the real templates (2026-12-10, `dev`, TODO 3.3)
+
+Session `014fjc8G`, local PostgreSQL 16. The two demo templates (`tpl.appointment-services`, `tpl.small-retail`) are `tested`, so they follow the module rule: provisioning and the offers route accept them only for a tenant with an active subscription to a platform-assigned pre-release plan.
+
+| Check                                                                                                                                                                                                                                     | Command                                                                                     | Result                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A pilot tenant provisions a workspace from each demo template, end to end, and every template module is active; a tenant on a stable plan gets `template_not_available`                                                                   | `pnpm exec vitest run --project integration tests/integration/f3/catalog-lifecycle.test.ts` | PASSED 7/7. Before the provisioning change the pilot test FAILED (`template_not_available`: only `available` was accepted) |
+| Offers list `tested` templates only under an active pre-release subscription: not to a stable-plan tenant, not to a tenant without a subscription, not under a suspended pre-release subscription; `proposed` templates are never offered | `pnpm exec vitest run --project integration tests/integration/api-http.test.ts`             | PASSED 43/43. Mutation check: forcing the pre-release flag to true made both offers tests FAIL; code restored              |
+| Full integration suite                                                                                                                                                                                                                    | `pnpm run test:integration`                                                                 | PASSED 296/296, exit 0 (before the lint fix; the affected files were re-run after it: 124/124)                             |
+| Fast gates                                                                                                                                                                                                                                | `pnpm run verify`                                                                           | PASSED, exit 0                                                                                                             |
+
+Limits: the demo runs at the service and API level; the shell has no screens for the F3 modules yet (TODO 3.1). The provisioning and offers rule change is security-relevant and needs an independent review.
+
 ## F3 modules to `tested` (2026-12-10, `dev`, TODO 3.2)
 
 Session `014fjc8G`, local PostgreSQL 16. Evidence that the eight F3 modules (`mod.customer-profiles`, `mod.digital-catalogue`, `mod.stock-management`, `mod.orders`, `mod.reservations`, `mod.employees`, `mod.task-management`, `mod.web-chat`) meet the `tested` row of `docs/product/module-catalog.md`.

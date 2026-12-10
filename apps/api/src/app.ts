@@ -739,7 +739,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
    * Onboarding offers for one tenant the caller owns (others get 403). Plans follow the provisioning
    * rules: once the tenant has a subscription only its plan can be used; before that, every plan a
    * tenant may select itself, never a platform-assigned pre-release plan. Templates are the newest
-   * available version of each, with the modules they require.
+   * offered version of each, with the modules they require: `available` ones for every owner, and
+   * `tested` ones as well under an active pre-release subscription (the provisioning rule).
    */
   app.get('/v1/catalog/offers', async (request, reply) => {
     const a = await auth(request);
@@ -756,12 +757,16 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         )
       ).rows[0];
       // An inactive subscription offers nothing: provisioning would refuse it (subscription_inactive).
-      const plans = await tx.query<{ key: string; name: string }>(
+      const plans = await tx.query<{ key: string; name: string; pre_release_allowed: boolean }>(
         sub
-          ? `SELECT key, name FROM app.plans WHERE key = $1 AND $2 = 'active'`
-          : `SELECT key, name FROM app.plans WHERE NOT pre_release_allowed ORDER BY key`,
+          ? `SELECT key, name, pre_release_allowed FROM app.plans WHERE key = $1 AND $2 = 'active'`
+          : `SELECT key, name, pre_release_allowed FROM app.plans WHERE NOT pre_release_allowed ORDER BY key`,
         sub ? [sub.plan_key, sub.status] : [],
       );
+      // Provisioning's rule: `tested` templates only under an active, platform-assigned
+      // pre-release subscription. A tenant without a subscription never sees them.
+      const preRelease = sub !== undefined && plans.rows.length === 1 && plans.rows[0]?.pre_release_allowed === true;
+      const offered = `(tv.status = 'available' OR (tv.status = 'tested' AND $1::boolean))`;
       const planKeys = plans.rows.map((p) => p.key);
       const planModules = await tx.query<{ plan_key: string; module_id: string }>(
         `SELECT plan_key, module_id FROM app.plan_modules WHERE plan_key = ANY($1::text[]) ORDER BY module_id`,
@@ -772,7 +777,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         [planKeys],
       );
       const templates = await tx.query<{ template_id: string; version: string; name: string }>(
-        `SELECT template_id, version, name FROM app.template_versions WHERE status = 'available'`,
+        `SELECT tv.template_id, tv.version, tv.name FROM app.template_versions tv WHERE ${offered}`,
+        [preRelease],
       );
       const templateModules = await tx.query<{
         template_id: string;
@@ -783,8 +789,9 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         `SELECT tm.template_id, tm.version, tm.module_id, tm.version_range
            FROM app.template_modules tm
            JOIN app.template_versions tv ON tv.template_id = tm.template_id AND tv.version = tm.version
-          WHERE tv.status = 'available'
+          WHERE ${offered}
           ORDER BY tm.module_id`,
+        [preRelease],
       );
       return { plans: plans.rows, planModules, planQuotas, templates: templates.rows, templateModules };
     });

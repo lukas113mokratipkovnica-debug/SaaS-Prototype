@@ -522,13 +522,6 @@ async function runSteps(pool: DbPool, input: RunContext): Promise<ProvisioningRe
 export async function provisionWorkspace(pool: DbPool, input: ProvisioningInput): Promise<ProvisioningResult> {
   const scope = scopeFor(pool, input);
   await scope(async (tx) => {
-    const template = await tx.query<{ status: string }>(
-      `SELECT status FROM app.template_versions WHERE template_id = $1 AND version = $2`,
-      [input.templateId, input.templateVersion],
-    );
-    if (template.rows[0]?.status !== 'available') {
-      throw new ProvisioningError('template_not_available', 'the template version is not available');
-    }
     const plan = await tx.query<{ pre_release_allowed: boolean }>(
       `SELECT pre_release_allowed FROM app.plans WHERE key = $1`,
       [input.planKey],
@@ -553,6 +546,16 @@ export async function provisionWorkspace(pool: DbPool, input: ProvisioningInput)
     // tenant never selects it for itself (ADR-0020 §7). A pilot tenant keeps using the plan it has.
     if (row.pre_release_allowed && current !== input.planKey) {
       throw new ProvisioningError('plan_not_selectable', 'this plan is assigned by the platform, not selected');
+    }
+    // Templates follow the module rule: `available` for everyone, `tested` only under the
+    // pre-release plan a pilot tenant already holds (checked above), never anything earlier.
+    const template = await tx.query<{ status: string }>(
+      `SELECT status FROM app.template_versions WHERE template_id = $1 AND version = $2`,
+      [input.templateId, input.templateVersion],
+    );
+    const status = template.rows[0]?.status;
+    if (status !== 'available' && !(status === 'tested' && row.pre_release_allowed)) {
+      throw new ProvisioningError('template_not_available', 'the template version is not available');
     }
   });
   try {

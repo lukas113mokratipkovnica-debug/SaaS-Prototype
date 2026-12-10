@@ -1033,6 +1033,7 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
   const pilotPlanKey = `plan-f2${tag}-pilot`;
   const templateId = `tpl.f2${tag}`;
   const draftTemplateId = `tpl.f2draft${tag}`;
+  const pilotTemplateId = `tpl.f2pilot${tag}`;
   let ws: string;
   let admin: User;
 
@@ -1104,6 +1105,8 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
           templates: [
             template,
             { ...structuredClone(template), id: draftTemplateId, name: draftTemplateId, status: 'proposed' },
+            // A tested template is offered only under an active pre-release subscription.
+            { ...structuredClone(template), id: pilotTemplateId, name: pilotTemplateId, status: 'tested' },
           ],
           plans: [
             {
@@ -1241,6 +1244,34 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     expect(open.plans.map((p) => p.planKey)).not.toContain(pilotPlanKey);
     expect(open.templates).toContainEqual(expectedTemplate);
     expect(open.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
+    // Tested templates follow the provisioning rule: never without a pre-release subscription.
+    expect(own.templates.map((t) => t.templateId)).not.toContain(pilotTemplateId);
+    expect(open.templates.map((t) => t.templateId)).not.toContain(pilotTemplateId);
+  });
+
+  it('offers tested templates only to a tenant with an active pre-release subscription', async () => {
+    type Offers = { plans: { planKey: string }[]; templates: { templateId: string }[] };
+    // Only the platform assigns a pre-release plan; here the fixture does it directly.
+    const subscribed = async (label: string, status: 'active' | 'suspended') => {
+      const org = await newOrg(label);
+      await asWorkspace(org, (tx) =>
+        tx.query(`INSERT INTO app.tenant_subscriptions (tenant_id, plan_key, status) VALUES ($1, $2, $3)`, [
+          org.tenantId,
+          pilotPlanKey,
+          status,
+        ]),
+      );
+      return (await call('GET', `/v1/catalog/offers?tenantId=${org.tenantId}`, org.owner)).json<Offers>();
+    };
+    const active = await subscribed('pilot-offers', 'active');
+    expect(active.plans.map((p) => p.planKey)).toEqual([pilotPlanKey]);
+    expect(active.templates.map((t) => t.templateId)).toEqual(expect.arrayContaining([templateId, pilotTemplateId]));
+    expect(active.templates.map((t) => t.templateId)).not.toContain(draftTemplateId);
+
+    // A suspended pre-release subscription offers nothing, tested templates included.
+    const suspended = await subscribed('pilot-suspended', 'suspended');
+    expect(suspended.plans).toEqual([]);
+    expect(suspended.templates.map((t) => t.templateId)).not.toContain(pilotTemplateId);
   });
 
   it('refuses offers to anonymous callers, non-owners and other tenants', async () => {
