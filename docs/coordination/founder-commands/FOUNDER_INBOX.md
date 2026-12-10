@@ -9,6 +9,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0066 — First languages: English, German, Spanish, Romanian, Croatian
+
+- **Received:** 2026-12-10T01:52Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages are offered first?" (FI-0065).
+- **Verbatim:** "Engleski njemacki spanjolski rumunjski hrvatski" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the owner can choose one of five languages at registration: English (`en`, default and fallback), German (`de`), Spanish (`es`), Romanian (`ro`), Croatian (`hr`). Still unanswered: whether staff or end customers may switch language, and the timing (proposals: customers yes, staff no; right after F1–F4, language choice at registration now).
+- **Tasks:** TODO.md D-16 and items 7.1–7.4.
+
+
 ### FI-0065 — The business owner chooses the language at registration
 
 - **Received:** 2026-12-10T01:51Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages first, and when?" (FI-0064).
