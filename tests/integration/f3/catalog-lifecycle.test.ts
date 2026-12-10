@@ -68,11 +68,12 @@ async function refusedCode(promise: Promise<unknown>): Promise<string> {
   throw new Error('expected a refusal, but the call succeeded');
 }
 
-async function subscribe(org: Org, planKey: string): Promise<void> {
+async function subscribe(org: Org, planKey: string, status: 'active' | 'suspended' = 'active'): Promise<void> {
   await withContext(runtimePool, { tenantId: org.tenantId, workspaceId: org.workspaceId }, (tx) =>
-    tx.query(`INSERT INTO app.tenant_subscriptions (tenant_id, plan_key, status) VALUES ($1, $2, 'active')`, [
+    tx.query(`INSERT INTO app.tenant_subscriptions (tenant_id, plan_key, status) VALUES ($1, $2, $3)`, [
       org.tenantId,
       planKey,
+      status,
     ]),
   );
 }
@@ -284,21 +285,58 @@ describe('the real F3 catalog under the production entitlement gate', () => {
     }
   });
 
-  it('a tenant on a stable plan cannot provision a tested template', async () => {
-    const stable = await seedOrg(`f3l-e-${tag}`, { owner: 'owner' });
-    await subscribe(stable, stablePlan);
-    const refused = await provisionWorkspace(runtimePool, {
-      tenantId: stable.tenantId,
-      workspaceId: randomUUID(),
-      ownerUserId: stable.users.owner?.userId ?? '',
-      slug: 'shop',
-      name: 'Shop',
-      planKey: stablePlan,
-      templateId: 'tpl.small-retail',
-      templateVersion: '0.1.0',
-      correlationId: 'corr-f3l-stable-template',
-    }).catch((error: unknown) => error);
-    expect(refused).toBeInstanceOf(ProvisioningError);
-    expect((refused as ProvisioningError).code).toBe('template_not_available');
+  it('refuses a tested template without an active pre-release subscription and writes nothing', async () => {
+    // The refusals below must come from the rule, not from a template that was never registered.
+    const registered = await withContext(migrator, {}, (tx) =>
+      tx.query<{ status: string }>(
+        `SELECT status FROM app.template_versions WHERE template_id = 'tpl.small-retail' AND version = '0.1.0'`,
+      ),
+    );
+    expect(registered.rows.map((r) => r.status)).toEqual(['tested']);
+
+    const cases: { label: string; subscription?: [string, 'active' | 'suspended']; planKey: string; code: string }[] = [
+      // First provisioning: no subscription yet, a self-selectable stable plan.
+      { label: 'none', planKey: stablePlan, code: 'template_not_available' },
+      // A tenant cannot pick a pre-release plan for itself either.
+      { label: 'self-pilot', planKey: pilotPlan, code: 'plan_not_selectable' },
+      { label: 'stable', subscription: [stablePlan, 'active'], planKey: stablePlan, code: 'template_not_available' },
+      { label: 'suspended', subscription: [pilotPlan, 'suspended'], planKey: pilotPlan, code: 'subscription_inactive' },
+      { label: 'mismatch', subscription: [pilotPlan, 'active'], planKey: stablePlan, code: 'plan_mismatch' },
+    ];
+    for (const c of cases) {
+      const tenant = await seedOrg(`f3l-e-${c.label}-${tag}`, { owner: 'owner' });
+      if (c.subscription) await subscribe(tenant, ...c.subscription);
+      const workspaceId = randomUUID();
+      const refused = await provisionWorkspace(runtimePool, {
+        tenantId: tenant.tenantId,
+        workspaceId,
+        ownerUserId: tenant.users.owner?.userId ?? '',
+        slug: 'shop',
+        name: 'Shop',
+        planKey: c.planKey,
+        templateId: 'tpl.small-retail',
+        templateVersion: '0.1.0',
+        correlationId: `corr-f3l-refused-${c.label}`,
+      }).catch((error: unknown) => error);
+      expect(refused, c.label).toBeInstanceOf(ProvisioningError);
+      expect((refused as ProvisioningError).code, c.label).toBe(c.code);
+
+      // Nothing was written: no workspace, no run, and the subscription is unchanged.
+      const written = await withContext(runtimePool, { tenantId: tenant.tenantId, workspaceId }, async (tx) => ({
+        workspaces: (await tx.query(`SELECT 1 FROM app.workspaces WHERE id = $1`, [workspaceId])).rowCount,
+        runs: (await tx.query(`SELECT 1 FROM app.provisioning_runs WHERE workspace_id = $1`, [workspaceId])).rowCount,
+        subscriptions: (
+          await tx.query<{ plan_key: string; status: string }>(
+            `SELECT plan_key, status FROM app.tenant_subscriptions WHERE tenant_id = $1`,
+            [tenant.tenantId],
+          )
+        ).rows.map((r) => [r.plan_key, r.status]),
+      }));
+      expect(written, c.label).toEqual({
+        workspaces: 0,
+        runs: 0,
+        subscriptions: c.subscription ? [c.subscription] : [],
+      });
+    }
   });
 });

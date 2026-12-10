@@ -13,7 +13,9 @@ Session `014fjc8G`, local PostgreSQL 16. The two demo templates (`tpl.appointmen
 | Full integration suite                                                                                                                                                                                                                    | `pnpm run test:integration`                                                                 | PASSED 296/296, exit 0 (before the lint fix; the affected files were re-run after it: 124/124)                             |
 | Fast gates                                                                                                                                                                                                                                | `pnpm run verify`                                                                           | PASSED, exit 0                                                                                                             |
 
-Limits: the demo runs at the service and API level; the shell has no screens for the F3 modules yet (TODO 3.1). The provisioning and offers rule change is security-relevant and needs an independent review.
+Limits: the demo runs at the service and API level; the shell has no screens for the F3 modules yet (TODO 3.1).
+
+Independent review (`docs/reviews/2026-12-10-tested-templates-review.md`): no confirmed vulnerability. Its missing negative tests a, c, d, e and f were added as one test with five cases: no subscription, a tenant picking the pre-release plan itself, a stable subscription, a suspended pre-release subscription and a plan mismatch. Each is refused and writes no workspace, run or subscription change. The template's registration is asserted first, so the test does not depend on test order. `catalog-lifecycle` PASSED 7/7. Mutation check: accepting `tested` without the pre-release plan made it FAIL (`none` case); code restored. Open: TT-F1 and TT-F2 in `docs/qa/FINDINGS.md`.
 
 ## F3 modules to `tested` (2026-12-10, `dev`, TODO 3.2)
 
