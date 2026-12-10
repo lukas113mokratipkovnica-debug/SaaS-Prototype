@@ -52,7 +52,7 @@ describe('first-party catalog', () => {
     const result = resolveModules({
       catalog: all.map((manifest) => ({ manifest })),
       requested: all.map((m) => ({ module: m.identity.id })),
-      activatable: ['in_development'],
+      activatable: ['tested'],
     });
     expect(result.ok ? [] : result.errors).toEqual([]);
     if (result.ok) {
@@ -66,8 +66,8 @@ describe('first-party catalog', () => {
     }
   });
 
-  it('is not offered as available while the modules are in development', () => {
-    for (const m of manifests()) expect(m.identity.status).toBe('in_development');
+  it('is tested, so pre-release only: never activatable where only available modules may run', () => {
+    for (const m of manifests()) expect(m.identity.status).toBe('tested');
     const result = resolveModules({
       catalog: manifests().map((manifest) => ({ manifest })),
       requested: [{ module: 'mod.orders' }],
@@ -151,10 +151,10 @@ describe('first-party demo templates (D-1, FI-0053)', () => {
     for (const t of templates()) for (const i of t.industries) expect(industries.has(i), `${t.id}: ${i}`).toBe(true);
   });
 
-  it('is never ahead of its modules: a template is in development while any module is', () => {
+  it('is never ahead of its modules: a template has the status of its modules', () => {
     const modules = byId();
     for (const t of templates()) {
-      expect(t.status).toBe('in_development');
+      expect(t.status).toBe('tested');
       for (const tm of t.modules)
         expect(modules.get(tm.module)?.identity.status, `${t.id}: ${tm.module}`).toBe(t.status);
     }
@@ -179,7 +179,7 @@ describe('first-party demo templates (D-1, FI-0053)', () => {
       const result = resolveModules({
         catalog: manifests().map((manifest) => ({ manifest })),
         requested: t.modules.map((m) => ({ module: m.module, range: m.range })),
-        activatable: ['in_development'],
+        activatable: ['tested'],
       });
       expect(result.ok ? [] : result.errors, t.id).toEqual([]);
       if (result.ok) {

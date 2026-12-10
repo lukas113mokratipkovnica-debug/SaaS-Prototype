@@ -17,7 +17,7 @@ export const MANIFEST = {
     kind: 'horizontal',
     industries: ['*'],
     provenance: { origin: 'first_party', package: '@saas/mod-customer-profiles', path: 'modules/customers' },
-    status: 'in_development',
+    status: 'tested',
   },
   domain: {
     purpose:
@@ -150,6 +150,7 @@ export const MANIFEST = {
     sensitiveActivation: false,
     securityReview: 'requested',
     testEvidence: [
+      'tests/integration/f3/catalog-lifecycle.test.ts',
       'tests/integration/f3/orders.test.ts',
       'tests/integration/f3/bookings.test.ts',
       'tests/integration/f3/team.test.ts',

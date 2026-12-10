@@ -18,7 +18,7 @@ export const MANIFEST = {
     kind: 'horizontal',
     industries: ['*'],
     provenance: { origin: 'first_party', package: '@saas/mod-booking', path: 'modules/booking' },
-    status: 'in_development',
+    status: 'tested',
   },
   domain: {
     purpose:
@@ -280,6 +280,7 @@ export const MANIFEST = {
     sensitiveActivation: false,
     securityReview: 'requested',
     testEvidence: [
+      'tests/integration/f3/catalog-lifecycle.test.ts',
       'tests/integration/f3/bookings.test.ts',
       'tests/integration/f3/isolation.test.ts',
       'tests/integration/f3/hardening.test.ts',

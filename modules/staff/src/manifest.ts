@@ -18,7 +18,7 @@ export const MANIFEST = {
     kind: 'horizontal',
     industries: ['*'],
     provenance: { origin: 'first_party', package: '@saas/mod-staff', path: 'modules/staff' },
-    status: 'in_development',
+    status: 'tested',
   },
   domain: {
     purpose:
@@ -155,6 +155,10 @@ export const MANIFEST = {
     complianceReview: 'required',
     sensitiveActivation: false,
     securityReview: 'requested',
-    testEvidence: ['tests/integration/f3/team.test.ts', 'tests/integration/f3/hardening.test.ts'],
+    testEvidence: [
+      'tests/integration/f3/catalog-lifecycle.test.ts',
+      'tests/integration/f3/team.test.ts',
+      'tests/integration/f3/hardening.test.ts',
+    ],
   },
 } satisfies ModuleManifestInput;

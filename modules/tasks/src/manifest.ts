@@ -17,7 +17,7 @@ export const MANIFEST = {
     kind: 'horizontal',
     industries: ['*'],
     provenance: { origin: 'first_party', package: '@saas/mod-tasks', path: 'modules/tasks' },
-    status: 'in_development',
+    status: 'tested',
   },
   domain: {
     purpose:
@@ -155,6 +155,7 @@ export const MANIFEST = {
     sensitiveActivation: false,
     securityReview: 'requested',
     testEvidence: [
+      'tests/integration/f3/catalog-lifecycle.test.ts',
       'modules/tasks/src/state.test.ts',
       'tests/integration/f3/team.test.ts',
       'tests/integration/f3/hardening.test.ts',

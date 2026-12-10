@@ -16,12 +16,14 @@ import { MANIFEST as WEBCHAT } from '@saas/mod-webchat';
  * `modules`; no core registry code changes. The catalog has no size limit (ADR-0011).
  *
  * Current content: the taxonomy roots, the capability nodes the eight F3 modules provide, the
- * eight F3 module manifests (status `in_development`: they have code and domain tests, but no
- * install/upgrade/disable/migration/recovery evidence yet), two industry nodes and two demo
- * templates. The Founder left the first industries to the engineers (D-1, FI-0053): appointment-
- * based services and small retail with delivery. A template is never ahead of its modules, so both
- * stay `in_development` and are not offered to tenants until their modules are. There are no
- * plans: prices and limits are a Founder and product decision.
+ * eight F3 module manifests, two industry nodes and two demo templates. The modules are `tested`:
+ * domain tests plus the lifecycle evidence of `tests/integration/f3/catalog-lifecycle.test.ts`
+ * (install, disable keeping data, enable, retire and reinstall, stable-plan refusal, isolation
+ * under the production gate). `tested` is pre-release: only a plan with the pre-release
+ * entitlement may activate them, and tenant discovery never lists them. The Founder left the first
+ * industries to the engineers (D-1, FI-0053): appointment-based services and small retail with
+ * delivery. A template is never ahead of its modules, so both templates are `tested` too. There are
+ * no plans: prices and limits are a Founder and product decision.
  */
 const capability = (key: string, label: string, description: string): TaxonomyNodeInput => ({
   key,
@@ -84,7 +86,7 @@ export const APPOINTMENT_SERVICES: IndustryTemplateInput = {
   description:
     'Bookings of priced services, the team and its roster, customer records, web chat intake and daily tasks.',
   industries: ['industry.services.appointments'],
-  status: 'in_development',
+  status: 'tested',
   modules: [
     use(CUSTOMERS.identity.id),
     // Bookings price services from the catalogue, and the catalogue needs the stock ledger today
@@ -116,7 +118,7 @@ export const SMALL_RETAIL: IndustryTemplateInput = {
   name: 'Small retail with delivery',
   description: 'A product catalogue, stock with a movement ledger, customer orders, customer records and web chat.',
   industries: ['industry.retail.small-shops'],
-  status: 'in_development',
+  status: 'tested',
   modules: [
     use(CUSTOMERS.identity.id),
     use(CATALOGUE.identity.id),
