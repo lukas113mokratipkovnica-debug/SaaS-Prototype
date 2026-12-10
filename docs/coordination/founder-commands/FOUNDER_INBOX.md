@@ -9,6 +9,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0067 — Log every message the AI assistant sends and receives
+
+- **Received:** 2026-12-10T02:01Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, while the first hosted model was being set up.
+- **Verbatim:** "Napravi log za bota da sprema sve poruke." <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** store the full text of every assistant request and answer, per workspace. This reverses the F4 design choice that keeps prompts and customer text out of `agent_task_steps`, so it needs: a workspace-scoped, append-only table with forced RLS; a retention period (open item D-14, proposal 2 years); redaction for erasure requests; read access limited to owners and admins. Open questions to the Founder: the retention period and who may read the log.
+- **Tasks:** TODO.md item 5.x (AI message log), owner `01VhVzN5`, waiting on the two answers.
+
+
 ### FI-0066 — First languages: English, German, Spanish, Romanian, Croatian
 
 - **Received:** 2026-12-10T01:52Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages are offered first?" (FI-0065).
