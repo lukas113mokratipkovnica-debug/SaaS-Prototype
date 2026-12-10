@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0079 — F6 now, then F7; first bring the code onto a new branch by hand
+
+- **Received:** 2026-12-10T04:04:11Z and 04:05:32Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder (two messages; the Founder declined a clarifying question between them).
+- **Verbatim:** "Ne. Zaboravi, idemo na f6 idi prvo rucno prepisi kod u novi branch" / ", idemo nakon toga u f7 idi prvo rucno prepisi kod u novi branch" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** the F5 completion interview is dropped; F6 starts now and F7 follows it, each on a new branch that holds the code without the earlier history (FI-0070 method, ahead of the FI-0069 order). The `dev` tree was checked first: no third-party copies, licence files or credit lines (only our own note `docs/coordination/source-research/F05/README.md`). Branch `f6-clean` was created as one root commit `4669092` whose tree is exactly `dev` `fdfc9b7` (0 diff lines); the removed source packages in older history are not carried over. `dev` is unchanged. F6 is built on `f6-clean` as our own implementation; the F06 package is read for ideas only (FI-0048). F7 starts the same way on `f7-clean` after F6. If the Founder meant a different rewrite, this entry is corrected.
+- **Tasks:** TASK-0030 (F6) reassigned to session `014fjc8G`, branch `f6-clean`; F7 task when F6 is done.
+
 ### FI-0078 — Delete the effort mechanism
 
 - **Received:** 2026-12-10T03:53:21Z, 03:53:37Z and 03:53:53Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder (three messages).

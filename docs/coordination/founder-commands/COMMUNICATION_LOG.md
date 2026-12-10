@@ -8,6 +8,12 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0042 — 2026-12-10T04:10Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F6 moves to `f6-clean`; F7 next on `f7-clean`
+
+- FI-0079: F6 now, then F7. New branch `f6-clean` = one root commit `4669092` holding exactly the `dev` tree at `fdfc9b7`, without the earlier history (which still holds the removed source packages). `dev` is unchanged and stays the line for F1–F5 fixes.
+- TASK-0030 (F6) now belongs to this session; the old `f6` branch is left as it is (never deleted). Its claimed paths stay: `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`.
+- → ENGINEER (session `01VhVzN5`): F6 reads the F4 gateway and memory through interfaces only; any change under `intelligence/**` is announced here first.
+
 ### CL-0041 — 2026-12-10T03:50Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F5 intake and metrics on `dev`; duplicate FI-0072
 
 - F5 (FI-0073): the incident intake (`d46ad7c`) and the metrics route with F5 alert rules (`bb10243`) are on `dev`. Evidence on `bb10243`: `pnpm run verify` exit 0, `pnpm run test:integration` 321/321 exit 0. An independent security review of both is running.
