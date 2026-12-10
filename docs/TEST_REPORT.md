@@ -2,6 +2,16 @@
 
 Run date: 2026-12-09, cloud session (Ubuntu 24.04, Node 22.23.5, pnpm 10.28.0, PostgreSQL 16.15). Every row comes from a command executed in that session; exit codes are quoted. Status vocabulary: PASSED / FAILED / NOT RUN / BLOCKED.
 
+## F4 per-member share of an assistant's daily budget (2026-12-10, `dev`, TODO 1.5, RR-2)
+
+Session `014fjc8G`, local PostgreSQL 16. Migration `20270108231000_f4_member_budget_share.sql` adds `agent_profiles.member_daily_share_percent` (1–100, default 25, the D-4 proposal; no UPDATE grant). `acquireLease` sums today's usage of the assistant in total and by the member's own tasks (ledger joined to `agent_tasks` under RLS) and refuses with `member_daily_budget_exhausted` once the member reaches the share, rounded up so a positive budget always leaves one token. The assistant-wide budget is checked first; deterministic assistants are exempt as before.
+
+| Check                                                                                                                                                                                              | Command                                                                             | Result                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| One member uses its share and is refused; the refused task is `failed` with the code; another member still runs on the same assistant; the default share is 25; shares 0, 101 and 12.5 are invalid | `pnpm exec vitest run --project integration tests/integration/f4/workforce.test.ts` | PASSED 32/32. Mutation check: an unlimited member share made the RR-2 test FAIL; code restored |
+
+Changed existing tests: the booking assistant fixture `t2` sets the share to 100 percent, because the suite drives it through one member far beyond real use (the share has its own test); the dashboard test counts the two extra tier-2 assistants the new test creates. Cross-tenant: a usage row and its task share the assistant's workspace through composite foreign keys, so another workspace's usage cannot reach the sum.
+
 ## F3 first-industry demo from the real templates (2026-12-10, `dev`, TODO 3.3)
 
 Session `014fjc8G`, local PostgreSQL 16. The two demo templates (`tpl.appointment-services`, `tpl.small-retail`) are `tested`, so they follow the module rule: provisioning and the offers route accept them only for a tenant with an active subscription to a platform-assigned pre-release plan.
@@ -13,7 +23,9 @@ Session `014fjc8G`, local PostgreSQL 16. The two demo templates (`tpl.appointmen
 | Full integration suite                                                                                                                                                                                                                    | `pnpm run test:integration`                                                                 | PASSED 296/296, exit 0 (before the lint fix; the affected files were re-run after it: 124/124)                             |
 | Fast gates                                                                                                                                                                                                                                | `pnpm run verify`                                                                           | PASSED, exit 0                                                                                                             |
 
-Limits: the demo runs at the service and API level; the shell has no screens for the F3 modules yet (TODO 3.1). The provisioning and offers rule change is security-relevant and needs an independent review.
+Limits: the demo runs at the service and API level; the shell has no screens for the F3 modules yet (TODO 3.1).
+
+Independent review (`docs/reviews/2026-12-10-tested-templates-review.md`): no confirmed vulnerability. Its missing negative tests a, c, d, e and f were added as one test with five cases: no subscription, a tenant picking the pre-release plan itself, a stable subscription, a suspended pre-release subscription and a plan mismatch. Each is refused and writes no workspace, run or subscription change. The template's registration is asserted first, so the test does not depend on test order. `catalog-lifecycle` PASSED 7/7. Mutation check: accepting `tested` without the pre-release plan made it FAIL (`none` case); code restored. Open: TT-F1 and TT-F2 in `docs/qa/FINDINGS.md`.
 
 ## F3 modules to `tested` (2026-12-10, `dev`, TODO 3.2)
 

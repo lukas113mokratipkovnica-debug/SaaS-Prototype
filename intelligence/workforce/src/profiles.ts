@@ -27,6 +27,8 @@ export const ProfileInputSchema = z
     maxToolCalls: z.number().int().min(0).max(20).default(3),
     maxTokensPerTask: z.number().int().min(0).max(200_000).default(4000),
     dailyTokenBudget: z.number().int().min(0).max(10_000_000).default(50_000),
+    // RR-2 (D-4): the most of the daily budget one member may use per day, in percent.
+    memberDailySharePercent: z.number().int().min(1).max(100).default(25),
     maxConcurrency: z.number().int().min(1).max(8).default(1),
     taskTimeoutMs: z.number().int().min(1000).max(900_000).default(60_000),
     memoryPolicy: z.enum(['task_only', 'workspace_knowledge']).default('task_only'),
@@ -48,6 +50,7 @@ export interface AgentProfile {
   maxToolCalls: number;
   maxTokensPerTask: number;
   dailyTokenBudget: number;
+  memberDailySharePercent: number;
   maxConcurrency: number;
   taskTimeoutMs: number;
   memoryPolicy: 'task_only' | 'workspace_knowledge';
@@ -58,8 +61,8 @@ export interface AgentProfile {
 }
 
 export const PROFILE_COLUMNS = `id, name, purpose, tier, autonomy, visibility, allowed_tools, route_class, max_steps,
-  max_tool_calls, max_tokens_per_task, daily_token_budget, max_concurrency, task_timeout_ms, memory_policy,
-  knowledge_audience, status, policy_version, version`;
+  max_tool_calls, max_tokens_per_task, daily_token_budget, member_daily_share_percent, max_concurrency, task_timeout_ms,
+  memory_policy, knowledge_audience, status, policy_version, version`;
 
 export interface ProfileRow {
   id: string;
@@ -74,6 +77,7 @@ export interface ProfileRow {
   max_tool_calls: number;
   max_tokens_per_task: number;
   daily_token_budget: number;
+  member_daily_share_percent: number;
   max_concurrency: number;
   task_timeout_ms: number;
   memory_policy: AgentProfile['memoryPolicy'];
@@ -97,6 +101,7 @@ export function toProfile(r: ProfileRow): AgentProfile {
     maxToolCalls: r.max_tool_calls,
     maxTokensPerTask: r.max_tokens_per_task,
     dailyTokenBudget: r.daily_token_budget,
+    memberDailySharePercent: r.member_daily_share_percent,
     maxConcurrency: r.max_concurrency,
     taskTimeoutMs: r.task_timeout_ms,
     memoryPolicy: r.memory_policy,
@@ -168,8 +173,9 @@ export async function createProfile(
       await tx.query(
         `INSERT INTO app.agent_profiles (tenant_id, workspace_id, id, name, purpose, tier, autonomy, visibility,
            allowed_tools, route_class, max_steps, max_tool_calls, max_tokens_per_task, daily_token_budget,
-           max_concurrency, task_timeout_ms, memory_policy, knowledge_audience, status, policy_version, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'active',$19,$20)`,
+           member_daily_share_percent, max_concurrency, task_timeout_ms, memory_policy, knowledge_audience, status,
+           policy_version, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,'active',$20,$21)`,
         [
           actor.tenantId,
           actor.workspaceId,
@@ -185,6 +191,7 @@ export async function createProfile(
           input.maxToolCalls,
           input.maxTokensPerTask,
           input.dailyTokenBudget,
+          input.memberDailySharePercent,
           input.maxConcurrency,
           input.taskTimeoutMs,
           input.memoryPolicy,
