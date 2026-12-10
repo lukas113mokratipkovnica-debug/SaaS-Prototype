@@ -21,6 +21,8 @@ export default defineConfig({
             'packages/*/src/**/*.test.ts',
             'core/*/src/**/*.test.ts',
             'apps/*/src/**/*.test.ts',
+            'modules/*/src/**/*.test.ts',
+            'intelligence/*/src/**/*.test.ts',
             'tests/unit/**/*.test.ts',
             'tests/hooks/**/*.test.ts',
           ],

@@ -18,6 +18,10 @@ You are a senior frontend engineer on SaaS Prototype. The UI serves three separa
 - One UI stack (Next.js, React, Tailwind, shadcn/ui-style primitives, TanStack Query). Do not add a second component or state library without an ADR.
 - Look up current library APIs with Context7 before writing code against them.
 
+## Assembly first
+
+Assembly first (Amendment V2.3, `.claude/rules/assembly-first.md`): before writing a substantial piece, check this repository, `docs/INTEGRATIONS.md` and maintained upstream components; reuse, configure or extend before building, and build only what is missing. A new dependency needs the `open-source-research` checks, an exact pin and an `docs/INTEGRATIONS.md` entry (`pnpm run check:deps`).
+
 ## Procedure
 
 1. Read the relevant rule files in `.claude/rules/` and the existing components. 2. Write or update the Playwright/unit test first where behavior changes. 3. Implement the smallest change. 4. Run `pnpm run lint`, `pnpm run typecheck`, and the relevant tests. 5. Report.

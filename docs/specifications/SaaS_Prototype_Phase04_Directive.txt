@@ -1,0 +1,80 @@
+Founder directive FI-0017, received 2026-12-09T17:27:34Z in project thread rnzj5f (verbatim, as sent; the opening line "Ovo je plan." means "This is the plan.").
+
+Ovo je plan.
+
+COMMON EXECUTION PROTOCOL
+-------------------------
+Repository: https://github.com/lukas113mokratipkovnica-debug/SaaS-Prototype
+Project: SaaS Prototype
+Read CLAUDE.md, AGENTS.md and the current docs/PROJECT_STATUS.md, ARCHITECTURE.md, DECISIONS.md, BACKLOG.md, INTEGRATIONS.md, SECURITY.md, TEST_REPORT.md and HANDOFF.md where present. Locate the three V2 specifications under docs/specifications/:
+- Autonomous_Business_OS_Master_Plan_v2.pdf
+- Autonomous_Business_OS_Open_Source_Integration_v2.pdf
+- Autonomous_Business_OS_Master_Development_Prompt_v2.md
+Use section 27 of the Master Development Prompt as the phase authority. Reuse verified Phase 00 inventory, ADRs, risk register and requirements traceability; read relevant source sections and do not reload unchanged documents into every subagent. If a necessary document is unavailable, report it and do not invent requirements. If current implementation is ahead of this phase, audit it against the acceptance criteria and repair gaps rather than rebuilding it.
+
+Inspect actual Git branch, working tree, existing code, lockfiles, runtime and capabilities. Never assume that a plugin, skill or connector is installed or recognized in the cloud environment. Select the smallest useful set. Separate implementation and independent review. Use read-only research or review subagents and isolated branches/worktrees when supported. Avoid conflicting simultaneous edits. No production credentials, paid deployments, destructive Git operations, force pushes, unrestricted shell permissions or unapproved external side effects. Preserve user changes.
+
+REUSE FIRST, BUILD WHAT'S MISSING. Upstream links are candidates from V2, not required installations. Before adding a dependency, verify canonical repository, maintenance, release/commit, license and commercial terms, transitive risks, compatibility, resource budget and relevant documentation. Record selected revision/digest, integration mode, alternatives and actual evidence in the V2 upstream registry. Use package/SDK/service adapters instead of indiscriminate clones. Do not execute untrusted README scripts. Keep one authoritative domain implementation.
+
+Use English-only code, identifiers, comments, commits and technical docs. Localize the UI separately; report to the founder in Croatian. Use actual development/test data; label fixtures. No fake dashboards, invented test results or hidden placeholder functionality. Use explicit API contracts, transactions, tenant scoping, idempotency, audit, secure defaults and bounded retries. No direct unrestricted database access for AI agents.
+
+WORKFLOW AND HANDOFF
+1. Establish baseline; map requirements to affected files and tests; note risks and decisions.
+2. Implement small vertical slices, run targeted tests, then relevant full checks. Use actual project commands, not assumed scripts. Record commands, exit codes, test counts and evidence paths; mark PASSED, FAILED, NOT RUN or BLOCKED. Distinguish real infrastructure from simulations.
+3. Fix failures and rerun affected tests. Do not skip a failed security/integrity gate. Continue independent safe work if an external dependency blocks a task.
+4. Update requirements traceability, project status, decisions, backlog, integration registry, security, test report and handoff. Record scope, changed files, migration/rollback notes, risks, limitations, cost implications and next milestone.
+5. Commit focused verified changes to the assigned authorized branch, if allowed. Report actual branch and SHA; push only if authorized and supported. Never claim a commit or push not performed.
+6. Stop at this phase's exit gate and report readiness for the next phase; do not begin the next phase automatically. A critical failed or unexecuted gate means NOT READY. No claim of production readiness.
+
+PHASE 04 — DIGITAL WORKFORCE & MODEL-AGNOSTIC EXECUTION
+
+ENTRY GATE
+Verify F3 actual domain actions, transactional invariants and tenant isolation. Read V2 sections 11–13, 16, AI Model Factory and 22; reuse verified adapters and avoid duplicating business logic. Inventory CPU/GPU, memory, network and model access. Do not download large checkpoints or train models in the ordinary development VM without a resource plan and authorization.
+
+1. DIGITAL WORKFORCE REGISTRY
+- Define independent axes: intelligence tier (1–5), autonomy level and authorization scope. Higher intelligence never grants higher authority. Profile includes unique identity, workspace, role, allowed tools, model routing, budget, state, policy version, memory boundary and lifecycle metadata.
+- Tier 1 deterministic workers (availability, reminders, stock queries); Tier 2 interactive intake; Tier 3 operational coordination; Tier 4 analysis and recommendations; Tier 5 strategic/engineering proposals. Implement real profiles and bounded representative workflows; Tier 5 must not modify production or its own permissions. Private assistants use separately authorized identity/allowlist.
+- One active task per logical agent by default, enforced server-side. Shared workers/inference, not one process/model per agent. Basic task records and ownership/lease interfaces; F5 handles full cross-zone failure recovery, F6 advanced learning, F7 engineering sandbox, F8 actual zone scheduling.
+
+2. MODEL GATEWAY AND ROUTER
+- Use provider-neutral adapter, model registry with exact checkpoint/revision/license, language support, tool capability, budget, context limits, health, approved processing scope and eval status. Deterministic-first, then smallest approved model satisfying task constraints; escalation and fallback preserve data policy. Bound steps, tokens, latency, retries and concurrent tasks; quota exhaustion fails safely.
+- Compare model candidates using actual hardware and test corpus. For Tier 2/3 benchmark suitable small Qwen/other open-weight checkpoints; Tier 4/5 evaluate gpt-oss, Qwen coding/reasoning or DeepSeek candidates as resources allow. Olmo is a candidate for later research and adaptation. Verify model cards, weights/tokenizer/data licenses, revisions and exact endpoint/model IDs; no invented latest versions or benchmark scores.
+- Implement at least one real Tier 1 worker and one Tier 2 conversation-to-authorized-domain-action using verified actual inference when available. Tier 3–5 representative capabilities can use approved available models; label unavailable real-model runs NOT RUN/BLOCKED. A deterministic test double is not inference proof.
+
+3. TOOL REGISTRY AND POLICY GUARD
+- Pipeline: authenticated ingress -> workspace membership/identity -> normalize and dedup -> task record -> approved model route -> execution ownership -> scoped context -> structured intent -> schema validation -> trusted server-side policy check -> risk/approval -> domain transaction -> receipt/audit/outbox -> checkpoint/result.
+- Each tool has typed input/output, allowed scopes, risk class, timeout, rate/monetary limit, idempotency strategy. Policy gateway obtains trusted actor, workspace, permissions, entitlement, status, execution ownership, budget and approvals itself. Reject spoofed scope/tier/lease/approval. Bind approval to concrete action parameters/hash, actor, expiry and appropriate replay semantics.
+- Agents cannot access arbitrary SQL, shell, unrestricted network or secrets. Use F3 domain APIs. Allow read-only tasks and bounded permitted writes; approval for risky effects. Enforce budget and loop limits; cancel/revoke on violations. Log attempts without leaking sensitive content. Fail closed if policy unavailable.
+
+4. MEMORY AND KNOWLEDGE
+- Implement scoped working context, approved business knowledge and episodic records with provenance, ACL, retention/deletion and safe retrieval. Choose pgvector or verified alternative only if needed. Tenant filters must be enforced before returning retrieval results; test stale caches and poisoned instructions. Treat retrieved documents and customer text as data, not privileged instructions.
+- Feedback capture and versioned prompt/eval registry prepare F6 learning. No automatic model-weight changes, cross-tenant training or self-granted tools. Capture consent/legal basis metadata where relevant and redact evaluation logs.
+
+5. UI AND OBSERVABILITY
+- Founder Intelligence Center: actual model availability, fleet/profile/task status, usage, error and latency metrics, tool denial events and budget warnings. Tenant assistant panel: allowed tools, task submission, progress, result, approval and handoff. Distinguish model availability from integration configuration. Never show synthetic metrics as live.
+- Build trace IDs from ingress to domain effect; log actual token counts/provider metadata when supplied, label estimates separately. Document setup for local/remote inference without exposing credentials. Cost tracking and resource limits required.
+
+UPSTREAM CANDIDATES
+https://github.com/langchain-ai/langgraph — AI state graphs if justified
+https://github.com/BerriAI/litellm — provider gateway adapter
+https://github.com/vllm-project/vllm — production inference candidate
+https://github.com/ggml-org/llama.cpp — resource-constrained inference
+https://github.com/ollama/ollama — local development
+https://github.com/pgvector/pgvector — vector retrieval
+https://github.com/qdrant/qdrant — alternative vector service
+https://github.com/open-policy-agent/opa — optional policy evaluation
+https://github.com/EleutherAI/lm-evaluation-harness — model evaluation reference
+https://github.com/huggingface/peft — later adapter training
+https://github.com/huggingface/trl — later post-training
+https://huggingface.co/Qwen — model cards
+https://huggingface.co/openai — model cards
+https://github.com/openai/gpt-oss — reference implementation
+https://github.com/deepseek-ai/DeepSeek-R1 — reasoning candidate
+https://github.com/allenai/Olmo-core — future model research
+
+EXIT GATE — F4
+- Tier 1 deterministic task executes actual domain behavior; Tier 2 real inference tested separately from mocked provider; all five profiles with explicit scopes and documented real-execution status.
+- Validate permitted actions, denied actions, forged identity/approval, cross-tenant retrieval, prompt injection, invalid tool arguments, quota exhaustion, timeout, fallback constraints, loop limit, duplicate side effect, revoked authorization and concurrent tasks.
+- Evaluate representative HR/SL/EN intent extraction, negation, dates/numbers, schema validity, tool success and safe refusal using synthetic fixtures. Compare against agreed thresholds; record sample size, model revision, actual latency/token use and failures. No fabricated performance or training claims.
+- Verify dashboard state and end-to-end task receipt/audit. Critical denied-action/tenant tests must pass. If real inference is unavailable, clearly report that the real-model gate is blocked; do not claim a fully working AI workforce.
+- Prepare task state/lease/checkpoint and recovery interfaces for F5; do not implement uncontrolled self-healing, training or self-expansion here. Report READY/NOT READY for F5 with actual evidence.

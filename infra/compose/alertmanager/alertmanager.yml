@@ -1,0 +1,40 @@
+# Alertmanager configuration for local and test use (F5-05). Config only: never applied to production.
+#
+# Every alert is delivered to the incident intake webhook (core/durable-tasks ingestAlertmanagerWebhook),
+# which deduplicates by fingerprint and opens or resolves an incident. The bearer token is read from a
+# file mounted at run time; it is never written here.
+route:
+  receiver: saas-incidents
+  group_by: ['alertname', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+  routes:
+    # Critical alerts are not delayed by grouping.
+    - matchers: ['severity="critical"']
+      receiver: saas-incidents
+      group_wait: 0s
+      repeat_interval: 15m
+
+receivers:
+  - name: saas-incidents
+    webhook_configs:
+      # The worker's internal intake (apps/worker, F5-05), not the public API. The worker listens on
+      # WORKER_HTTP_HOST (default 127.0.0.1): to reach it from this container locally, set
+      # WORKER_HTTP_HOST to the Docker bridge address of the host. The token file holds
+      # ALERT_WEBHOOK_TOKEN.
+      - url: 'http://host.docker.internal:3100/internal/alertmanager'
+        send_resolved: true
+        max_alerts: 500
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /run/secrets/alertmanager_webhook_token
+          follow_redirects: false
+
+inhibit_rules:
+  # A critical alert suppresses warnings for the same alert and component.
+  # Note: two alerts that both lack every label in `equal` count as equal, so the rule still applies.
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: ['alertname', 'component']

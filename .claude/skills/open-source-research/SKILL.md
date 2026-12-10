@@ -12,7 +12,7 @@ Candidate: `$ARGUMENTS`
 
 ## 1. Need first
 
-State the requirement the candidate would satisfy and why existing dependencies do not. If there is no concrete requirement in the current phase, record `evaluate later` and stop.
+Amendment V2.3 (`.claude/rules/assembly-first.md`) makes this research mandatory before building any substantial capability. State the requirement the candidate would satisfy and why existing dependencies and repository code do not. Compare at least the options "reuse or extend what we have", "copy only the needed portion of this candidate into our code" (permissive license only, Selective Code Integration Policy FI-0032), "this candidate as a pinned dependency" and "build the missing part"; prefer the simplest compatible one. If there is no concrete requirement in the current phase, record `evaluate later` and stop.
 
 ## 2. Gather primary evidence (no installs, no clones, no README scripts)
 
@@ -34,7 +34,7 @@ State the requirement the candidate would satisfy and why existing dependencies 
 
 ## 4. Record
 
-Add/update the row in `docs/INTEGRATIONS.md` (and `docs/research/upstream-candidates.json` when regenerated) with every field sourced or marked UNVERIFIED, plus the verification date.
+Add/update the row in `docs/INTEGRATIONS.md` with every field sourced or marked UNVERIFIED, plus the verification date.
 
 ## Safety boundaries
 

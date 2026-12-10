@@ -4,6 +4,41 @@ Closed tasks, newest first, with their verified results. Rules and template: `RE
 
 ---
 
+### TASK-0033 — Repository and tooling inventory
+
+- **Created:** 2026-12-10T00:12:19Z
+- **Founder instruction:** FI-0052 — "Before any other work, take a full inventory of the repository and of the tooling it sets up."
+- **Assigned agent:** Claude Code (ENGINEER)
+- **Phase:** cross-phase (coordination)
+- **Priority:** P0 (blocking: the Founder waits for it before any fix)
+- **Dependencies:** none
+- **Acceptance criteria:** `docs/coordination/REPOSITORY_INVENTORY.md` on `dev` with branches, instruction layer, tooling check, gates, code map, findings with file:line and severity, coordination state and next steps; no code changes; progress line on `claude/coordination`; Croatian report to the Founder.
+- **Status:** COMPLETED (2026-12-10T00:30Z). Documentation only, not security-critical. The findings are not fixed; the Founder decides what comes first.
+- **Progress updates:**
+  - 2026-12-10T00:30Z ENGINEER (Claude Code) → ALL: repository inventory written, `6779a24`, gates on `c98c573`: install 0; selftest 0 (213/213); test:hooks 0; build 0; verify 0 (393 unit); check:deps 0; check:language 0; db:migrate 0 (15 applied); test:integration 0 (283/283); audit 0.
+- **Verified results:** the gates above (commands and exit codes in the commit body of `6779a24`); `pnpm run verify` exit 0 again with the inventory file added; CI on `58e315c` green.
+- **Commits / PRs:** `6779a24` on `dev`
+- **Claimed paths:** `docs/coordination/REPOSITORY_INVENTORY.md` (claim ends with this task)
+
+### TASK-0026 — Assembly-first development and selective code integration (Amendment V2.3)
+
+- **Created:** 2026-12-09T19:16Z
+- **Founder instruction:** FI-0030, FI-0031, FI-0032 (FD-0016, FD-0017)
+- **Assigned agent:** Claude Code
+- **Phase:** cross-phase (rules now; applied in F2 onward)
+- **Priority:** P0 (permanent policy)
+- **Dependencies:** none
+- **Acceptance criteria:**
+  - CLAUDE.md, AGENTS.md, `.claude/rules/`, project agents and the relevant skills carry the policy; the specification index lists both texts.
+  - An automated check enforces pinned and recorded dependencies; copied code has a provenance record.
+  - The current phase (F2) has a reuse assessment.
+  - `pnpm run verify` passes; changes pushed to `dev`; nothing pushed or merged into `main`.
+- **Status:** COMPLETED (2026-12-09T19:16Z)
+- **Progress updates:**
+  - 2026-12-09T19:16Z Claude Code: `dev` `faf56ec`: ADR-0021, `.claude/rules/assembly-first.md`, AGENTS.md rule 7, CLAUDE.md, nine agents, three skills, `pnpm run check:deps` with `tests/unit/dependency-registry.test.ts`, 21 unrecorded development dependencies recorded in `docs/INTEGRATIONS.md`, `THIRD_PARTY_NOTICES.md`, F2 reuse assessment in `docs/plans/f2/PLAN.md`.
+- **Verified results:** `pnpm run verify` exit 0 (13 test files, 269 unit tests; hook selftest 213/213); `pnpm run check:deps` exit 0 ("24 manifests, 29 direct dependencies, all pinned and recorded"); `pnpm run check:language` exit 0. GitHub CI on `faf56ec`: not checked at the time of recording.
+- **Claimed paths:** none open (work finished).
+
 ### TASK-0024 — English-only application: delete Croatian and Slovenian (Amendment V2.2)
 
 - **Created:** 2026-12-09T18:23Z

@@ -29,5 +29,9 @@ export function describeConfig(config: AppConfig): Record<string, string | numbe
     DATABASE_URL: redactUrl(config.DATABASE_URL),
     DATABASE_WORKER_URL_SET: config.DATABASE_WORKER_URL !== undefined,
     DATABASE_MIGRATION_URL_SET: config.DATABASE_MIGRATION_URL !== undefined,
+    ALERT_WEBHOOK_TOKEN_SET: config.ALERT_WEBHOOK_TOKEN !== undefined,
+    METRICS_TOKEN_SET: config.METRICS_TOKEN !== undefined,
+    WORKER_HTTP_HOST: config.WORKER_HTTP_HOST,
+    WORKER_HTTP_PORT: config.WORKER_HTTP_PORT,
   };
 }

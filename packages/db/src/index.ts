@@ -95,6 +95,10 @@ export function createPool(connectionString: string, options: PoolOptions = {}):
   });
   // An idle client error must not crash the process; the client is discarded by pg.
   pool.on('error', () => undefined);
+  // A client is handed out synchronously while pg parses its startup reply; a backend error in the
+  // same packet would be emitted before withContext attaches its own listener (review A-1). A
+  // permanent listener closes that gap; withContext still tracks the loss itself.
+  pool.on('connect', (client) => client.on('error', () => undefined));
   return pool;
 }
 
@@ -119,6 +123,14 @@ export async function withContext<T>(
 ): Promise<T> {
   validate(ctx);
   const client = await pool.connect();
+  // While checked out, a client has no pool 'error' listener: a lost connection (failover,
+  // restart, idle-in-transaction timeout, admin kill) would emit 'error' unhandled and crash
+  // the process. Absorb it here; the pending or next query rejects, and the client is destroyed.
+  let lost: Error | undefined;
+  const onError = (error: Error): void => {
+    lost = error;
+  };
+  client.on('error', onError);
   let broken = false;
   try {
     const mode = [
@@ -155,8 +167,9 @@ export async function withContext<T>(
     }
     throw error;
   } finally {
-    // A connection whose rollback failed is destroyed instead of returned to the pool.
-    client.release(broken);
+    client.off('error', onError);
+    // A connection that was lost, or whose rollback failed, is destroyed instead of returned to the pool.
+    client.release(lost ?? broken);
   }
 }
 
