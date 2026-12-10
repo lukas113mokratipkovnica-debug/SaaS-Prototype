@@ -1,6 +1,0 @@
-pnpm-lock.yaml
-docs/specifications/
-*.pdf
-node_modules/
-coverage/
-dist/

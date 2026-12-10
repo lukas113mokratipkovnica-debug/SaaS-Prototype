@@ -1,0 +1,265 @@
+CIC v0.3 — validation
+Node.js 22.16.0
+
+Original baseline: 23/23 tests passed.
+Updated tests: 39/39 passed.
+Strict TypeScript check of core modules and unit tests: passed.
+Full project typecheck: blocked by missing project dependencies (@types/node, pg, @types/pg).
+PostgreSQL integration: blocked by missing pg dependency and unavailable configured database.
+Live LLM / embedding integration: not tested.
+Offline npm installation failed because required packages were not cached; online installation did not complete.
+
+
+> cic-postgres-starter@0.3.0 test
+> node --experimental-strip-types --test test/unit.test.ts test/learning.test.ts test/grounding.test.ts
+
+TAP version 13
+# (node:877) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: valid exact citations accepted
+ok 1 - valid exact citations accepted
+  ---
+  duration_ms: 2.028261
+  type: 'test'
+  ...
+# Subtest: fabricated references and quotes rejected
+ok 2 - fabricated references and quotes rejected
+  ---
+  duration_ms: 0.628649
+  type: 'test'
+  ...
+# Subtest: empty citations and unsupported claim formats rejected
+ok 3 - empty citations and unsupported claim formats rejected
+  ---
+  duration_ms: 0.211576
+  type: 'test'
+  ...
+# Subtest: passages search beyond first 3000 chars
+ok 4 - passages search beyond first 3000 chars
+  ---
+  duration_ms: 0.546764
+  type: 'test'
+  ...
+# Subtest: pending and revoked records never become evidence
+ok 5 - pending and revoked records never become evidence
+  ---
+  duration_ms: 1.27229
+  type: 'test'
+  ...
+# Subtest: successful response is cited and reviewed
+ok 6 - successful response is cited and reviewed
+  ---
+  duration_ms: 0.754036
+  type: 'test'
+  ...
+# Subtest: critic rejects otherwise real citations
+ok 7 - critic rejects otherwise real citations
+  ---
+  duration_ms: 0.341287
+  type: 'test'
+  ...
+# Subtest: malformed reviewer fails closed
+ok 8 - malformed reviewer fails closed
+  ---
+  duration_ms: 0.325543
+  type: 'test'
+  ...
+# Subtest: model abstention and malformed output tracked
+ok 9 - model abstention and malformed output tracked
+  ---
+  duration_ms: 0.785894
+  type: 'test'
+  ...
+# Subtest: provider outage is not a knowledge gap
+ok 10 - provider outage is not a knowledge gap
+  ---
+  duration_ms: 1.031029
+  type: 'test'
+  ...
+# Subtest: empty evidence makes no external calls
+ok 11 - empty evidence makes no external calls
+  ---
+  duration_ms: 0.350516
+  type: 'test'
+  ...
+# Subtest: retrieval-only and explicit reviewer opt-out
+ok 12 - retrieval-only and explicit reviewer opt-out
+  ---
+  duration_ms: 0.296059
+  type: 'test'
+  ...
+# Subtest: gap key canonicalizes unicode, case and whitespace
+ok 13 - gap key canonicalizes unicode, case and whitespace
+  ---
+  duration_ms: 0.971624
+  type: 'test'
+  ...
+# Subtest: remote providers cannot access private scopes by default
+ok 14 - remote providers cannot access private scopes by default
+  ---
+  duration_ms: 0.357495
+  type: 'test'
+  ...
+# Subtest: ambiguous intent abstains instead of choosing arbitrarily
+ok 15 - ambiguous intent abstains instead of choosing arbitrarily
+  ---
+  duration_ms: 0.173995
+  type: 'test'
+  ...
+# Subtest: selective evaluation reports coverage separately from accuracy
+ok 16 - selective evaluation reports coverage separately from accuracy
+  ---
+  duration_ms: 0.723436
+  type: 'test'
+  ...
+# (node:878) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fit learns distinct intents
+ok 17 - fit learns distinct intents
+  ---
+  duration_ms: 14.564199
+  type: 'test'
+  ...
+# Subtest: unknown tokens abstain
+ok 18 - unknown tokens abstain
+  ---
+  duration_ms: 1.223125
+  type: 'test'
+  ...
+# Subtest: single class abstains
+ok 19 - single class abstains
+  ---
+  duration_ms: 0.43996
+  type: 'test'
+  ...
+# Subtest: posterior normalized
+ok 20 - posterior normalized
+  ---
+  duration_ms: 11.927327
+  type: 'test'
+  ...
+# Subtest: holdout evaluation counts abstentions
+ok 21 - holdout evaluation counts abstentions
+  ---
+  duration_ms: 0.704326
+  type: 'test'
+  ...
+# Subtest: unicode tokenization
+ok 22 - unicode tokenization
+  ---
+  duration_ms: 0.168092
+  type: 'test'
+  ...
+# Subtest: embedding validation
+ok 23 - embedding validation
+  ---
+  duration_ms: 0.645531
+  type: 'test'
+  ...
+# Subtest: provider default off
+ok 24 - provider default off
+  ---
+  duration_ms: 0.325749
+  type: 'test'
+  ...
+# Subtest: remote model requires explicit opt-in and HTTPS
+ok 25 - remote model requires explicit opt-in and HTTPS
+  ---
+  duration_ms: 0.880435
+  type: 'test'
+  ...
+# Subtest: local model identity includes embedding model
+ok 26 - local model identity includes embedding model
+  ---
+  duration_ms: 1.033411
+  type: 'test'
+  ...
+# Subtest: hybrid fusion favors overlap and deduplicates
+ok 27 - hybrid fusion favors overlap and deduplicates
+  ---
+  duration_ms: 0.529763
+  type: 'test'
+  ...
+# Subtest: review parses only valid structured verdicts
+ok 28 - review parses only valid structured verdicts
+  ---
+  duration_ms: 0.298589
+  type: 'test'
+  ...
+# Subtest: references limit input and omit private metadata
+ok 29 - references limit input and omit private metadata
+  ---
+  duration_ms: 0.256414
+  type: 'test'
+  ...
+# (node:880) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: validates workspace identifiers
+ok 30 - validates workspace identifiers
+  ---
+  duration_ms: 2.511927
+  type: 'test'
+  ...
+# Subtest: rejects invalid text and NUL
+ok 31 - rejects invalid text and NUL
+  ---
+  duration_ms: 0.412865
+  type: 'test'
+  ...
+# Subtest: validates knowledge provenance
+ok 32 - validates knowledge provenance
+  ---
+  duration_ms: 1.510853
+  type: 'test'
+  ...
+# Subtest: stable deduplication digest
+ok 33 - stable deduplication digest
+  ---
+  duration_ms: 2.752452
+  type: 'test'
+  ...
+# Subtest: valid review transitions
+ok 34 - valid review transitions
+  ---
+  duration_ms: 0.354328
+  type: 'test'
+  ...
+# Subtest: search sanitizes punctuation and deduplicates
+ok 35 - search sanitizes punctuation and deduplicates
+  ---
+  duration_ms: 1.304819
+  type: 'test'
+  ...
+# Subtest: search limits query terms
+ok 36 - search limits query terms
+  ---
+  duration_ms: 0.290467
+  type: 'test'
+  ...
+# Subtest: JSONL validation
+ok 37 - JSONL validation
+  ---
+  duration_ms: 0.703179
+  type: 'test'
+  ...
+# Subtest: validates outcomes and UUIDs
+ok 38 - validates outcomes and UUIDs
+  ---
+  duration_ms: 1.041373
+  type: 'test'
+  ...
+# Subtest: retrieval works without an AI model
+ok 39 - retrieval works without an AI model
+  ---
+  duration_ms: 1.154843
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 292.953627

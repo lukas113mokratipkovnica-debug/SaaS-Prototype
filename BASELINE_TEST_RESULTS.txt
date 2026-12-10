@@ -1,0 +1,159 @@
+
+> cic-postgres-starter@0.2.0 test
+> node --experimental-strip-types --test test/unit.test.ts test/learning.test.ts
+
+TAP version 13
+# (node:748) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fit learns distinct intents
+ok 1 - fit learns distinct intents
+  ---
+  duration_ms: 4.463389
+  type: 'test'
+  ...
+# Subtest: unknown tokens abstain
+ok 2 - unknown tokens abstain
+  ---
+  duration_ms: 0.754478
+  type: 'test'
+  ...
+# Subtest: single class abstains
+ok 3 - single class abstains
+  ---
+  duration_ms: 0.14539
+  type: 'test'
+  ...
+# Subtest: posterior normalized
+ok 4 - posterior normalized
+  ---
+  duration_ms: 7.904075
+  type: 'test'
+  ...
+# Subtest: holdout evaluation counts abstentions
+ok 5 - holdout evaluation counts abstentions
+  ---
+  duration_ms: 0.412101
+  type: 'test'
+  ...
+# Subtest: unicode tokenization
+ok 6 - unicode tokenization
+  ---
+  duration_ms: 0.107973
+  type: 'test'
+  ...
+# Subtest: embedding validation
+ok 7 - embedding validation
+  ---
+  duration_ms: 0.387013
+  type: 'test'
+  ...
+# Subtest: provider default off
+ok 8 - provider default off
+  ---
+  duration_ms: 0.199571
+  type: 'test'
+  ...
+# Subtest: remote model requires explicit opt-in and HTTPS
+ok 9 - remote model requires explicit opt-in and HTTPS
+  ---
+  duration_ms: 0.655778
+  type: 'test'
+  ...
+# Subtest: local model identity includes embedding model
+ok 10 - local model identity includes embedding model
+  ---
+  duration_ms: 0.652764
+  type: 'test'
+  ...
+# Subtest: hybrid fusion favors overlap and deduplicates
+ok 11 - hybrid fusion favors overlap and deduplicates
+  ---
+  duration_ms: 0.450238
+  type: 'test'
+  ...
+# Subtest: review parses only valid structured verdicts
+ok 12 - review parses only valid structured verdicts
+  ---
+  duration_ms: 0.256757
+  type: 'test'
+  ...
+# Subtest: references limit input and omit private metadata
+ok 13 - references limit input and omit private metadata
+  ---
+  duration_ms: 0.192991
+  type: 'test'
+  ...
+# (node:749) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: validates workspace identifiers
+ok 14 - validates workspace identifiers
+  ---
+  duration_ms: 1.732
+  type: 'test'
+  ...
+# Subtest: rejects invalid text and NUL
+ok 15 - rejects invalid text and NUL
+  ---
+  duration_ms: 0.25891
+  type: 'test'
+  ...
+# Subtest: validates knowledge provenance
+ok 16 - validates knowledge provenance
+  ---
+  duration_ms: 0.980618
+  type: 'test'
+  ...
+# Subtest: stable deduplication digest
+ok 17 - stable deduplication digest
+  ---
+  duration_ms: 2.83948
+  type: 'test'
+  ...
+# Subtest: valid review transitions
+ok 18 - valid review transitions
+  ---
+  duration_ms: 0.256306
+  type: 'test'
+  ...
+# Subtest: search sanitizes punctuation and deduplicates
+ok 19 - search sanitizes punctuation and deduplicates
+  ---
+  duration_ms: 1.000358
+  type: 'test'
+  ...
+# Subtest: search limits query terms
+ok 20 - search limits query terms
+  ---
+  duration_ms: 0.229736
+  type: 'test'
+  ...
+# Subtest: JSONL validation
+ok 21 - JSONL validation
+  ---
+  duration_ms: 0.594507
+  type: 'test'
+  ...
+# Subtest: validates outcomes and UUIDs
+ok 22 - validates outcomes and UUIDs
+  ---
+  duration_ms: 0.732695
+  type: 'test'
+  ...
+# Subtest: retrieval works without an AI model
+ok 23 - retrieval works without an AI model
+  ---
+  duration_ms: 0.772164
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 169.598057
+
+NOT RUN: live PostgreSQL integration, Docker, real Ollama/API calls, full dependency typecheck (pg and typings unavailable).
+Transpile syntax check: 11 files, 0 errors (not full typecheck).

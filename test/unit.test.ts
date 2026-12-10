@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { candidate,clean,digest,scopeId,searchTerms,transition,parseJsonl,outcomeValue,uuid } from '../src/domain.ts';
+import { answer } from '../src/model.ts';
+const item={topic:'Inventory',content:'Forecast demand.',source:'Founder',license:'Internal'};
+test('validates workspace identifiers',()=>{assert.equal(scopeId('shop_1'),'shop_1');assert.throws(()=>scopeId('a/b'));assert.throws(()=>scopeId(''));});
+test('rejects invalid text and NUL',()=>{assert.throws(()=>clean(' ','value'));assert.throws(()=>clean('x\0','value'));assert.throws(()=>clean('abc','value',2));});
+test('validates knowledge provenance',()=>{assert.deepEqual(candidate(item),item);assert.throws(()=>candidate({...item,source:''}));});
+test('stable deduplication digest',()=>{assert.equal(digest(item),digest({...item,topic:' Inventory '}));assert.notEqual(digest(item),digest({...item,content:'Different'}));});
+test('valid review transitions',()=>{assert.deepEqual(transition('approve'),['pending','approved']);assert.deepEqual(transition('reject'),['pending','rejected']);assert.deepEqual(transition('revoke'),['approved','revoked']);assert.throws(()=>transition('publish'));});
+test('search sanitizes punctuation and deduplicates',()=>{assert.equal(searchTerms('Inventory inventory! "demand"'), 'inventory OR demand');assert.equal(searchTerms('!!!'),'');});
+test('search limits query terms',()=>{assert.equal(searchTerms(Array.from({length:50},(_,i)=>`word${i}`).join(' ')).split(' OR ').length,24);});
+test('JSONL validation',()=>{assert.deepEqual(parseJsonl(JSON.stringify(item)+'\n'),[item]);assert.throws(()=>parseJsonl(JSON.stringify(item)+'\n{}'));});
+test('validates outcomes and UUIDs',()=>{assert.equal(outcomeValue('success'),'success');assert.throws(()=>outcomeValue('unknown'));assert.throws(()=>uuid('not-id'));});
+test('retrieval works without an AI model',async()=>{assert.equal((await answer('question',[])).answer,'Insufficient approved knowledge.');const row={...item,id:'1',scope:'global',status:'approved' as const};assert.deepEqual((await answer('question',[row])).sources,[row]);});
