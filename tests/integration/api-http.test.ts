@@ -1030,6 +1030,7 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
   const capabilityKey = `capability.f2${tag}`;
   const industryKey = `industry.f2${tag}`;
   const planKey = `plan-f2${tag}`;
+  const pilotPlanKey = `plan-f2${tag}-pilot`;
   const templateId = `tpl.f2${tag}`;
   let ws: string;
   let admin: User;
@@ -1107,6 +1108,8 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
               modules: [base, dep],
               quotas: { active_modules: 5 },
             },
+            // Assigned by the platform only, so never offered to a tenant.
+            { key: pilotPlanKey, name: 'API pilot', preReleaseAllowed: true, modules: [base], quotas: {} },
           ],
         },
         'local',
@@ -1192,13 +1195,55 @@ describe('provisioning, catalog and module lifecycle (F2)', () => {
     expect(errorOf(crossRetry).code).toBe('not_found');
   });
 
-  it('offers the available template and every plan to signed-in users only', async () => {
-    const anonymous = await call('GET', '/v1/catalog/offers', null);
-    expect(anonymous.statusCode).toBe(401);
-    const res = await call('GET', '/v1/catalog/offers', a.owner);
-    const offers = res.json<{ templates: { templateId: string; version: string }[]; plans: { planKey: string }[] }>();
-    expect(offers.templates).toContainEqual({ templateId, version: '0.1.0', name: templateId });
-    expect(offers.plans.map((p) => p.planKey)).toContain(planKey);
+  it('offers a tenant owner the plans it may use and the available templates with their modules', async () => {
+    type Offers = {
+      plans: { planKey: string; name: string; modules: string[]; quotas: { quotaKey: string; limit: number }[] }[];
+      templates: {
+        templateId: string;
+        version: string;
+        name: string;
+        modules: { moduleId: string; versionRange: string }[];
+      }[];
+    };
+    const expectedTemplate = {
+      templateId,
+      version: '0.1.0',
+      name: templateId,
+      modules: [
+        { moduleId: base, versionRange: '^0.1.0' },
+        { moduleId: dep, versionRange: '^0.1.0' },
+      ],
+    };
+    const expectedPlan = {
+      planKey,
+      name: 'API test',
+      modules: [base, dep],
+      quotas: [{ quotaKey: 'active_modules', limit: 5 }],
+    };
+
+    // Tenant a subscribed to planKey when its workspace was provisioned: only that plan is usable.
+    const subscribed = await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, a.owner);
+    expect(subscribed.statusCode).toBe(200);
+    const own = subscribed.json<Offers>();
+    expect(own.plans).toEqual([expectedPlan]);
+    expect(own.templates).toContainEqual(expectedTemplate);
+
+    // A tenant without a subscription sees every self-selectable plan, never a pre-release one.
+    const fresh = await newOrg('offers');
+    const open = (await call('GET', `/v1/catalog/offers?tenantId=${fresh.tenantId}`, fresh.owner)).json<Offers>();
+    expect(open.plans).toContainEqual(expectedPlan);
+    expect(open.plans.map((p) => p.planKey)).not.toContain(pilotPlanKey);
+    expect(open.templates).toContainEqual(expectedTemplate);
+  });
+
+  it('refuses offers to anonymous callers, non-owners and other tenants', async () => {
+    expect((await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, null)).statusCode).toBe(401);
+    const crossTenant = await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, b.owner);
+    expect(crossTenant.statusCode).toBe(403);
+    expect(errorOf(crossTenant).code).toBe('forbidden');
+    const stranger = await newUser('offers-stranger');
+    expect((await call('GET', `/v1/catalog/offers?tenantId=${a.tenantId}`, stranger)).statusCode).toBe(403);
+    expect((await call('GET', '/v1/catalog/offers', a.owner)).statusCode).toBe(400);
   });
 
   it('lists only available modules in discovery; the founder view shows every status to platform admins only', async () => {

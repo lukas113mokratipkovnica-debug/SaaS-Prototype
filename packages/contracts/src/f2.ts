@@ -108,7 +108,35 @@ export const UpgradeModuleResponse = z.strictObject({
 
 // Offers: what a new workspace can be provisioned with ----------------------------------------------
 
+/** Offers are asked for one tenant the caller owns: which plans it may use depends on its subscription. */
+export const OffersQuery = z.strictObject({ tenantId: Uuid });
+
+const QuotaKey = z.string().regex(/^[a-z][a-z0-9_.]{0,62}$/);
+
+/**
+ * Onboarding offers: the plans this tenant may provision with (its own plan once it has a
+ * subscription, otherwise every plan a tenant may select itself), and the newest available version of
+ * each template with the modules it requires. Pre-release plans are assigned by the platform and are
+ * never offered (ADR-0020 §7).
+ */
 export const OffersPage = z.strictObject({
-  templates: z.array(z.strictObject({ templateId: TemplateId, version: SemVer, name: z.string().max(80) })),
-  plans: z.array(z.strictObject({ planKey: PlanKey, name: z.string().max(80) })),
+  plans: z.array(
+    z.strictObject({
+      planKey: PlanKey,
+      name: z.string().max(80),
+      modules: z.array(ModuleId),
+      quotas: z.array(
+        z.strictObject({ quotaKey: QuotaKey, limit: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER) }),
+      ),
+    }),
+  ),
+  templates: z.array(
+    z.strictObject({
+      templateId: TemplateId,
+      version: SemVer,
+      name: z.string().max(80),
+      modules: z.array(z.strictObject({ moduleId: ModuleId, versionRange: z.string().min(1).max(64) })),
+    }),
+  ),
 });
+export type OffersPage = z.infer<typeof OffersPage>;

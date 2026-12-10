@@ -7,11 +7,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@saas/contracts'],
-  async rewrites() {
-    return [{ source: '/v1/:path*', destination: `${apiOrigin}/v1/:path*` }];
-  },
-  async headers() {
-    return [
+  rewrites: () => Promise.resolve([{ source: '/v1/:path*', destination: `${apiOrigin}/v1/:path*` }]),
+  headers: () =>
+    Promise.resolve([
       {
         source: '/:path*',
         headers: [
@@ -26,8 +24,7 @@ const config: NextConfig = {
           { key: 'Cache-Control', value: 'no-store' },
         ],
       },
-    ];
-  },
+    ]),
 };
 
 export default config;
