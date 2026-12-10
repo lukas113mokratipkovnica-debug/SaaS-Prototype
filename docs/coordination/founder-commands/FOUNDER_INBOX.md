@@ -9,6 +9,14 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0071 — Licence tool research may start now; the rewrite waits for F8
+
+- **Received:** 2026-12-10T03:03Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, answering "may the tool research (FI-0070 step 1) start now, and the rewrite only after F8?"
+- **Verbatim:** "Moze" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** TODO 6.6 (find the licence-compliance tools) is open now, meant for the other ENGINEER session (`014fjc8G`). TODO 6.7 (the manual rewrite on new branches) starts after F1–F8.
+- **Tasks:** TODO.md 6.6, 6.7.
+
+
 ### FI-0070 — Licence clean-up method: tools first, then a manual rewrite on new branches
 
 - **Received:** 2026-12-10T03:01Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, as an instruction for the other ENGINEER session (`014fjc8G`).
