@@ -9,6 +9,17 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 ---
 
 
+### FI-0065 — The business owner chooses the language at registration
+
+- **Received:** 2026-12-10T01:51Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, in answer to "which languages first, and when?" (FI-0064).
+- **Verbatim:** "Jezik ce biti onaj koji ce klijent odnosno vlasnik poduzeca odabrati prilikom registracije svojeg biznisa" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):**
+  - The language is a setting of the business. The owner selects it when registering the business (onboarding / workspace provisioning). It is stored on the tenant or workspace and drives the UI, assistants, notifications and templates of that business.
+  - This replaces the proposal to detect the language from the browser or location. English stays the fallback when a text has no translation.
+  - Still open: the list of languages the owner can choose from (each needs reviewed translations), whether staff and end customers may switch to another language, and the timing.
+- **Tasks:** TODO.md items 7.2 and D-16 updated.
+
+
 ### FI-0064 — Multilingual is mandatory; first customers: a kitchen, a tyre shop, mechanics
 
 - **Received:** 2026-12-10T01:49Z, Claude Code session `01VhVzN5twnEL6vEhvRjgxac`, directly from the Founder, after being told that automatic translation conflicts with the English-Only Amendment V2.2 and that only the Founder can authorize languages.
