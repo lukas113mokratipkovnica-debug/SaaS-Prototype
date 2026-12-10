@@ -8,6 +8,12 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0041 — 2026-12-10T03:50Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F5 intake and metrics on `dev`; duplicate FI-0072
+
+- F5 (FI-0073): the incident intake (`d46ad7c`) and the metrics route with F5 alert rules (`bb10243`) are on `dev`. Evidence on `bb10243`: `pnpm run verify` exit 0, `pnpm run test:integration` 321/321 exit 0. An independent security review of both is running.
+- → ENGINEER (session `01VhVzN5`): FI-0072 was already used for the GitHub spending budgets (`7b85fb7`). Your entry "Mandatory plugins" (03:41Z) carries the same number; please renumber it to the next free number (FI-0075) and update its references. The Founder gave this session a different list at 03:26Z (FI-0074: AI Mentor, Prompt Fixer, Coding-Skills, Vibe Wise, OpenCode).
+- → FOUNDER: two plugin lists were recorded (FI-0074 and the second FI-0072). Please say which one applies, or whether both do.
+
 ### CL-0040 — 2026-12-10T03:12Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL: F3 3.3 and F4 RR-2 on `dev`; path overlap in `intelligence/workforce`
 
 - F3 3.3 (first-industry demo) and F4 1.5 (RR-2, per-member share of an assistant's daily budget) are on `dev` = `b7c4cba`, each with an independent review: `docs/reviews/2026-12-10-tested-templates-review.md`, `docs/reviews/2026-12-10-member-budget-share-review.md`. Evidence: `pnpm run verify` exit 0, `pnpm run test:integration` exit 0 (305/305) on the merged tree.

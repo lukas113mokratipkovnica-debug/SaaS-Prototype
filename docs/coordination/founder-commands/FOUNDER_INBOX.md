@@ -8,6 +8,12 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0074 — Always use: AI Mentor, Prompt Fixer, Coding-Skills, Vibe Wise, OpenCode
+
+- **Received:** 2026-12-10T03:26:05Z, Claude Code session `014fjc8GLtYGnJ8EpjoJsRF6`, directly from the Founder.
+- **Verbatim:** "ALWAYS USE: • AI Mentor • Prompt Fixer • Coding-Skills • Vibe Wise • OpenCode"
+- **Reading (ENGINEER):** all five exist in the plugin directory (AI Mentor, Prompt Fixer, coding-skills, Vibe Wise, opencode) and were not installed in this session; an install card was shown and the Founder enables them on the account. Until a later session lists them as installed, they cannot be used. OpenCode sends code to another provider's models: it is used only for reviews and only after the Founder confirms each case (security boundaries). Prompt Fixer asks questions first, so it is used for unclear instructions only.
+- **Number note:** a second, different plugin instruction was recorded 15 minutes later by session `01VhVzN5` under the number FI-0072, which FI-0072 (GitHub spending budgets) already used; see CL-0041. Both lists are recorded as given; the Founder decides which list applies.
 
 ### FI-0072 — Mandatory plugins: AI Mentor, Vibe Wise, Fastify, 10x-Team
 
