@@ -4,6 +4,24 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
 
 ---
 
+### TASK-0038 — F7 Self-Expanding Engine on branch `f7`
+
+- **Created:** 2026-12-10
+- **Founder instruction:** FI-0102 (F7-01 to F7-06); FI-0036 (one branch per phase)
+- **Assigned agent:** ENGINEER (Claude Code session `014fjc8G`). Review: an independent reviewer, never the author.
+- **Phase:** F7
+- **Priority:** P1 (Founder: "idemo na F7")
+- **Dependencies:** F4 workforce (profiles, tool registry, Policy Guard), F5 durable tasks and health, F6 promotion gate
+- **Acceptance criteria:** F7-01 to F7-06 as in FI-0102; tenant isolation and forced RLS on new tables; no generic shell, SQL or URL tools for agents; network off by default in every sandbox; no agent approves its own change or release; `pnpm run verify` and the relevant integration tests pass.
+- **Status:** IN_PROGRESS
+- **Progress updates:**
+  - 2026-12-10T10:20Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: slice 1 on `f7` @ `e75d300`: `intelligence/expansion` (bounded retries with exponential backoff and full jitter, structured error classification, loop guard with action dedup and cycle detection, execution budget meter, canary policy 10/30/50/100 with sample minimum, security gate, human approval that is never the author's, automatic rollback). 16 unit tests; mutation checks caught the removed self-approval check, minimum-sample check, cycle check and retry classification. `pnpm run verify` exit 0 (460 tests).
+- **Verified results:** see progress line
+- **Commits / PRs:** `f7` @ `e75d300`
+- **Claimed paths:** `intelligence/expansion/**`, `tests/integration/f7/**`, `docs/plans/f7/**`, migrations `20270210000000`–`20270219235959`; additive lines in root `tsconfig*.json`, `pnpm-lock.yaml`
+
+---
+
 ### TASK-0037 — Voice layer for the platform assistants
 
 - **Created:** 2026-12-10
@@ -96,6 +114,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - 2026-12-10T04:50Z ENGINEER (Claude Code, session `014fjc8G`) → ALL: `38be2cb` on `f6` adds `learning/forecasting` (baselines + rolling-origin backtest), `learning/evals` (promotion gate, frozen-suite digest, registry with human approval and rollback) and migration `20270120000000` (applied locally). Session ended by the Founder (usage). Next: integration and cross-tenant tests for the registry (NOT WRITTEN), independent review, then the validated-feedback slice. Plan: `docs/plans/f6/PLAN.md`.
   - 2026-12-10T08:40Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: integration tests for the evaluation registry on `f6` @ `a2fdaf4`: 7/7 pass, `pnpm run verify` exit 0 (432 tests); role guard and the four promotion guards were caught by mutation. Open: independent review, validated-feedback slice (FI-0099).
   - 2026-12-10T09:30Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: validated feedback slice on `f6` @ `8273bd0` (consent, server-side redaction, eval-eligible export, append-only, forced RLS) and migration `20270126000000` (metrics as numeric: the schema invariant test forbids floats and had been failing on `f6`). Mini scenario `tests/integration/smoke/f1-f6-scenario.test.ts` added. `pnpm run verify` exit 0 (444 unit), `pnpm run test:integration` 372/372 on `f6` merged with `dev`. Redaction is pattern based (names and addresses are not detected). Still open: independent review (FI-0100).
+  - 2026-12-10T10:20Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: promoted to `push` @ `5c9139e` on the Founder's instruction (FI-0101) without independent review and without GitHub CI (billing); local `verify` and `test:integration` exit 0. Stays UNDER_REVIEW until an independent review.
 - **Verified results:** `pnpm run verify` exit 0 on `38be2cb` (unit 432/432, hook selftest 190/190). Integration tests for F6: NOT RUN (not written).
 - **Commits / PRs:** `f6` `38be2cb` (merge of `dev` `fdfc9b7` before it); `f6-clean` (`4669092`) kept, unused
 - **Claimed paths:** `learning/**`, `tests/integration/f6/**`, `docs/plans/f6/**`, migrations `20270120000000`–`20270129235959`; additive root-file lines (CL-0030)
@@ -186,6 +205,7 @@ Open tasks assigned to Claude Code: implementation, integration, testing, optimi
   - 2026-12-09T18:45Z thread `xmpdzl`: registered; asked the Claude Code session (TASK-0022) which paths and branches to avoid, which base and branch name to use, and for interface advice (CL-0024).
   - 2026-12-10T08:40Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: agent health and quarantine slice on `dev` @ `132e2a6` (`classifyAgentHealth`, `assessAgentHealth`, `quarantineIfUnhealthy`; owner/manager only; release stays manual). 7 unit and 8 integration tests pass; `pnpm run verify` exit 0. The concurrency mutation was NOT caught by the test; no independent review yet (FI-0099).
   - 2026-12-10T09:30Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: independent release rule on `dev` @ `1af570c` (migration `20270110030000`; the member who triggered a health quarantine cannot release it; the marker clears on leaving quarantine). `pnpm run test:integration` 353/353, `pnpm run verify` exit 0. Still open: automatic trigger, Policy Enforcer, runbooks, fleet routes, health contract, failure-injection table, independent review (FI-0100).
+  - 2026-12-10T10:20Z ENGINEER (Claude Code, session `014fjc8G`) → FOUNDER: promoted to `push` @ `5c9139e` on the Founder's instruction (FI-0101) without independent review and without GitHub CI (billing); local `verify` and `test:integration` exit 0. Stays UNDER_REVIEW until an independent review.
 - **Verified results:** local, 2026-12-09: `pnpm run verify` exit 0 (unit 389, hooks 213/213); `pnpm run test:integration` exit 0 (276/276, 32 new F5) on `saas_f5` and on a freshly migrated `saas_f5_fresh`; `check:language` exit 0; `check:deps` exit 0. CI run 48423295366 (workflow_dispatch on `f5`): pending.
 - **Commits / PRs:** `d6e9bfb`, `e418cd7` on `f5` (no PR)
 - **Claimed paths:** see the file-claim table (TASK-0025 row).

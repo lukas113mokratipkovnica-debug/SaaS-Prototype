@@ -8,6 +8,46 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0102 — F7 Self-Expanding Engine directive
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, as pasted text with two screenshots (the RESEARCHER's F7 reference page and a chat sketch of a modular agent SDK), after "Nema veze. Idemo" and then "Da, zapiši i idemo na F7". <!-- english-only: allow verbatim Founder text -->
+- **Verbatim (directive text):**
+
+  > 1.  F7 — SELF-EXPANDING ENGINE
+  >
+  > Implement a controlled digital engineering department integrated with the Central Intelligence Core.
+  >
+  > F7-01 — Modular Agent SDK
+  > Implement: Agent Factory; Agent Registry; Agent Builder; Agent Lifecycle Manager; Modular skill system; Dynamic tool registration; Model-independent interfaces; Agent-to-agent communication; Isolated agent identities and permissions; Versioned agent configurations. The agent catalog must remain continuously extensible.
+  >
+  > F7-02 — Agent Sandbox Integration
+  > Implement an abstract sandbox provider system supporting isolated development environments. Enforce: CPU, memory, process and execution limits; Disabled network access by default; Temporary isolated workspaces; Non-root execution; Secret isolation; Automatic cleanup and orphan recovery; Auditable execution records; Independent sandbox workers; Concurrency limits. Evaluate Docker and gVisor integration. Use stronger isolation where required by the threat model.
+  >
+  > F7-03 — Coded Agent Loop & Bounded Retries
+  > Implement a deterministic, policy-controlled runtime around nondeterministic model outputs. Support: Task decomposition; Structured action selection; Tool execution; Bounded retries; Exponential backoff and jitter; Global execution budgets; Token and cost limits; Execution deadlines; Cancellation; Checkpoint recovery; Idempotency; Action deduplication; Loop detection; Structured error classification. Prevent infinite execution and uncontrolled resource consumption.
+  >
+  > F7-04 — Coding Agent Configuration
+  > Implement a specialized engineering agent ecosystem. Include: Architecture Agent; Coding Agent; Debugging Agent; Testing Agent; Security Agent; Optimization Agent; Documentation Agent; Dependency Agent; Evaluation Agent; Deployment Agent; Skill Builder Agent. Agents must have individually scoped capabilities, permissions, budgets and execution policies. Activate agents dynamically according to task requirements.
+  >
+  > F7-05 — Isolated Execution & Evaluation
+  > Implement an automated development validation pipeline: 1. Discover improvement opportunities. 2. Generate an implementation proposal. 3. Create an isolated development workspace. 4. Implement the proposed change. 5. Execute unit and integration tests. 6. Perform security and dependency analysis. 7. Measure performance and resource consumption. 8. Conduct independent agent evaluation. 9. Generate a reviewable change report. 10. Submit the proposed change for approval. Failed candidates must never enter production.
+  >
+  > F7-06 — Canary Deployment
+  > Implement progressive deployment with: Versioned artifacts; Stable and candidate versions; Traffic or task-based routing; Automated health evaluation; Security gates; Human approval gates; Automatic rollback; Deployment audit logs; Reproducible releases. Use initial canary stages of 10%, 30%, 50% and 100%, configurable through policy. Require sufficient evaluation samples before promotion. Never allow an agent to approve its own production deployment.
+
+- **Reading (ENGINEER):** F7 builds on the existing platform, not beside it: the agent registry, identities and permissions are the F4 workforce profiles and tool registry; the loop runs through the model gateway and Policy Guard; the release gate reuses the F6 promotion pattern. Upstream projects are read for ideas only (FI-0048). No real sandbox runs in this container (no Docker, no gVisor); the sandbox is a provider interface first. No agent approves its own change; nothing reaches `main`.
+- **Tasks:** TASK-0038.
+
+### FI-0101 — Promote F1 to F6 to `push`; CI is blocked by billing
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, in this order:
+  - "Nop prvo najprije cemo pushat sve u push" <!-- english-only: allow verbatim Founder text -->
+  - "Sta ti nije jasno idemo f1 u push" <!-- english-only: allow verbatim Founder text -->
+  - "Ako su f1 do f4 na push pushaj u Ovo dvoje" <!-- english-only: allow verbatim Founder text -->
+  - "Nema cija" (after GitHub CI did not start because of the account's billing) <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** `push` moved by fast-forward to `58e315c` (F1 review fixes and the independent re-review; CI passed on that commit), then to `5c9139e` (F5 and F6). For `5c9139e` the protocol conditions were not met and the Founder was told before ordering it: no independent review of F5 or F6, and GitHub CI did not run (billing). Local gates stood in: `pnpm run verify` exit 0, `pnpm run test:integration` exit 0. `main` untouched.
+- **Tasks:** TASK-0025, TASK-0030.
+
 ### FI-0100 — Finish the F5 and F6 items, then a mini test of F1 to F6
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder, answering the F5, F6 and F7 report.

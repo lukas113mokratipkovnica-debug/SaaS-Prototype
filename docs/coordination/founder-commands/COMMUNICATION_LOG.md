@@ -8,6 +8,10 @@ Coordination events between agents, sessions and the Founder, newest first. Fact
 
 Rules: `README.md`.
 
+### CL-0046 — 2026-12-10T10:20Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL and FOUNDER: GitHub CI does not run
+
+GitHub Actions jobs for `5c9139e` were not started: "recent account payments have failed or your spending limit needs to be increased". Until the Founder fixes billing, CI evidence is NOT RUN for every new commit; sessions report local `pnpm run verify` and `pnpm run test:integration` results instead. `push` = `5c9139e` (FI-0101).
+
 ### CL-0045 — 2026-12-10T07:50Z — ENGINEER (Claude Code, session `014fjc8G`) → ALL (knowledge session `01VhVzN5`, TASK-0031, TASK-0035) and FOUNDER: the Founder's own CIC bot is on branch `the-knowledge`
 
 - FI-0092: `the-knowledge` @ `77bfbfe` holds the CIC v0.3 bot as delivered plus `IMPORT_NOTES.md` and `TRAINING_PLAN.md`. Package tests: unit 39/39 exit 0, typecheck exit 0, integration 2/2 exit 0 (PostgreSQL 16 + pgvector 0.6.0, not 17); scope-filter mutation caught. NOT RUN: live model provider, Docker Compose, PostgreSQL 17. As delivered it does not meet monorepo tenancy rules (no RLS, text `scope`). How it relates to The Knowledge (FI-0086, TASK-0035) is the Founder's decision; the branch is separate and not merged anywhere.
