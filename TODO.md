@@ -139,7 +139,7 @@ These are owned by their own sessions. Do not edit their paths from here.
 
 ## 7. Rules everyone follows (short version)
 
-1. Sync first: `git fetch origin && git merge --ff-only origin/dev`. Read this file and the READ FIRST block in `docs/HANDOFF.md`.
+1. Sync first: `git fetch origin && git merge --ff-only origin/dev`. Read this file, the READ FIRST block in `docs/HANDOFF.md`, and the quality corner `docs/qa/` (open findings, gate history, checklists).
 2. Work on `dev` only. **Never push or merge into `main`.** Never force-push, rebase or use `--no-verify`.
 3. Take an item here before you start; never work on an item or path someone else owns.
 4. Every change: `pnpm run build`, `pnpm run verify`, and `pnpm run test:integration` when the database or API changed. All must exit 0. Write the results in the commit.
