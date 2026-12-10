@@ -8,6 +8,13 @@ Every relevant Founder instruction, verbatim, newest first. Rules: `README.md`.
 
 ---
 
+### FI-0094 — The model being trained is for a knowledge-only bot
+
+- **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder.
+- **Verbatim:** "Ovako. Gradim ovaj model za bota koji ce biti samo bot znanja" <!-- english-only: allow verbatim Founder text -->
+- **Reading (ENGINEER):** Phase 1 input for the training work on `the-knowledge`: the model serves a bot that only answers from approved knowledge and does not execute actions. So the training target is behaviour (answer only from supplied references, quote exactly, abstain when evidence is missing), not stored facts. Partly answers the open "main bot" question (FI-0085): no action execution; the Founder is asked to confirm.
+- **Tasks:** TASK-0036.
+
 ### FI-0093 — English frequency list for the-knowledge vocabulary work is our own data
 
 - **Received:** 2026-12-10, Claude Code session `014fjc8G`, directly from the Founder: an upload `frequency_list.txt`, then the answer to "does it come from another session of ours or an outside source?".
