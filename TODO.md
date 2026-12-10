@@ -128,7 +128,7 @@ These are owned by their own sessions. Do not edit their paths from here.
 
 | #   | Item                                                                                                                                                             | Owner      | Status  | Evidence  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------- | --------- |
-| 6.1 | Full repository and tooling inventory (`docs/coordination/REPOSITORY_INVENTORY.md`): rules, settings, hooks, agents, skills, plugins, gates, code map, findings. | `014fjc8G` | DOING   |           |
+| 6.1 | Full repository and tooling inventory (`docs/coordination/REPOSITORY_INVENTORY.md`): rules, settings, hooks, agents, skills, plugins, gates, code map, findings. | `014fjc8G` | DONE    | `6779a24` |
 | 6.2 | Fix the findings from 6.1, after the Founder has seen them.                                                                                                      |            | BLOCKED | needs 6.1 |
 | 6.3 | F0 leftovers: traceability matrix (BL-F0-01) and full risk register (BL-F0-02), TASK-0012.                                                                       |            | TODO    |           |
 | 6.4 | Keep `docs/PROJECT_STATUS.md` and `docs/HANDOFF.md` current after every milestone (every session, always).                                                       | everyone   | DOING   |           |
