@@ -73,8 +73,19 @@ export interface OpenAICompatibleOptions {
   extraBody?: Readonly<Record<string, unknown>>;
   /** Largest response body read from the engine, in bytes (default 256 KiB). */
   maxResponseBytes?: number;
+  /** Chat path relative to `baseUrl` (default `v1/chat/completions`; hosted APIs often omit `v1/`). */
+  chatPath?: string;
+  /** Liveness path relative to `baseUrl` (default `health`; hosted APIs: `models`). */
+  healthPath?: string;
+  /**
+   * Bearer key for a hosted API, from server configuration only. Omitted where an egress proxy adds
+   * the credential, so the key never reaches this process.
+   */
+  apiKey?: string;
   fetchImpl?: typeof fetch;
 }
+
+const RELATIVE_PATH = /^[a-z0-9][a-z0-9/_-]{0,80}$/;
 
 const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
 
@@ -119,6 +130,9 @@ export class OpenAICompatibleProvider implements ModelProvider {
   private readonly fetchImpl: typeof fetch;
   private readonly extraBody: Readonly<Record<string, unknown>>;
   private readonly maxResponseBytes: number;
+  private readonly chatPath: string;
+  private readonly healthPath: string;
+  private readonly authHeader: Readonly<Record<string, string>>;
 
   constructor(options: OpenAICompatibleOptions) {
     const base = new URL(options.baseUrl);
@@ -137,6 +151,16 @@ export class OpenAICompatibleProvider implements ModelProvider {
       throw new Error('maxResponseBytes must be an integer between 1 KiB and 16 MiB');
     }
     this.maxResponseBytes = cap;
+    this.chatPath = options.chatPath ?? 'v1/chat/completions';
+    this.healthPath = options.healthPath ?? 'health';
+    for (const path of [this.chatPath, this.healthPath]) {
+      if (!RELATIVE_PATH.test(path) || path.includes('..')) throw new Error(`invalid model endpoint path: ${path}`);
+    }
+    if (options.apiKey !== undefined) {
+      if (base.protocol !== 'https:') throw new Error('an API key is sent only over https');
+      if (!/^[\x21-\x7e]{8,512}$/.test(options.apiKey)) throw new Error('API key has an invalid format');
+    }
+    this.authHeader = options.apiKey === undefined ? {} : { authorization: `Bearer ${options.apiKey}` };
   }
 
   private servedName(modelId: string): string {
@@ -166,9 +190,9 @@ export class OpenAICompatibleProvider implements ModelProvider {
     const started = performance.now();
     let response: Response;
     try {
-      response = await this.fetchImpl(new URL('v1/chat/completions', this.base), {
+      response = await this.fetchImpl(new URL(this.chatPath, this.base), {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...this.authHeader },
         body: JSON.stringify(body),
         signal,
         redirect: 'error',
@@ -225,7 +249,8 @@ export class OpenAICompatibleProvider implements ModelProvider {
   async health(modelId: string): Promise<boolean> {
     try {
       this.servedName(modelId);
-      const response = await this.fetchImpl(new URL('health', this.base), {
+      const response = await this.fetchImpl(new URL(this.healthPath, this.base), {
+        headers: { ...this.authHeader },
         signal: AbortSignal.timeout(2000),
         redirect: 'error',
       });

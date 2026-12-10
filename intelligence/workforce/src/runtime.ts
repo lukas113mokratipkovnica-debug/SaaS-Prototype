@@ -31,6 +31,8 @@ import {
   toolResultTurn,
 } from './intent.js';
 import { retrieveKnowledge } from './knowledge.js';
+import type { MessageLogEntry } from './message-log.js';
+import { appendMessageLog, nextMessageLogSeq } from './message-log.js';
 import type { AgentProfile } from './profiles.js';
 import { loadProfile } from './profiles.js';
 
@@ -316,6 +318,10 @@ interface Run {
   profile: AgentProfile;
   lease: { owner: string; fencingToken: number };
   messages: ChatMessage[];
+  /** How many of `messages` are already in the AI message log (FI-0067). */
+  logged?: number;
+  /** Next sequence number in the task's message log; loaded on first use. */
+  logSeq?: number;
 }
 
 type BudgetRefusal = 'daily_budget_exhausted' | 'member_daily_budget_exhausted';
@@ -963,6 +969,25 @@ function outcomeToJob(outcome: ToolOutcome): JobResult {
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/**
+ * Log the messages sent to the model since the last call and, when it answered, its raw answer
+ * (FI-0067). Runs inside the transaction that records the call's usage.
+ */
+async function logModelTurn(tx: Tx, run: Run, answer: { content: string; modelId: string } | null): Promise<void> {
+  run.logSeq ??= await nextMessageLogSeq(tx, run.access.workspaceId, run.task.id);
+  const entries: MessageLogEntry[] = run.messages
+    .slice(run.logged ?? 0)
+    .map((m) => ({ role: m.role, content: m.content, modelId: null }));
+  if (answer) entries.push({ role: 'assistant', content: answer.content, modelId: answer.modelId });
+  run.logSeq = await appendMessageLog(
+    tx,
+    { tenantId: run.tenantId, workspaceId: run.access.workspaceId, taskId: run.task.id, profileId: run.profile.id },
+    entries,
+    run.logSeq,
+  );
+  run.logged = run.messages.length;
+}
+
 async function runConversation(run: Run, input: z.infer<typeof StoredConversationInput>): Promise<JobResult> {
   const env = run.env;
   const tools = run.profile.allowedTools.map((id) => env.tools.get(id)).filter((t): t is AnyTool => t !== undefined);
@@ -1099,6 +1124,12 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
           reason: attempt.outcome === 'ok' ? null : attempt.outcome,
         });
       }
+      // The messages were sent to the model, so they are logged even when the lease was lost.
+      await logModelTurn(
+        tx,
+        run,
+        completion.ok ? { content: completion.response.content, modelId: completion.model.id } : null,
+      );
       return owned;
     });
     if (!owns) throw new LeaseLostError();
@@ -1114,13 +1145,14 @@ async function runConversation(run: Run, input: z.infer<typeof StoredConversatio
         await lockOwned(tx, run);
         await appendStep(tx, run, { kind: 'intent', outcome: 'invalid', reason: 'invalid_intent' });
       });
-      run.messages.push(
-        { role: 'assistant', content: completion.response.content.slice(0, 2000) },
-        serverNoticeTurn('invalid_json_intent'),
-      );
+      // The raw answer is already logged; only the server notice is new to the log.
+      run.messages.push({ role: 'assistant', content: completion.response.content.slice(0, 2000) });
+      run.logged = run.messages.length;
+      run.messages.push(serverNoticeTurn('invalid_json_intent'));
       continue;
     }
     run.messages.push({ role: 'assistant', content: JSON.stringify(intent) });
+    run.logged = run.messages.length; // the raw answer it came from is logged
     if (intent.action === 'reply') {
       return {
         status: 'succeeded',
@@ -1156,6 +1188,7 @@ export async function runTask(env: WorkforceEnv, access: Access, taskId: string)
     profile: owned.profile,
     lease: owned.lease,
     messages: [],
+    logged: 0,
   };
   let outcome: JobResult;
   try {
