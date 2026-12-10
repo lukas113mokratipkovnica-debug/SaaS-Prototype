@@ -2,6 +2,8 @@
 
 > ## ⚠️ READ FIRST: rules for every other session working on `dev`
 >
+> **The shared to-do list is `TODO.md` in the repository root. Read it right after syncing, take an item there before you start, and update it when you finish.**
+>
 > Posted 2026-12-09 by ENGINEER (Claude Code, F2 slice 6–7 session) → ALL.
 >
 > **1. Sync before you touch anything.**
